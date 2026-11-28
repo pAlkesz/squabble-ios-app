@@ -2,6 +2,7 @@
 // cache yet: for trying first loads and paging on a slow network. Nothing is wiped, and every run
 // makes new ones with new ids. Needs the seed's people (emulator/start.sh).
 //   node emulator/fresh.mjs        three squabbles: 8, 130 and 300 messages
+//   node emulator/fresh.mjs 2      only the first two (1 for just the short one)
 import { createRequire } from "node:module";
 import { randomBytes } from "node:crypto";
 
@@ -64,9 +65,13 @@ async function fresh({ name, artwork, background, members, count, minutesAgo }) 
 }
 
 const stamp = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-const made = [
-  await fresh({ name: `Fresh short ${stamp}`, artwork: "trio", background: "mint", members: ["emma", "anna", "bela"], count: 8, minutesAgo: 1 }),
-  await fresh({ name: `Fresh long ${stamp}`, artwork: "suits", background: "sunrise", members: ["emma", "cili", "anna"], count: 130, minutesAgo: 2 }),
-  await fresh({ name: `Fresh huge ${stamp}`, artwork: "trio", background: "teal", members: ["emma", "bela", "cili", "anna"], count: 300, minutesAgo: 3 }),
+const kinds = [
+  { name: `Fresh short ${stamp}`, artwork: "trio", background: "mint", members: ["emma", "anna", "bela"], count: 8, minutesAgo: 1 },
+  { name: `Fresh long ${stamp}`, artwork: "suits", background: "sunrise", members: ["emma", "cili", "anna"], count: 130, minutesAgo: 2 },
+  { name: `Fresh huge ${stamp}`, artwork: "trio", background: "teal", members: ["emma", "bela", "cili", "anna"], count: 300, minutesAgo: 3 },
 ];
+const wanted = Number(process.argv[2] ?? kinds.length);
+if (!Number.isInteger(wanted) || wanted < 1 || wanted > kinds.length) throw new Error(`Usage: node emulator/fresh.mjs [1-${kinds.length}]`);
+const made = [];
+for (const kind of kinds.slice(0, wanted)) made.push(await fresh(kind));
 console.log(`Added, for Emma:\n  ${made.join("\n  ")}`);
