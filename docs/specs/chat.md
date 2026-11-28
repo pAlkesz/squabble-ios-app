@@ -117,8 +117,12 @@ groups/{gid}/messages/{messageId}
   Messages the live page moves past stay on screen. If it jumps ahead with a possible gap
   (a long time offline), the timeline starts over from it. Only the server can say where a
   chat begins, never the cache. A page loads once the scroll settles near the top, and the
-  list stays on the message it was on: the scroll view keeps its offset from the top, so when
-  the first entry changes and the content grows, the page moves the offset down by as much
+  list stays on the message it was on, as in Messenger, where only the scroll indicator moves:
+  the scroll view keeps its offset from the top, so whenever the content grows or shrinks the
+  view keeps its distance from the bottom instead: when the page lands, even mid-scroll, and
+  while at rest as the lazy stack swaps the new rows' estimated heights for measured ones over
+  the next frames (that second step, missing at first, still moved the list ~5 cm on a phone).
+  Not when a message arrives at the bottom (it scrolls there) or a reaction pill changes
   (Nov 2026; scrolling to the old first entry afterwards, and animating the reaction pills'
   room on any change of the message set, both made the list swing). While there may be older
   entries, the timeline's first row is a spinner (44 pt, held so the list doesn't jump as it

@@ -28,9 +28,9 @@ struct SquabbleView: View {
     @State private var timelineFadesIn = false
     @State private var isTimelineShown = false
     @State private var scrollPosition = ScrollPosition()
-    /// The first entry the last time the scroll view laid out: rows added above it are an
-    /// older page, and the view moves down by as much so what's on screen stays put.
-    @State private var laidOutFirstEntryID: String?
+    /// What the timeline held the last time the scroll view laid out, to tell what made its
+    /// content grow or shrink.
+    @State private var laidOut: TimelineLayout?
     @FocusState private var isComposing: Bool
     #if DEBUG
     @Environment(DebugBalances.self) private var debugBalances: DebugBalances?
@@ -139,16 +139,8 @@ struct SquabbleView: View {
                 } action: { _, isNearTop in
                     self.isNearTop = isNearTop
                 }
-                // The scroll view keeps its offset from the top, so a page added above would push
-                // what's being read down by its height; scrolling then fixed it, visibly.
                 .onScrollGeometryChange(for: ScrollGeometry.self) { $0 } action: { old, new in
-                    let first = chat.entries.first?.id
-                    defer { laidOutFirstEntryID = first }
-                    guard first != laidOutFirstEntryID, laidOutFirstEntryID != nil else { return }
-                    let added = new.contentSize.height - old.contentSize.height
-                    guard added != 0 else { return }
-                    // Its y is measured from the content's top edge; the offset includes the bar's inset.
-                    scrollPosition.scrollTo(y: new.contentOffset.y + new.contentInsets.top + added)
+                    keepReadingPosition(from: old, to: new)
                 }
                 // Also once the connection comes back.
                 .task(id: OlderPageTrigger(isAtTop: isNearTop && isSettled, isLive: chat.isLive)) {
@@ -409,6 +401,42 @@ struct SquabbleView: View {
             )
             .presentationBackground(.clear)
         }
+    }
+
+    /// The scroll view keeps its offset from the top, so anything growing above what's being read
+    /// pushes it down: an older page landing, and then, over the next frames, its rows replacing
+    /// their estimated heights with real ones as the lazy stack measures them. Each time, this
+    /// keeps the distance from the bottom instead, so only the scroll indicator moves. Not when a
+    /// new message arrived (that scrolls to it), a pill changed (animated, and pinned to the
+    /// bottom anyway), or the user is scrolling, except for the page itself.
+    private func keepReadingPosition(from old: ScrollGeometry, to new: ScrollGeometry) {
+        let layout = TimelineLayout(firstID: chat.entries.first?.id, lastID: chat.entries.last?.id, reactions: reactionCounts)
+        let grown = new.contentSize.height - old.contentSize.height
+        guard let previous = laidOut else {
+            laidOut = layout
+            return
+        }
+        // A page whose rows aren't laid out yet still counts as new next time.
+        guard grown != 0 else {
+            if layout.firstID == previous.firstID { laidOut = layout }
+            return
+        }
+        laidOut = layout
+        let isOlderPage = layout.firstID != previous.firstID
+        guard layout.lastID == previous.lastID, layout.reactions == previous.reactions,
+              isOlderPage || isSettled else { return }
+        let fromBottom = old.contentSize.height - old.contentOffset.y
+        let target = new.contentSize.height - fromBottom
+        // Pinned to the bottom, the scroll view already kept it.
+        guard abs(target - new.contentOffset.y) > 0.5 else { return }
+        // Its y is measured from the content's top edge; the offset includes the bar's inset.
+        scrollPosition.scrollTo(y: target + new.contentInsets.top)
+    }
+
+    private struct TimelineLayout: Equatable {
+        let firstID: String?
+        let lastID: String?
+        let reactions: ReactionCounts
     }
 
     private struct ChatEnd: Equatable {
