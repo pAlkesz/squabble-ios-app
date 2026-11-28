@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The logo bird hopping on the spot while something loads: it crouches, springs up with a
-/// flap and the receipt swinging in its beak, and lands with a little squash over its own
-/// shadow. The hop moves the whole mark (moving the body piece alone tears the silhouette
+/// flap and the receipt swinging in its beak, and lands with a little squash. No shadow: on the
+/// dark backdrop it read as a progress bar. The hop moves the whole mark (moving the body piece alone tears the silhouette
 /// apart); only the wing, tail and receipt move on their own. Reduce Motion: a slow pulse.
 struct HoppingBirdView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -15,15 +15,9 @@ struct HoppingBirdView: View {
                 } animation: { _ in .easeInOut(duration: 0.9) }
         } else {
             PhaseAnimator(Phase.allCases) { phase in
-                VStack(spacing: 6) {
-                    SquabLogoView(color: .white, pose: { phase.pose(for: $0) }, animation: { _ in phase.animation })
-                        .scaleEffect(x: phase.stretch.width, y: phase.stretch.height, anchor: .bottom)
-                        .offset(y: phase.lift)
-                    Ellipse()
-                        .fill(.black.opacity(phase.lift < 0 ? 0.12 : 0.22))
-                        .frame(height: 6)
-                        .scaleEffect(x: phase.lift < 0 ? 0.6 : 0.9)
-                }
+                SquabLogoView(color: .white, pose: { phase.pose(for: $0) }, animation: { _ in phase.animation })
+                    .scaleEffect(x: phase.stretch.width, y: phase.stretch.height, anchor: .bottom)
+                    .offset(y: phase.lift)
             } animation: { phase in
                 phase.animation
             }
