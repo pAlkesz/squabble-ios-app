@@ -313,6 +313,10 @@ struct SquabbleView: View {
                 withAnimation(.snappy) { proxy.scrollTo(id, anchor: .center) }
             }
         )
+        .swipeToReply(isMine: message.authorID == uid, isEnabled: !message.isDeleted) {
+            replyingTo = message
+            isComposing = true
+        }
     }
 
     private func standing(_ group: SquabbleGroup) -> Text {

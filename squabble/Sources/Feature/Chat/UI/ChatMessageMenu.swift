@@ -163,7 +163,7 @@ struct ChatMessageMenu: View {
     /// Laid out like an iOS menu: the symbol first, then the title, and no dividers.
     private var actions: some View {
         VStack(spacing: 0) {
-            action(Text("Reply", comment: "Chat: long-press action that replies to a message."), systemImage: "arrowshape.turn.up.left") {
+            action(Text("Reply", comment: "Chat: action that replies to a message, in the long-press menu and for VoiceOver."), systemImage: "arrowshape.turn.up.left") {
                 close(then: onReply)
             }
             action(Text("Copy", comment: "Chat: long-press action that copies a message's text."), systemImage: "doc.on.doc") {

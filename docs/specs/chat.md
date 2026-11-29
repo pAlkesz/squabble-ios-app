@@ -70,6 +70,17 @@ newest at the bottom. The composer sits at the bottom.
   then the quote as a faded bubble the reply overlaps; the reply keeps its usual colour, cutting
   the quote away beneath it, and doesn't repeat the author's name inside, as the line says it.
   Tapping the quote scrolls to the original if it's loaded. A reply being written shows above the field with a ✕.
+- **Swipe to reply** (Nov 2026): swiping a message towards the middle of the screen, as in
+  Messenger (others' to the right, your own to the left), slides the row with the finger and
+  grows a reply arrow in the gap; past 60 pt the arrow fills and the phone ticks, beyond it the
+  row drags with resistance, and letting go there starts a reply exactly like the menu's
+  **Reply** (keyboard up). Then, or short of it, the row springs back. Not on deleted messages
+  or bills (yet); also a "Reply" VoiceOver action. It's a UIKit pan
+  (`ReplySwipeGesture`, a `UIGestureRecognizerRepresentable`) that only begins on a mostly
+  sideways swipe the right way, and the scroll view and iOS 26's swipe back from anywhere wait
+  for it to fail; a SwiftUI `DragGesture` would take vertical scrolls too. A swipe from the
+  screen's edge (where the finger went down, within 24 pt) is left to the system's back
+  gesture, as is a right swipe on your own messages or between rows.
 
 ## Decisions
 

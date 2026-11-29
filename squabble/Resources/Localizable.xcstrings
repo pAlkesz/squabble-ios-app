@@ -2157,7 +2157,7 @@
       }
     },
     "Reply" : {
-      "comment" : "Chat: long-press action that replies to a message.",
+      "comment" : "Chat: action that replies to a message, in the long-press menu and for VoiceOver.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
