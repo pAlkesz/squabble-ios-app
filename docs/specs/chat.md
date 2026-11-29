@@ -69,7 +69,8 @@ newest at the bottom. The composer sits at the bottom.
   replied to …", "… replied to you", "… replied to themselves", "You replied to yourself"),
   then the quote as a faded bubble the reply overlaps; the reply keeps its usual colour, cutting
   the quote away beneath it, and doesn't repeat the author's name inside, as the line says it.
-  Tapping the quote scrolls to the original if it's loaded. A reply being written shows above the field with a ✕.
+  Tapping the quote scrolls to the original if it's loaded. A reply being written shows above the field with a ✕
+  ("Replying to Anna", or "Replying to yourself"), fading and sliding in and out as it comes and goes.
 - **Swipe to reply** (Nov 2026): swiping a message towards the middle of the screen, as in
   Messenger (others' to the right, your own to the left), slides the row with the finger and
   grows a reply arrow in the gap; past 60 pt the arrow fills and the phone ticks, beyond it the

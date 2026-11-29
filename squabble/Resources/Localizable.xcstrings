@@ -2178,6 +2178,17 @@
         }
       }
     },
+    "Replying to yourself" : {
+      "comment" : "Chat: above the message field while writing a reply to the user's own message.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Válasz saját magadnak"
+          }
+        }
+      }
+    },
     "Report" : {
       "comment" : "Chat: long-press action that reports someone else's message.",
       "localizations" : {

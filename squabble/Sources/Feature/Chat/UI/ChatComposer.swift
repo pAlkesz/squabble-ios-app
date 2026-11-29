@@ -6,6 +6,7 @@ import SwiftUI
 struct ChatComposer: View {
     @Binding var text: String
     let replyingTo: ChatMessage?
+    /// The quoted message's author, or nil when it's the user's own.
     let replyAuthorName: String?
     var isFocused: FocusState<Bool>.Binding
     let onCancelReply: () -> Void
@@ -16,6 +17,7 @@ struct ChatComposer: View {
         VStack(alignment: .leading, spacing: 8) {
             if let replyingTo {
                 replyBanner(replyingTo)
+                    .transition(.opacity.combined(with: .offset(y: 16)).combined(with: .scale(0.96, anchor: .bottom)))
             }
             HStack(alignment: .bottom, spacing: 10) {
                 Button(action: onAddBill) {
@@ -59,6 +61,7 @@ struct ChatComposer: View {
             }
             .animation(.snappy(duration: 0.2), value: canSend)
         }
+        .animation(.snappy(duration: 0.3), value: replyingTo?.id)
         .foregroundStyle(.white)
         .padding(.horizontal, 16)
         .padding(.top, 8)
@@ -69,13 +72,21 @@ struct ChatComposer: View {
         !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    private var replyTitle: Text {
+        if let replyAuthorName {
+            Text("Replying to \(replyAuthorName)", comment: "Chat: above the message field while writing a reply; the argument is the author's name.")
+        } else {
+            Text("Replying to yourself", comment: "Chat: above the message field while writing a reply to the user's own message.")
+        }
+    }
+
     private func replyBanner(_ message: ChatMessage) -> some View {
         HStack(spacing: 10) {
             Image(systemName: "arrowshape.turn.up.left.fill")
                 .font(.footnote)
                 .foregroundStyle(.white.opacity(0.7))
             VStack(alignment: .leading, spacing: 1) {
-                Text("Replying to \(replyAuthorName ?? "")", comment: "Chat: above the message field while writing a reply; the argument is the author's name.")
+                replyTitle
                     .font(.caption.weight(.semibold))
                 Text(verbatim: message.text)
                     .font(.caption)

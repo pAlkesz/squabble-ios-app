@@ -238,7 +238,9 @@ struct SquabbleView: View {
             ChatComposer(
                 text: $draft,
                 replyingTo: replyingTo,
-                replyAuthorName: replyingTo.map { ChatMessageRow.name(of: group.members[$0.authorID]) },
+                replyAuthorName: replyingTo.flatMap { message in
+                    message.authorID == session.user?.id ? nil : ChatMessageRow.name(of: group.members[message.authorID])
+                },
                 isFocused: $isComposing,
                 onCancelReply: { replyingTo = nil },
                 onSend: send,
