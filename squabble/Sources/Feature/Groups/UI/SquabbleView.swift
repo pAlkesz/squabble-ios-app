@@ -242,7 +242,7 @@ struct SquabbleView: View {
                     message.authorID == session.user?.id ? nil : ChatMessageRow.name(of: group.members[message.authorID])
                 },
                 isFocused: $isComposing,
-                onCancelReply: { replyingTo = nil },
+                onCancelReply: { reply(to: nil) },
                 onSend: send,
                 onAddBill: {
                     guard let uid = session.user?.id else { return }
@@ -316,9 +316,15 @@ struct SquabbleView: View {
             }
         )
         .swipeToReply(isMine: message.authorID == uid, isEnabled: !message.isDeleted) {
-            replyingTo = message
+            reply(to: message)
             isComposing = true
         }
+    }
+
+    /// Animated here rather than in the composer, so the list above, which the composer's
+    /// height insets, moves with the banner instead of jumping.
+    private func reply(to message: ChatMessage?) {
+        withAnimation(.snappy(duration: 0.3)) { replyingTo = message }
     }
 
     private func standing(_ group: SquabbleGroup) -> Text {
@@ -390,7 +396,7 @@ struct SquabbleView: View {
                 },
                 onReply: {
                     closeMenu {
-                        replyingTo = message
+                        reply(to: message)
                         isComposing = true
                     }
                 },
@@ -462,7 +468,7 @@ struct SquabbleView: View {
         guard let uid = session.user?.id else { return }
         chat.send(draft, replyingTo: replyingTo, as: uid)
         draft = ""
-        replyingTo = nil
+        reply(to: nil)
     }
 
     @ViewBuilder

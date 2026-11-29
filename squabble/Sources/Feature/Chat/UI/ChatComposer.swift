@@ -61,6 +61,7 @@ struct ChatComposer: View {
             }
             .animation(.snappy(duration: 0.2), value: canSend)
         }
+        // Also set by the page, which animates the list with it; a tap on ✕ reached here unanimated.
         .animation(.snappy(duration: 0.3), value: replyingTo?.id)
         .foregroundStyle(.white)
         .padding(.horizontal, 16)
