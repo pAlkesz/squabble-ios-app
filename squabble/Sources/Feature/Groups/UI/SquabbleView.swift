@@ -171,10 +171,11 @@ struct SquabbleView: View {
                     }
                 }
                 .animation(.snappy, value: chat.failed)
-                .onChange(of: ChatEnd(id: chat.entries.last?.id, isLive: chat.isLive)) { old, new in
-                    guard let id = new.id, id != old.id else { return }
+                .onChange(of: ChatEnd(id: chat.entries.last?.id, isLive: chat.isLive, isFailed: chat.entries.last?.isFailed == true)) { old, new in
+                    // A refused last message grows its "Not sent" line in place: bring that into view too.
+                    guard let id = new.id, id != old.id || new.isFailed != old.isFailed else { return }
                     // Catching up from the cache to the server isn't news, so it doesn't move.
-                    let isNews = old.isLive || chat.entries.last?.isPending == true
+                    let isNews = old.isLive || new.isFailed || chat.entries.last?.isPending == true
                     withAnimation(isNews ? .snappy : nil) { proxy.scrollTo(id, anchor: .bottom) }
                 }
                 .squabbleToast($toast)
@@ -334,20 +335,16 @@ struct SquabbleView: View {
             onShowQuoted: { id in
                 guard chat.message(id: id) != nil else { return }
                 withAnimation(.snappy) { proxy.scrollTo(id, anchor: .center) }
-            }
+            },
+            unsentOptions: message.isFailed ? ChatUnsentOptions(
+                isShowing: Binding(get: { unsent?.id == message.id }, set: { unsent = $0 ? message : nil }),
+                onRetry: { chat.retry(message) },
+                onDelete: { withAnimation(.snappy) { chat.discard(message) } }
+            ) : nil
         )
         .swipeToReply(isMine: message.authorID == uid, isEnabled: !message.isDeleted && !message.isFailed) {
             reply(to: message)
             isComposing = true
-        }
-        .safeAreaInset(edge: .bottom, spacing: 2) {
-            if message.isFailed {
-                ChatUnsentLabel(
-                    isShowingOptions: Binding(get: { unsent?.id == message.id }, set: { unsent = $0 ? message : nil }),
-                    onRetry: { chat.retry(message) },
-                    onDelete: { withAnimation(.snappy) { chat.discard(message) } }
-                )
-            }
         }
     }
 
@@ -488,6 +485,7 @@ struct SquabbleView: View {
     private struct ChatEnd: Equatable {
         let id: String?
         let isLive: Bool
+        let isFailed: Bool
     }
 
     private struct OlderPageTrigger: Equatable {

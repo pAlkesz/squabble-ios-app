@@ -19,12 +19,18 @@ struct ChatMessageRow: View {
     let onOpenMenu: (FrameBox) -> Void
     let onShowReactions: () -> Void
     let onShowQuoted: (String) -> Void
+    /// For a message the server refused: its "Not sent" line goes under the bubble, and the two
+    /// open these options on a tap.
+    var unsentOptions: ChatUnsentOptions?
 
     /// The bubble's latest frame, kept out of SwiftUI state: it changes on every scroll, and
     /// only matters at the moment of a long press.
     @State private var bubbleFrame = FrameBox()
 
     private static let avatarSize: CGFloat = 32
+    /// Below a refused message's "Not sent" line, so it reads as part of the message above
+    /// rather than of the next one.
+    private static let unsentGap: CGFloat = 10
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 8) {
@@ -52,16 +58,30 @@ struct ChatMessageRow: View {
                     .reactionPill(for: message, reservesSpace: false, onTap: onShowReactions)
                     // The menu shows an exact copy in its place while it's open.
                     .opacity(isLifted ? 0 : 1)
+                if unsentOptions != nil {
+                    ChatUnsentLabel()
+                        .padding(.top, 4)
+                }
             }
             // The bubble cuts away the quote it overlaps, and nothing beyond this row.
             .compositingGroup()
+            .modifier(OptionalModifier(unsentOptions))
             if !isMine {
                 Spacer(minLength: 56)
             }
         }
         .padding(.top, startsRun ? 8 : 0)
         // Below the row rather than the bubble, so the avatar stays level with the bubble.
-        .padding(.bottom, ChatReactionPill.space(for: message))
+        .padding(.bottom, ChatReactionPill.space(for: message) + (unsentOptions == nil ? 0 : Self.unsentGap))
+    }
+
+    private struct OptionalModifier<Modifier: ViewModifier>: ViewModifier {
+        let modifier: Modifier?
+        init(_ modifier: Modifier?) { self.modifier = modifier }
+
+        func body(content: Content) -> some View {
+            if let modifier { content.modifier(modifier) } else { content }
+        }
     }
 
     private var bubble: some View {

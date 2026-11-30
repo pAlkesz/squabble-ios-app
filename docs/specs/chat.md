@@ -109,9 +109,9 @@ newest at the bottom. The composer sits at the bottom.
   across launches too, and sends it once it can, so there's no timeout.
 - **A message the server refuses** (Dec 2026; the rules, say) is taken back out of Firestore's
   cache, so `ChatStore` keeps its own copy (`ChatMessage.isFailed`) in the timeline where it was
-  written, with "Not sent. Tap to try again." under it in red. Tapping that, or long-pressing
-  the bubble, offers **Try again** (same id, so it can't arrive twice) or **Delete** (nobody saw
-  it); they open from that line, pointing at the message. No reply swipe on it. A refusal that comes after the page has closed is only logged.
+  written, with "Not sent. Tap to try again." under it in red. The bubble and that line are one
+  item (4 pt apart, with 10 pt below before the next message): tapping or long-pressing either offers **Try again** (same id, so it can't arrive twice) or **Delete** (nobody saw
+  it); they point at the whole item. A last message that fails scrolls its line into view. No reply swipe on it. A refusal that comes after the page has closed is only logged.
 
 ## Data model (planned)
 

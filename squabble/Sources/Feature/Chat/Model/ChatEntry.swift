@@ -19,6 +19,11 @@ nonisolated enum ChatEntry: Identifiable, Equatable, Sendable {
         }
     }
 
+    /// A message the server refused (`ChatMessage.isFailed`); bills don't fail that way.
+    var isFailed: Bool {
+        if case .message(let message) = self { message.isFailed } else { false }
+    }
+
     var isPending: Bool {
         switch self {
         case .message(let message): message.isPending
