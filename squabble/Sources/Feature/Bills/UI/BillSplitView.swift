@@ -189,8 +189,9 @@ struct BillSplitView: View {
                 if isEditing {
                     CalculatorReadout(
                         expression: draft.typed(uid) ?? AmountExpression(fractionDigits: fractionDigits),
-                        placeholder: shownValue(uid),
-                        suffix: draft.mode == .percent ? "%" : nil,
+                        placeholder: draft.mode == .amount ? bareValue(uid) : shownValue(uid),
+                        prefix: draft.mode == .amount ? affixes.prefix : "",
+                        suffix: draft.mode == .percent ? "%" : draft.mode == .amount ? affixes.suffix : "",
                         isActive: true
                     )
                 } else {
@@ -231,6 +232,17 @@ struct BillSplitView: View {
             return draft.typed(uid)?.result() ?? "1"
         }
     }
+
+    /// The worked-out amount without its currency symbol, behind the pad's own symbol.
+    private func bareValue(_ uid: String) -> String {
+        let units = draft.included.contains(uid) ? (draft.shares?[uid] ?? typedMinor(uid)) : 0
+        guard let units else { return "–" }
+        let digits = CurrencyPrecision.fractionDigits(for: draft.currencyCode)
+        return Money(minorUnits: units, currencyCode: draft.currencyCode).amount
+            .formatted(.number.precision(.fractionLength(digits)))
+    }
+
+    private var affixes: CurrencyAffixes { CurrencyAffixes(code: draft.currencyCode) }
 
     private func typedMinor(_ uid: String) -> Int64? {
         draft.typed(uid)?.value.flatMap { Money(amount: $0, currencyCode: draft.currencyCode)?.minorUnits }

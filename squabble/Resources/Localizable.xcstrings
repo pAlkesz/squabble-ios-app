@@ -177,6 +177,17 @@
         }
       }
     },
+    "Clear" : {
+      "comment" : "Bill form: button in the title field that empties it, for VoiceOver.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Törlés"
+          }
+        }
+      }
+    },
     "Close" : {
       "comment" : "Chat menu: VoiceOver label for the blurred background, which closes the menu.",
       "localizations" : {

@@ -35,10 +35,13 @@ nonisolated struct Money: Equatable, Hashable, Sendable {
         Decimal(minorUnits) / pow(10, CurrencyPrecision.fractionDigits(for: currencyCode))
     }
 
+    /// Money is shown with the currency's narrow symbol ("Ft", "€", "$"), as banking apps do;
+    /// the squabble or the page says which currency it is.
     /// "+€12.00" for what you're owed, "−€12.00" for what you owe.
     func formattedWithSign(locale: Locale = .current) -> String {
         amount.formatted(
             .currency(code: currencyCode)
+                .presentation(.narrow)
                 .precision(.fractionLength(CurrencyPrecision.fractionDigits(for: currencyCode)))
                 .sign(strategy: .always(showZero: false))
                 .locale(locale)
@@ -48,6 +51,7 @@ nonisolated struct Money: Equatable, Hashable, Sendable {
     func formatted(locale: Locale = .current) -> String {
         amount.formatted(
             .currency(code: currencyCode)
+                .presentation(.narrow)
                 .precision(.fractionLength(CurrencyPrecision.fractionDigits(for: currencyCode)))
                 .locale(locale)
         )

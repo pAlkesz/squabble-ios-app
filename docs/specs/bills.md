@@ -148,9 +148,11 @@ A sheet from the chat's composer (see [Chat](chat.md)), in two pages, after Revo
 
 1. **Amount:** the total typed on the app's own **calculator pad** (+ − × ÷ = over the
    digits, no system keyboard): a sum shows as "12×44=528", worked out exactly with `Decimal`
-   and rounded once to the currency's precision. Below it a **currency chip** (flag, code)
-   pushes the currency list, and the title field ("What was it for?", the system keyboard).
-   **Continue** needs an amount and a title.
+   and rounded once to the currency's precision, with the currency's symbol where the locale
+   writes it ("€12", "12 Ft") and the caret after the last key typed. Below it a **currency
+   chip** (flag, code) pushes the currency list, and the title field ("What was it for?", the
+   system keyboard, with a clear button). Moving between the two, the keyboard slides over the
+   pad (or off it) in one move and Continue stays put. **Continue** needs an amount and a title.
 2. **Split bill:** a card with the title, "Paid by …" (a menu of the members) and the total;
    the **Amount / Percent / Shares** tabs; everyone with a tick, their avatar, a line saying
    who owes whom ("Owes you", "Paid …") and their value, underlined. Tapping a value brings the

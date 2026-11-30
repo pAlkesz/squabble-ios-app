@@ -34,6 +34,7 @@ struct TotalBalanceView: View {
     private var formattedAmount: AttributedString {
         var text = amount.formatted(
             .currency(code: currencyCode)
+                .presentation(.narrow)
                 .precision(.fractionLength(CurrencyPrecision.fractionDigits(for: currencyCode)))
                 .attributed
         )

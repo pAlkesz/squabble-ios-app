@@ -10,7 +10,7 @@ struct SquabblePrimaryButtonStyle: ButtonStyle {
         configuration.label
             .font(.headline)
             .foregroundStyle(isEnabled ? Color.backdropDeep : Color.buttonDisabledLabel)
-            .frame(maxWidth: .infinity, minHeight: 56)
+            .frame(maxWidth: .infinity, minHeight: 50)
             .background(isEnabled ? Color.white : Color.buttonDisabledFill, in: .capsule)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.snappy(duration: 0.2), value: configuration.isPressed)

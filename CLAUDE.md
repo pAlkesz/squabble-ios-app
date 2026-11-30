@@ -260,6 +260,8 @@ entry in any group where it differs (the rules allow a member to edit only their
   too — playful and a little passive-aggressive, not a dry literal translation.
 - Format numbers/currency/dates with locale-aware APIs
   (`Decimal.formatted(.currency(code:))`, `Date.FormatStyle`), never hand-built strings.
+  Money shows the currency's narrow symbol ("Ft", "€", "$"), like Revolut, not its code:
+  go through `Money.formatted()`, or `CurrencyAffixes` for an amount still being typed.
 
 ## Branding
 

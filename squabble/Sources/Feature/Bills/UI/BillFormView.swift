@@ -17,6 +17,9 @@ struct BillFormView: View {
     @State private var isConfirmingDiscard = false
     /// The pad is up for the amount; off while the title has the system keyboard.
     @State private var isTypingAmount: Bool
+    @State private var padHeight: CGFloat = 0
+    /// The page's height with no keyboard up, to tell how far the keyboard reaches.
+    @State private var fullPageSize: CGSize = .zero
     @FocusState private var isTitleFocused: Bool
 
     private enum Page: Hashable {
@@ -56,7 +59,30 @@ struct BillFormView: View {
         .interactiveDismissDisabled(draft != original)
     }
 
+    /// The sheet shrinks for the keyboard, carrying anything at its bottom up with it. Read in
+    /// the same layout pass as the shrink (not through state, which lands a beat late), the
+    /// keyboard's reach moves the pad back down and makes room under the button inside the
+    /// keyboard's own animation: the keyboard slides up over the pad, like one keyboard
+    /// replacing another, and the button barely moves.
     private var amountPage: some View {
+        GeometryReader { proxy in
+            amountContent(keyboard: fullPageSize.width == proxy.size.width
+                ? max(0, fullPageSize.height - proxy.size.height)
+                : 0)
+        }
+        .onGeometryChange(for: CGSize.self, of: \.size) { size in
+            if size.width != fullPageSize.width || size.height > fullPageSize.height {
+                fullPageSize = size
+            }
+        }
+        .navigationTitle(draft.isNew
+            ? Text("Add a bill", comment: "Squabble page: button at the bottom that adds a bill.")
+            : Text("Edit bill", comment: "Bill form: title when editing."))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { cancelButton }
+    }
+
+    private func amountContent(keyboard: CGFloat) -> some View {
         ScrollView {
             VStack(spacing: 20) {
                 amountReadout
@@ -80,30 +106,28 @@ struct BillFormView: View {
         // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it.
         .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
         .foregroundStyle(.white)
-        .navigationTitle(draft.isNew
-            ? Text("Add a bill", comment: "Squabble page: button at the bottom that adds a bill.")
-            : Text("Edit bill", comment: "Bill form: title when editing."))
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar { cancelButton }
-        .safeAreaBar(edge: .bottom) { bottomBar }
-
+        .safeAreaBar(edge: .bottom) { bottomBar(keyboard: keyboard) }
+        .overlay(alignment: .bottom) { pad.offset(y: keyboard) }
     }
 
     private var amountReadout: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            CalculatorReadout(expression: draft.amount, placeholder: "0", isActive: isTypingAmount)
-                .font(.system(size: 60, weight: .bold, design: .rounded))
-                .minimumScaleFactor(0.35)
-            Text(verbatim: draft.currencyCode)
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(.white.opacity(0.6))
-                .fixedSize()
+            let affixes = CurrencyAffixes(code: draft.currencyCode)
+            CalculatorReadout(
+                expression: draft.amount,
+                placeholder: "0",
+                prefix: affixes.prefix,
+                suffix: affixes.suffix,
+                isActive: isTypingAmount
+            )
+            .font(.system(size: 52, weight: .bold, design: .rounded))
+            .minimumScaleFactor(0.35)
         }
         .frame(maxWidth: .infinity)
         .contentShape(.rect)
         .onTapGesture {
             isTitleFocused = false
-            withAnimation(.snappy) { isTypingAmount = true }
+            typeAmount()
         }
         .accessibilityAddTraits(.isButton)
     }
@@ -113,17 +137,17 @@ struct BillFormView: View {
             isTitleFocused = false
             path.append(.currency)
         } label: {
-            HStack(spacing: 8) {
-                CurrencyFlag(option: CurrencyOption(code: draft.currencyCode), size: 24)
+            HStack(spacing: 6) {
+                CurrencyFlag(option: CurrencyOption(code: draft.currencyCode), size: 18)
                 Text(verbatim: draft.currencyCode)
-                    .font(.body.weight(.semibold))
+                    .font(.subheadline.weight(.semibold))
                 Image(systemName: "chevron.down")
-                    .font(.footnote.weight(.bold))
+                    .font(.caption2.weight(.bold))
                     .foregroundStyle(.white.opacity(0.7))
             }
-            .padding(.leading, 8)
+            .padding(.leading, 10)
             .padding(.trailing, 14)
-            .padding(.vertical, 8)
+            .padding(.vertical, 10)
             .background(.white.opacity(0.1), in: .capsule)
         }
         .buttonStyle(.plain)
@@ -158,7 +182,24 @@ struct BillFormView: View {
         .onSubmit { isTitleFocused = false }
         // While the pad is up, the tap goes to the row below, which puts the pad away first.
         .allowsHitTesting(!isTypingAmount)
-        .padding(.horizontal, 20)
+        .padding(.leading, 20)
+        .padding(.trailing, draft.title.isEmpty ? 20 : 50)
+        .overlay(alignment: .trailing) {
+            if !draft.title.isEmpty {
+                Button {
+                    draft.setTitle("")
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.body)
+                        .foregroundStyle(.white.opacity(0.5))
+                        .frame(width: 44, height: 44)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .padding(.trailing, 6)
+                .accessibilityLabel(Text("Clear", comment: "Bill form: button in the title field that empties it, for VoiceOver."))
+            }
+        }
         .frame(minHeight: 56)
         .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
         // The field itself is only as tall as its text.
@@ -166,18 +207,25 @@ struct BillFormView: View {
         .onTapGesture { editTitle() }
     }
 
-    /// The pad goes first and the keyboard comes a moment later: swapped in one update, the
-    /// button stayed under the keyboard instead of riding up above it.
+    /// The keyboard slides up over the pad, which goes once it's covered.
     private func editTitle() {
-        guard isTypingAmount else {
-            isTitleFocused = true
+        isTitleFocused = true
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(250))
+            guard isTitleFocused else { return }
+            // Its top row stands a little above the keyboard, so it fades rather than vanish.
+            withAnimation(.easeOut(duration: 0.15)) { isTypingAmount = false }
+        }
+    }
+
+    /// The other way round: the pad goes in under the keyboard, which slides away off it.
+    private func typeAmount() {
+        guard isTitleFocused else {
+            withAnimation(.snappy) { isTypingAmount = true }
             return
         }
-        isTypingAmount = false
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(50))
-            isTitleFocused = true
-        }
+        isTypingAmount = true
+        isTitleFocused = false
     }
 
     @ToolbarContentBuilder
@@ -203,8 +251,8 @@ struct BillFormView: View {
         }
     }
 
-    private var bottomBar: some View {
-        VStack(spacing: 14) {
+    private func bottomBar(keyboard: CGFloat) -> some View {
+        VStack(spacing: 0) {
             Button {
                 isTitleFocused = false
                 path.append(.split)
@@ -214,17 +262,27 @@ struct BillFormView: View {
             .buttonStyle(.squabblePrimary)
             .disabled(!draft.canContinue)
             .padding(.horizontal, 24)
-            if isTypingAmount {
-                CalculatorPad(showsSeparator: CurrencyPrecision.fractionDigits(for: draft.currencyCode) > 0) { key in
-                    draft.pressAmount(key)
-                }
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
+            // Room for the pad; the sheet itself makes room for the keyboard, which is about
+            // as tall, so the button barely moves as one replaces the other.
+            Color.clear.frame(height: max(0, (isTypingAmount ? padHeight + 14 : 0) - keyboard))
         }
         .padding(.top, 8)
         // Keeps clear air between the button and the keyboard when it's up.
         .padding(.bottom, 12)
         .frame(maxWidth: 560)
+    }
+
+    @ViewBuilder
+    private var pad: some View {
+        if isTypingAmount {
+            CalculatorPad(showsSeparator: CurrencyPrecision.fractionDigits(for: draft.currencyCode) > 0) { key in
+                draft.pressAmount(key)
+            }
+            .frame(maxWidth: 560)
+            .padding(.bottom, 12)
+            .onGeometryChange(for: CGFloat.self, of: { $0.size.height - 12 }) { padHeight = $0 }
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
     }
 
     private func save() {
