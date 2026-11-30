@@ -23,8 +23,10 @@ newest at the bottom. The composer sits at the bottom.
   message right after a bill, since the card doesn't say who added it. A deleted bill
   breaks a run (Nov 2026).
 - **Bill entries** are cards (`BillCard`), on the right when the user added them: a pill with
-  the user's side of it ("You owe Anna", "You're owed", "You're not in this one"), that amount
-  large, "<payer> paid <total> · <title>", the avatars of everyone sharing it, and the time.
+  the user's side of it ("You owe Anna", "You lent", "You're not in this one"), that amount
+  large, "<payer> paid <total> · <title>", the avatars of everyone sharing it (24 pt, at most
+  five circles: past five, four and a "+N" for the rest), and the time. Padded like a
+  message bubble (`ChatBubble.contentInsets`).
   A deleted bill is one quiet line saying who deleted it.
 - **Settlement entries:** "Marked as paid" pill, the amount large, "To <name>".
 - **Empty:** the ready state ("Your squabble is ready", the invite link, next steps).

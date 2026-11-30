@@ -3578,13 +3578,13 @@
         }
       }
     },
-    "You're owed" : {
-      "comment" : "Bill in the chat: the user paid for others; the amount follows.",
+    "You lent" : {
+      "comment" : "Bill in the chat: the user paid for others; the amount they're owed follows.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neked jár"
+            "value" : "Megelőlegezted"
           }
         }
       }

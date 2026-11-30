@@ -14,6 +14,9 @@ struct ChatBubble: View {
     /// elsewhere it would cut a hole through to whatever is behind.
     var erasesBehind = false
 
+    /// Inside every bubble in the chat, bills' too.
+    static let contentInsets = EdgeInsets(top: 9, leading: 14, bottom: 9, trailing: 14)
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             if let authorName {
@@ -25,8 +28,7 @@ struct ChatBubble: View {
                 ? Text("Message deleted", comment: "Chat: shown in place of a deleted message.").italic()
                 : Text(verbatim: message.text))
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 9)
+        .padding(Self.contentInsets)
         .background(.white.opacity(isMine ? 0.2 : 0.1), in: shape)
         .background {
             if erasesBehind {

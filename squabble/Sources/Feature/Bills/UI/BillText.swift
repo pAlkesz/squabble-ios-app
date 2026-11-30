@@ -46,7 +46,7 @@ extension BillSide {
         case .youOwe(let payer, _):
             String(localized: "You owe \(BillText.name(of: payer, in: group))", comment: "Bill in the chat: the user owes the person who paid.")
         case .owedToYou:
-            String(localized: "You're owed", comment: "Bill in the chat: the user paid for others; the amount follows.")
+            String(localized: "You lent", comment: "Bill in the chat: the user paid for others; the amount they're owed follows.")
         case .even:
             String(localized: "All yours", comment: "Bill in the chat: the user paid only for themselves.")
         case .notInvolved:

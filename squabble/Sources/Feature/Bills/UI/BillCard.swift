@@ -12,7 +12,9 @@ struct BillCard: View {
     let endsRun: Bool
     let onOpen: () -> Void
 
-    private static let maxAvatars = 6
+    /// Circles at most, as on Revolut: past that the last one counts the rest ("+3").
+    private static let maxAvatars = 5
+    private static let shareAvatarSize: CGFloat = 24
     /// Matches `ChatMessageRow`'s, so cards line up with the messages around them.
     private static let avatarSize: CGFloat = 32
 
@@ -69,7 +71,7 @@ struct BillCard: View {
             }
         }
         .foregroundStyle(.white)
-        .padding(14)
+        .padding(ChatBubble.contentInsets)
         .background(.white.opacity(isMine ? 0.2 : 0.1), in: shape)
         .contentShape(shape)
         .accessibilityElement(children: .combine)
@@ -95,14 +97,19 @@ struct BillCard: View {
 
     private var avatars: some View {
         let people = group.members.keys.filter { (bill.shares[$0] ?? 0) != 0 }.sorted()
-        return HStack(spacing: -8) {
-            ForEach(people.prefix(Self.maxAvatars), id: \.self) { uid in
-                AvatarView(BillText.avatar(of: uid, in: group), size: 28)
+        let overflows = people.count > Self.maxAvatars
+        let shown = people.prefix(overflows ? Self.maxAvatars - 1 : Self.maxAvatars)
+        return HStack(spacing: -7) {
+            ForEach(shown, id: \.self) { uid in
+                AvatarView(BillText.avatar(of: uid, in: group), size: Self.shareAvatarSize)
             }
-            if people.count > Self.maxAvatars {
-                Text(verbatim: "+\(people.count - Self.maxAvatars)")
-                    .font(.caption.weight(.semibold))
-                    .padding(.leading, 14)
+            if overflows {
+                Text(verbatim: "+\(people.count - shown.count)")
+                    .font(.system(size: 10, weight: .bold))
+                    .minimumScaleFactor(0.7)
+                    .lineLimit(1)
+                    .frame(width: Self.shareAvatarSize, height: Self.shareAvatarSize)
+                    .background(Color.reactionChip, in: .circle)
             }
         }
         .accessibilityHidden(true)

@@ -204,6 +204,8 @@ await squabble("big", {
 });
 const everyone = ["emma", "anna", "bela", ...crowd];
 await bill("big", "barbecue", "EUR", "Barbecue for the entire family, including the cousins nobody invited", "anna", Object.fromEntries(everyone.map((uid) => [uid, 1250])), ago(2 * day));
+// Exactly five sharing: every avatar shows, nothing to count.
+await bill("big", "pizza", "EUR", "Pizza for the cousins", "bela", Object.fromEntries(["emma", "anna", "bela", "crowd1", "crowd2"].map((uid) => [uid, 1800])), ago(2 * day - 40));
 await bill("big", "tent", "EUR", "Tent", "crowd1", Object.fromEntries(everyone.map((uid) => [uid, 900])), ago(2 * day - 20));
 await message("big", "f1", "crowd3", "I only had a salad, and I have been waiting two days for somebody to notice that I was charged for the barbecue like everyone else, so I am now saying it here, in writing, in front of the whole family.", ago(4 * hour), { reactions: { anna: "😂", bela: "😂", crowd1: "🙄", crowd4: "❤️" } });
 await message("big", "f2", "emma", "Noted.", ago(3 * hour));
