@@ -102,6 +102,11 @@ newest at the bottom. The composer sits at the bottom.
   field, like iMessage's `+`. Revolut stacks a full-width button above the field, which
   doubles the bottom bar; the bar at the top is the hardest place to reach for the app's
   main action.
+- **The bill form is a sheet, not a pushed page** (Nov 2026): a bill is a draft with Cancel
+  and Save, which a back swipe would lose. Its further pages (split, currency, who paid) are
+  pushed inside the sheet's own stack, never a sheet on a sheet. The chat behind stays still:
+  it doesn't follow the sheet's keyboard, and if the composer had the keyboard, it gets it
+  back when the sheet goes.
 - **No GIFs in v1** (Nov 2026). Emoji come with the system keyboard. GIFs (GIPHY's API,
   no SDK) can come later.
 - **No push notifications in v1** (Nov 2026). They need Firebase Cloud Messaging and an

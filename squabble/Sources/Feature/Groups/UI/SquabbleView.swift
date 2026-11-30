@@ -50,6 +50,12 @@ struct SquabbleView: View {
     /// message opens its menu only once it's sure it isn't a long press, by which time that tap
     /// has already sent the keyboard off; the menu holds the bottom as it was at the tap.
     @State private var keyboardAtLastTap: (inset: CGFloat, at: Date)?
+    /// While the bill form is up: the bottom safe area as it was when it opened. iOS hands the
+    /// sheet's keyboard to the page behind it too, and following it moved the whole chat up and
+    /// down behind the sheet; the page holds its bottom instead until the sheet has gone.
+    @State private var billFormBottomInset: CGFloat?
+    /// The composer had the keyboard when the bill form opened, so it gets it back after.
+    @State private var refocusesAfterBillForm = false
     #if DEBUG
     @Environment(DebugBalances.self) private var debugBalances: DebugBalances?
     #endif
@@ -64,8 +70,8 @@ struct SquabbleView: View {
             if let group = groups.group(id: groupID) {
                 content(group)
                     // Only the keyboard: ignoring the whole bottom took the composer bar with it.
-                    .ignoresSafeArea(.keyboard, edges: heldBottomInset == nil ? [] : .bottom)
-                    .safeAreaPadding(.bottom, heldBottomInset.map { max($0 - restingBottomInset, 0) } ?? 0)
+                    .ignoresSafeArea(.keyboard, edges: heldBottom == nil ? [] : .bottom)
+                    .safeAreaPadding(.bottom, heldBottom.map { max($0 - restingBottomInset, 0) } ?? 0)
             } else if groups.hasLoaded {
                 SquabbleUnavailableView()
             }
@@ -86,6 +92,10 @@ struct SquabbleView: View {
         .task(id: ChatListening(isAwaitingServer: isAwaitingServer, attempt: loadAttempt)) {
             await chat.observe(isAwaitingServer: isAwaitingServer, expectsContent: groups.group(id: groupID)?.lastActivity != nil)
         }
+    }
+
+    private var heldBottom: CGFloat? {
+        billFormBottomInset ?? heldBottomInset
     }
 
     /// Each message's number of reactions, for animating the room their pills take.
@@ -227,7 +237,7 @@ struct SquabbleView: View {
             DebugBalanceSlider(groupID: group.id, currencyCode: group.currencyCode)
         }
         #endif
-        .sheet(item: $billForm) { draft in
+        .sheet(item: $billForm, onDismiss: closeBillForm) { draft in
             if let uid = session.user?.id {
                 BillFormView(draft: draft, group: group, uid: uid) { bill, isNew in
                     chat.save(bill, isNew: isNew)
@@ -236,7 +246,7 @@ struct SquabbleView: View {
             }
         }
         .sheet(item: $openBill, onDismiss: {
-            billForm = billToEdit
+            if let billToEdit { openBillForm(billToEdit) }
             billToEdit = nil
         }) { open in
             // By id, so an edit by someone else shows while it's open.
@@ -294,8 +304,7 @@ struct SquabbleView: View {
                 onSend: send,
                 onAddBill: {
                     guard let uid = session.user?.id else { return }
-                    isComposing = false
-                    billForm = BillDraft(newBillIn: group, by: uid)
+                    openBillForm(BillDraft(newBillIn: group, by: uid))
                 }
             )
             .frame(maxWidth: 720)
@@ -413,6 +422,32 @@ struct SquabbleView: View {
         /// As the row shows it, so the menu's copy is the same bubble.
         let showsName: Bool
         let endsRun: Bool
+    }
+
+    private func openBillForm(_ draft: BillDraft) {
+        billFormBottomInset = bottomInset
+        refocusesAfterBillForm = isComposing
+        isComposing = false
+        billForm = draft
+    }
+
+    /// Once the sheet has gone. With the keyboard coming back, the held bottom hands over to it
+    /// the way it does after the message menu.
+    private func closeBillForm() {
+        guard refocusesAfterBillForm else {
+            billFormBottomInset = nil
+            return
+        }
+        refocusesAfterBillForm = false
+        heldBottomInset = billFormBottomInset
+        billFormBottomInset = nil
+        isComposing = true
+        Task { @MainActor in
+            // In case the keyboard doesn't come back after all.
+            try? await Task.sleep(for: .milliseconds(800))
+            guard heldBottomInset != nil else { return }
+            withAnimation(.snappy(duration: 0.35)) { heldBottomInset = nil }
+        }
     }
 
     /// The original comes back as the copy goes, in one update, and the menu itself goes a
