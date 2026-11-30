@@ -18,6 +18,7 @@ struct SquabbleView: View {
     /// Bumped to listen to the chat again after it failed.
     @State private var loadAttempt = 0
     @State private var billForm: BillDraft?
+    @Namespace private var billFormTransition
     @State private var openBill: OpenBill?
     @State private var reactionsOf: OpenMessage?
     @State private var menu: MessageMenu?
@@ -239,10 +240,16 @@ struct SquabbleView: View {
         #endif
         .sheet(item: $billForm, onDismiss: closeBillForm) { draft in
             if let uid = session.user?.id {
-                BillFormView(draft: draft, group: group, uid: uid) { bill, isNew in
+                let form = BillFormView(draft: draft, group: group, uid: uid) { bill, isNew in
                     chat.save(bill, isNew: isNew)
                 }
                 .presentationBackground(Color.backdropDeep)
+                // A new bill zooms out of the composer's +; an edit comes from the bill's details.
+                if draft.isNew {
+                    form.navigationTransition(.zoom(sourceID: ChatComposer.addBillSource, in: billFormTransition))
+                } else {
+                    form
+                }
             }
         }
         .sheet(item: $openBill, onDismiss: {
@@ -305,7 +312,8 @@ struct SquabbleView: View {
                 onAddBill: {
                     guard let uid = session.user?.id else { return }
                     openBillForm(BillDraft(newBillIn: group, by: uid))
-                }
+                },
+                addBillTransition: billFormTransition
             )
             .frame(maxWidth: 720)
         }

@@ -144,7 +144,8 @@ Example: €10.00 between 3 people → 334, 333, 333 cents.
 
 ## The bill form
 
-A sheet from the chat's composer (see [Chat](chat.md)), in two pages, after Revolut's (Nov 30,
+A sheet from the chat's composer (see [Chat](chat.md)), zooming out of its + (an edit opens
+normally), in two pages, after Revolut's (Nov 30,
 2026). The reference screenshots are `design/local/revolut/40`–`45`.
 
 1. **Amount:** the total typed on the app's own **calculator pad** (+ − × ÷ = over the

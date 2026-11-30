@@ -85,13 +85,16 @@ struct BillSplitView: View {
             editing = nil
             isPickingPayer = true
         } label: {
-            HStack(spacing: 4) {
-                Text("Paid by \(BillText.nameInPhrase(of: draft.paidBy, in: group, me: me))", comment: "Bill split: the button that picks who paid; who did.")
-                // Forward, not down: it pushes a page rather than dropping a menu.
-                Image(systemName: "chevron.forward")
+            // The chevron is part of the text, so it sits on the line it ends rather than
+            // centred on the whole label, and wraps with the name. Forward, not down: it pushes a
+            // page rather than dropping a menu.
+            (Text("Paid by \(BillText.nameInPhrase(of: draft.paidBy, in: group, me: me))", comment: "Bill split: the button that picks who paid; who did.")
+                + Text(verbatim: "\u{00A0}")
+                + Text(Image(systemName: "chevron.forward"))
                     .font(.caption.weight(.bold))
-            }
+                    .baselineOffset(1))
             .font(.subheadline.weight(.medium))
+            .multilineTextAlignment(.leading)
             // The asset, not the tint: the sheet tints everything white.
             .foregroundStyle(Color.accent)
         }

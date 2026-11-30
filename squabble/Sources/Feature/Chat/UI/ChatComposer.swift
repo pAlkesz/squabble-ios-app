@@ -12,6 +12,10 @@ struct ChatComposer: View {
     let onCancelReply: () -> Void
     let onSend: () -> Void
     let onAddBill: () -> Void
+    /// Where the bill form zooms out of: the + button.
+    let addBillTransition: Namespace.ID
+
+    static let addBillSource = "addBill"
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -27,6 +31,10 @@ struct ChatComposer: View {
                 }
                 .buttonStyle(.plain)
                 .glassEffect(.regular.interactive(), in: .circle)
+                // A rounded rect as round as the button: the only clip shape it takes.
+                .matchedTransitionSource(id: ChatComposer.addBillSource, in: addBillTransition) { source in
+                    source.clipShape(RoundedRectangle(cornerRadius: 22))
+                }
                 .accessibilityLabel(Text("Add a bill", comment: "Squabble page: button at the bottom that adds a bill."))
 
                 HStack(alignment: .bottom, spacing: 8) {
