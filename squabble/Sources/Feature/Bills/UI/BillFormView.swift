@@ -57,6 +57,10 @@ struct BillFormView: View {
         }
         .tint(.white)
         .interactiveDismissDisabled(draft != original)
+        // Once the pad goes, a sum is worked out and only its result stays.
+        .onChange(of: isTypingAmount) { _, isTyping in
+            if !isTyping, draft.amount.hasOperator { draft.pressAmount(.equals) }
+        }
     }
 
     /// The sheet shrinks for the keyboard, carrying anything at its bottom up with it. Read in
@@ -111,18 +115,16 @@ struct BillFormView: View {
     }
 
     private var amountReadout: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            let affixes = CurrencyAffixes(code: draft.currencyCode)
-            CalculatorReadout(
-                expression: draft.amount,
-                placeholder: "0",
-                prefix: affixes.prefix,
-                suffix: affixes.suffix,
-                isActive: isTypingAmount
-            )
-            .font(.system(size: 52, weight: .bold, design: .rounded))
-            .minimumScaleFactor(0.35)
-        }
+        // The symbol always follows the number here, as Revolut writes it ("12 €"), whatever
+        // the locale does elsewhere.
+        CalculatorReadout(
+            expression: draft.amount,
+            placeholder: "0",
+            suffix: "\u{00A0}" + CurrencyAffixes(code: draft.currencyCode).symbol,
+            isActive: isTypingAmount
+        )
+        .font(.system(size: 52, weight: .bold, design: .rounded))
+        .minimumScaleFactor(0.35)
         .frame(maxWidth: .infinity)
         .contentShape(.rect)
         .onTapGesture {

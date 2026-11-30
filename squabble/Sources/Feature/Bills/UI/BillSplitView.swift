@@ -44,6 +44,10 @@ struct BillSplitView: View {
         }
         .safeAreaBar(edge: .bottom) { bottomBar }
         .onDisappear { editing = nil }
+        // Once the pad moves on, a sum is worked out and only its result stays.
+        .onChange(of: editing) { left, _ in
+            if let left, draft.typed(left)?.hasOperator == true { draft.press(.equals, for: left) }
+        }
     }
 
     // MARK: - Summary

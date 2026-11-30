@@ -19,4 +19,7 @@ nonisolated struct CurrencyAffixes: Equatable, Sendable {
         self.prefix = String(sample[sample.startIndex..<first.range.lowerBound].characters)
         self.suffix = String(sample[last.range.upperBound..<sample.endIndex].characters)
     }
+
+    /// The symbol alone, wherever the locale puts it: "€", "Ft".
+    var symbol: String { (prefix + suffix).trimmingCharacters(in: .whitespaces) }
 }

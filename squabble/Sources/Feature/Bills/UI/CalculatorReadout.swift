@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// What the calculator pad has typed, as a calculator shows it: a plain number, or the sum
-/// dimmed with its result after it ("12×44=528"), and a blinking caret while it has the pad.
-/// The caret follows the last key typed, so in a sum it sits before the "=".
+/// with its result after it ("12×44=528"), and a blinking caret while it has the pad. The
+/// caret follows the last key typed, so in a sum it sits before the "=".
 struct CalculatorReadout: View {
     let expression: AmountExpression
     /// Shown dimmed while nothing is typed.
@@ -14,42 +14,33 @@ struct CalculatorReadout: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
+            Text(verbatim: prefix)
             if expression.isEmpty {
-                Text(verbatim: prefix).foregroundStyle(.white.opacity(0.4))
                 Text(verbatim: placeholder)
-                    .foregroundStyle(.white.opacity(0.4))
-                    .overlay(alignment: .leading) { caret(offset: -Self.caretGap) }
-                Text(verbatim: suffix).foregroundStyle(.white.opacity(0.4))
+                    .overlay(alignment: .trailing) { caret }
             } else {
-                Text(verbatim: prefix)
                 Text(verbatim: expression.display())
-                    .foregroundStyle(.white.opacity(expression.hasOperator ? 0.5 : 1))
-                    .overlay(alignment: .trailing) { caret(offset: Self.caretGap) }
+                    .overlay(alignment: .trailing) { caret }
                 if expression.hasOperator {
-                    Text(verbatim: "=")
-                        .foregroundStyle(.white.opacity(0.5))
-                        // Room for the caret before it.
-                        .padding(.leading, isActive ? 4 : 0)
-                    Text(verbatim: expression.result() ?? "…")
+                    Text(verbatim: "=" + (expression.result() ?? "…"))
                 }
-                Text(verbatim: suffix)
             }
+            Text(verbatim: suffix)
         }
+        .foregroundStyle(.white.opacity(expression.isEmpty ? 0.4 : 1))
         .lineLimit(1)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: accessibilityText))
     }
 
-    /// Laid over the text rather than beside it, so it takes no room and the number doesn't
-    /// shift when it comes and goes.
+    /// Laid over the text rather than beside it, so it takes no room: the characters keep
+    /// their spacing wherever it stands, and nothing shifts when it comes and goes.
     @ViewBuilder
-    private func caret(offset: CGFloat) -> some View {
+    private var caret: some View {
         if isActive {
-            Caret().offset(x: offset)
+            Caret().offset(x: 2.5)
         }
     }
-
-    private static let caretGap: CGFloat = 2.5
 
     private var accessibilityText: String {
         prefix + (expression.isEmpty ? placeholder : expression.result() ?? expression.display()) + suffix
