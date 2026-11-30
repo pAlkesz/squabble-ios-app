@@ -22,8 +22,15 @@ struct ChatLoadFailedView: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            SquabbleGlassButton(title: LocalizedStringResource("Try again", comment: "Button that retries something that failed: loading, sending, making a link."), systemImage: "arrow.clockwise", action: onRetry)
-                .frame(maxWidth: 220)
+            Button(action: onRetry) {
+                Label {
+                    Text("Try again", comment: "Button that retries something that failed: loading, sending, making a link.")
+                } icon: {
+                    Image(systemName: "arrow.clockwise")
+                }
+            }
+            .buttonStyle(.squabblePrimary)
+            .frame(maxWidth: 220)
         }
         .padding(32)
         .frame(maxWidth: 420)

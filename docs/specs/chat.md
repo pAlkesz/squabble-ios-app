@@ -111,7 +111,7 @@ newest at the bottom. The composer sits at the bottom.
   cache, so `ChatStore` keeps its own copy (`ChatMessage.isFailed`) in the timeline where it was
   written, with "Not sent. Tap to try again." under it in red. Tapping that, or long-pressing
   the bubble, offers **Try again** (same id, so it can't arrive twice) or **Delete** (nobody saw
-  it). No reply swipe on it. A refusal that comes after the page has closed is only logged.
+  it); they open from that line, pointing at the message. No reply swipe on it. A refusal that comes after the page has closed is only logged.
 
 ## Data model (planned)
 
@@ -160,7 +160,7 @@ groups/{gid}/messages/{messageId}
   once it answers. Never an error: offline only means waiting, and Firestore keeps trying. The timeline then
   fades in (0.3 s) instead of popping up; a chat the cache answers at once just appears.
 - **Load errors** (Dec 2026), the server refusing rather than being slow: with nothing cached,
-  `ChatLoadFailedView` (the bird, still and dimmed, "The chat won't load" and **Try again**, which
+  `ChatLoadFailedView` (the bird, still and dimmed, "The chat won't load" and a white **Try again** button, which
   starts listening again); with cached messages on screen, they stay and a "The chat stopped
   updating" pill with **Retry** sits at the top (`ChatStoppedNotice`). An older page that fails
   is only logged; scrolling back to the top asks again.

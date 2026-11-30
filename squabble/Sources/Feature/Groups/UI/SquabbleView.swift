@@ -247,25 +247,6 @@ struct SquabbleView: View {
         } message: { _ in
             Text("Everyone will see that a message was deleted, just not what it said.", comment: "Chat: explanation in the delete confirmation.")
         }
-        .confirmationDialog(
-            Text("Not sent", comment: "Chat: title of the options for a message the server refused."),
-            isPresented: Binding(get: { unsent != nil }, set: { if !$0 { unsent = nil } }),
-            titleVisibility: .visible,
-            presenting: unsent
-        ) { message in
-            Button {
-                chat.retry(message)
-            } label: {
-                Text("Try again", comment: "Button that retries something that failed: loading, sending, making a link.")
-            }
-            Button(role: .destructive) {
-                withAnimation(.snappy) { chat.discard(message) }
-            } label: {
-                Text("Delete", comment: "Deletes something: a message, a bill, or a message that was never sent.")
-            }
-        } message: { _ in
-            Text("This one didn't make it to the others. Only you can see it.", comment: "Chat: explanation in the options for a message the server refused.")
-        }
     }
 
     @ViewBuilder
@@ -361,7 +342,11 @@ struct SquabbleView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 2) {
             if message.isFailed {
-                ChatUnsentLabel { unsent = message }
+                ChatUnsentLabel(
+                    isShowingOptions: Binding(get: { unsent?.id == message.id }, set: { unsent = $0 ? message : nil }),
+                    onRetry: { chat.retry(message) },
+                    onDelete: { withAnimation(.snappy) { chat.discard(message) } }
+                )
             }
         }
     }
