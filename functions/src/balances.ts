@@ -1,11 +1,29 @@
 /** A group's balances from its bills (docs/specs/bills.md, "Balances"), free of Firebase. */
 
+import { convertMinor, splitProportionally } from "./money";
+
 export interface BillData {
+  date?: unknown;
   currency?: unknown;
   totalMinor?: unknown;
   paidBy?: unknown;
   shares?: unknown;
   deletedAt?: unknown;
+  frozen?: unknown;
+}
+
+/** A bill in another currency, converted into the group's at the rate of its day. */
+export interface Frozen {
+  /** The group's currency, which the amounts below are in. */
+  currency: string;
+  /** The day the bill was converted for; a new `date` means a new rate. */
+  forDate: string;
+  /** The day the ECB published the rate, on or before `forDate`. */
+  rateDate: string;
+  /** Units per euro of the bill's currency and the group's, as exact decimal text. */
+  perEuro: Record<string, string>;
+  totalMinor: number;
+  shares: Record<string, number>;
 }
 
 export interface BalancesResult {
@@ -13,6 +31,8 @@ export interface BalancesResult {
   balances: Record<string, number>;
   /** Bills that can't be trusted, so count for nothing. */
   invalid: string[];
+  /** Bills in another currency without a current conversion, which count for nothing yet. */
+  unconverted: string[];
   /**
    * Who paid or has a share in a bill that counts, sorted. Someone at zero in here is settled
    * up; someone at zero who isn't has nothing to settle.
@@ -31,14 +51,25 @@ export function computeBalances(
 ): BalancesResult {
   const totals = new Map<string, number>();
   const invalid: string[] = [];
+  const unconverted: string[] = [];
   const involved = new Set<string>();
   for (const { id, data } of bills) {
     if (data.deletedAt) continue;
-    const effect = effectOf(data, currency, memberIds);
-    if (!effect) {
+    if (!isValid(data, memberIds)) {
       invalid.push(id);
       continue;
     }
+    let counted = { totalMinor: data.totalMinor as number, shares: data.shares as Record<string, number> };
+    if (data.currency !== currency) {
+      const frozen = currentFrozen(data, currency);
+      if (!frozen) {
+        unconverted.push(id);
+        continue;
+      }
+      counted = frozen;
+    }
+    const effect = new Map<string, number>([[data.paidBy as string, counted.totalMinor]]);
+    for (const [uid, share] of Object.entries(counted.shares)) effect.set(uid, (effect.get(uid) ?? 0) - share);
     for (const [uid, amount] of effect) totals.set(uid, (totals.get(uid) ?? 0) + amount);
     involved.add(data.paidBy as string);
     for (const [uid, share] of Object.entries(data.shares as Record<string, number>)) {
@@ -47,23 +78,73 @@ export function computeBalances(
   }
   const balances: Record<string, number> = {};
   for (const [uid, amount] of totals) if (amount !== 0) balances[uid] = amount;
-  return { balances, invalid, involved: [...involved].sort() };
+  return { balances, invalid, unconverted, involved: [...involved].sort() };
 }
 
-function effectOf(bill: BillData, currency: string, memberIds: ReadonlySet<string>): Map<string, number> | null {
-  const { totalMinor, paidBy, shares } = bill;
-  if (bill.currency !== currency) return null;
-  if (!isAmount(totalMinor) || totalMinor === 0) return null;
-  if (typeof paidBy !== "string" || !memberIds.has(paidBy)) return null;
-  if (typeof shares !== "object" || shares === null) return null;
-  const effect = new Map<string, number>([[paidBy, totalMinor]]);
+function isValid(bill: BillData, memberIds: ReadonlySet<string>): boolean {
+  const { currency, totalMinor, paidBy, shares } = bill;
+  if (typeof currency !== "string" || !/^[A-Z]{3}$/.test(currency)) return false;
+  if (!isAmount(totalMinor) || totalMinor === 0) return false;
+  if (typeof paidBy !== "string" || !memberIds.has(paidBy)) return false;
+  if (typeof shares !== "object" || shares === null) return false;
   let sum = 0;
   for (const [uid, share] of Object.entries(shares)) {
-    if (!memberIds.has(uid) || !isAmount(share)) return null;
+    if (!memberIds.has(uid) || !isAmount(share)) return false;
     sum += share;
-    effect.set(uid, (effect.get(uid) ?? 0) - share);
   }
-  return sum === totalMinor ? effect : null;
+  return sum === totalMinor;
+}
+
+/**
+ * Converts a bill at the given rates: the total rounded half away from zero, then split in
+ * proportion to the original shares by the leftover cents rule, ties broken by uid. Nil when
+ * a rate is missing or the bill isn't one that counts.
+ */
+export function freeze(
+  bill: BillData,
+  currency: string,
+  rates: { perEuro: Record<string, string>; rateDate: string },
+): Frozen | null {
+  const { currency: from, totalMinor, shares, date } = bill;
+  if (typeof from !== "string" || typeof date !== "string" || !isAmount(totalMinor)) return null;
+  if (typeof shares !== "object" || shares === null) return null;
+  const perEuroFrom = rates.perEuro[from];
+  const perEuroTo = rates.perEuro[currency];
+  if (!perEuroFrom || !perEuroTo) return null;
+  const converted = convertMinor(totalMinor, from, currency, perEuroFrom, perEuroTo);
+  const weights = Object.entries(shares as Record<string, number>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  const split = splitProportionally(converted, weights);
+  if (!split || converted <= 0 || converted > maxAmount) return null;
+  return {
+    currency,
+    forDate: date,
+    rateDate: rates.rateDate,
+    perEuro: { [from]: perEuroFrom, [currency]: perEuroTo },
+    totalMinor: converted,
+    shares: split,
+  };
+}
+
+/**
+ * The bill's stored conversion if it still describes the bill: same currency and day, and
+ * the amounts it holds are what its own rates give for the bill as it is now. An edit to the
+ * amounts keeps the rate (the day didn't change), so the function recomputes from it.
+ */
+export function currentFrozen(bill: BillData, currency: string): Frozen | null {
+  const stored = bill.frozen as Partial<Frozen> | undefined;
+  if (!stored || stored.currency !== currency || stored.forDate !== bill.date) return null;
+  if (typeof stored.rateDate !== "string" || typeof stored.perEuro !== "object" || stored.perEuro === null) return null;
+  const fresh = freeze(bill, currency, { perEuro: stored.perEuro, rateDate: stored.rateDate });
+  if (!fresh || fresh.totalMinor !== stored.totalMinor || !sameBalances(fresh.shares, stored.shares ?? {})) return null;
+  return fresh;
+}
+
+/** The conversion to store when the bill has none that's current, reusing its rate if it can. */
+export function refreshedFrozen(bill: BillData, currency: string): Frozen | null {
+  const stored = bill.frozen as Partial<Frozen> | undefined;
+  if (!stored || stored.currency !== currency || stored.forDate !== bill.date) return null;
+  if (typeof stored.rateDate !== "string" || typeof stored.perEuro !== "object" || stored.perEuro === null) return null;
+  return freeze(bill, currency, { perEuro: stored.perEuro, rateDate: stored.rateDate });
 }
 
 /** The rules' limit too. Well inside what a double holds exactly, even summed over bills. */

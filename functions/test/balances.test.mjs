@@ -21,7 +21,7 @@ test("bills cancel out, and zeros are left out", () => {
   assert.deepEqual(result.balances, {});
 });
 test("deleted bills count for nothing", () => {
-  assert.deepEqual(compute(bill("a", { deletedAt: {} })), { balances: {}, invalid: [], involved: [] });
+  assert.deepEqual(compute(bill("a", { deletedAt: {} })), { balances: {}, invalid: [], unconverted: [], involved: [] });
 });
 for (const [name, more] of Object.entries({
   "shares that don't add up": { shares: { bela: 999 } },
@@ -29,14 +29,14 @@ for (const [name, more] of Object.entries({
   "a fractional share": { shares: { bela: 999.5, cili: 0.5 } },
   "a stranger's share": { shares: { dora: 1000 } },
   "a stranger paying": { paidBy: "dora" },
-  "another currency": { currency: "USD" },
+  "a malformed currency": { currency: "usd" },
   "no total": { totalMinor: 0, shares: {} },
   "a huge total": { totalMinor: 2e12, shares: { bela: 2e12 } },
   "no shares": { shares: null },
 })) {
   test(`skips a bill with ${name}, keeping the rest`, () => {
     const result = compute(bill("bad", more), bill("good", { shares: { bela: 1000 } }));
-    assert.deepEqual(result, { balances: { anna: 1000, bela: -1000 }, invalid: ["bad"], involved: ["anna", "bela"] });
+    assert.deepEqual(result, { balances: { anna: 1000, bela: -1000 }, invalid: ["bad"], unconverted: [], involved: ["anna", "bela"] });
   });
 }
 test("comparing", () => {

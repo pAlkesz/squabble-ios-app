@@ -358,6 +358,7 @@ describe("bills", () => {
     "groups/old": group({ archivedAt: joinedAt }),
     "groups/g/bills/b": bill(),
     "groups/g/bills/gone": bill({ deletedAt: joinedAt }),
+    "groups/g/bills/usd": bill({ currency: "USD", frozen: { currency: "EUR", totalMinor: 926 } }),
     "groups/old/bills/b": bill(),
   }));
   const create = (more = {}, db = bela, id = "g") =>
@@ -372,6 +373,10 @@ describe("bills", () => {
     return assertSucceeds(batch.commit());
   });
   test("split by exact amounts", () => assertSucceeds(create({ split: "exactly" })));
+  test("split by percent, keeping what was entered", () => assertSucceeds(create({ split: "percent", weights: { anna: 5000, bela: 5000 } })));
+  test("split by shares, keeping what was entered", () => assertSucceeds(create({ split: "shares", weights: { anna: 1, bela: 1 } })));
+  test("not with weights that aren't a map", () => assertFails(create({ split: "shares", weights: ["anna"] })));
+  test("in another currency, which the function converts", () => assertSucceeds(create({ currency: "USD" })));
   test("reading is for members", async () => {
     const latest = (db) => getDocs(query(collection(db, "groups/g/bills"), orderBy("createdAt", "desc"), limit(50)));
     await assertSucceeds(latest(anna));
@@ -385,7 +390,7 @@ describe("bills", () => {
     "a long title": { title: "x".repeat(121) },
     "a title that isn't text": { title: ["x"] },
     "a date of the wrong shape": { date: "25 Nov" },
-    "another currency": { currency: "USD" },
+    "a currency that isn't a code": { currency: "usd" },
     "a zero total": { totalMinor: 0 },
     "a fractional total": { totalMinor: 1.5 },
     "a huge total": { totalMinor: 1000000000001 },
@@ -412,6 +417,12 @@ describe("bills", () => {
     await assertFails(edit(anna, { title: "Lunch", updatedBy: "bela" }));
     await assertFails(edit(cili, { title: "Lunch", updatedBy: "cili" }));
     await assertFails(edit(anna, { totalMinor: 0, updatedBy: "anna" }));
+  });
+  test("the conversion is the function's", async () => {
+    await assertSucceeds(edit(anna, { totalMinor: 2000, shares: { anna: 1000, bela: 1000 }, updatedBy: "anna" }, "g/bills/usd"));
+    await assertFails(edit(anna, { frozen: { currency: "EUR", totalMinor: 1 }, updatedBy: "anna" }, "g/bills/usd"));
+    await assertFails(edit(anna, { frozen: deleteField(), updatedBy: "anna" }, "g/bills/usd"));
+    await assertFails(edit(anna, { frozen: { currency: "EUR" }, updatedBy: "anna" }));
   });
   test("who added it and when never change", async () => {
     await assertFails(edit(anna, { createdBy: "anna", updatedBy: "anna" }));

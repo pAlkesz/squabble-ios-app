@@ -3,8 +3,8 @@ import { FieldPath, FieldValue, getFirestore, Timestamp } from "firebase-admin/f
 import { randomBytes } from "node:crypto";
 import { getStorage } from "firebase-admin/storage";
 import * as functions from "firebase-functions/v1";
-import { computeBalances, sameBalances, sameIDs } from "./balances";
-import { parseRates } from "./rates";
+import { type BillData, computeBalances, currentFrozen, freeze, refreshedFrozen, sameBalances, sameIDs } from "./balances";
+import { parseRates, type Rates } from "./rates";
 
 initializeApp();
 
@@ -12,28 +12,85 @@ initializeApp();
  * Keeps `groups/{gid}.balances` in step with its bills (docs/specs/bills.md, "Balances").
  * Recomputed from scratch in a transaction rather than added up from changes, so retries and
  * events out of order are harmless.
+ *
+ * A bill in another currency is first converted at the rate of its day and the result stored
+ * on it as `frozen` (bills.md, "Frozen conversions"). Storing it triggers this again, which
+ * then finds nothing to change. Without its rate (the ECB doesn't publish that currency, or
+ * the day is out of range) the bill counts for nothing; a failure to reach the rates retries.
  */
 export const updateBalances = functions
   .runWith({ failurePolicy: true, serviceAccount: "firebase-adminsdk-fbsvc@squabble-9c1df.iam.gserviceaccount.com" })
   .firestore.document("groups/{groupId}/bills/{billId}")
-  .onWrite(async (_change, context) => {
+  .onWrite(async (change, context) => {
     const db = getFirestore();
     const group = db.doc(`groups/${context.params.groupId}`);
+    const written = change.after.exists ? (change.after.data() as BillData) : undefined;
+    const groupCurrency = (await group.get()).data()?.currency;
+    // Fetched outside the transaction, which may run more than once.
+    let fetched: DayRates | null = null;
+    if (written && needsRates(written, groupCurrency)) fetched = await ratesOn(written.date as string);
     await db.runTransaction(async (transaction) => {
       const data = (await transaction.get(group)).data();
       // The whole group is being deleted.
       if (!data) return;
-      const bills = await transaction.get(group.collection("bills"));
-      const { balances, invalid, involved } = computeBalances(
-        bills.docs.map((bill) => ({ id: bill.id, data: bill.data() })),
-        data.currency,
-        new Set(Object.keys(data.members ?? {})),
-      );
+      const bills = (await transaction.get(group.collection("bills"))).docs.map((bill) => ({ id: bill.id, data: bill.data() as BillData }));
+      const bill = bills.find(({ id }) => id === change.after.id);
+      if (bill && !bill.data.deletedAt && bill.data.currency !== data.currency && !currentFrozen(bill.data, data.currency)) {
+        const frozen = refreshedFrozen(bill.data, data.currency)
+          ?? (fetched && bill.data.date === written?.date ? freeze(bill.data, data.currency, fetched) : null);
+        if (frozen) {
+          bill.data = { ...bill.data, frozen };
+          transaction.update(group.collection("bills").doc(bill.id), { frozen });
+        }
+      }
+      const { balances, invalid, unconverted, involved } = computeBalances(bills, data.currency, new Set(Object.keys(data.members ?? {})));
       if (invalid.length > 0) functions.logger.warn("Skipped invalid bills", { group: group.id, invalid });
+      if (unconverted.length > 0) functions.logger.warn("Bills without a conversion", { group: group.id, unconverted });
       if (data.balances && sameBalances(data.balances, balances) && sameIDs(data.involvedIds, involved)) return;
       transaction.update(group, { balances, involvedIds: involved });
     });
   });
+
+/** A bill in another currency that has no conversion yet, nor one whose rate it can reuse. */
+function needsRates(bill: BillData, groupCurrency: unknown): boolean {
+  return typeof groupCurrency === "string"
+    && !bill.deletedAt
+    && typeof bill.date === "string"
+    && typeof bill.currency === "string"
+    && bill.currency !== groupCurrency
+    && !currentFrozen(bill, groupCurrency)
+    && !refreshedFrozen(bill, groupCurrency);
+}
+
+/**
+ * The rates of a day: the latest published on or before it. Past days are kept in
+ * `rates/{day}`, so each is fetched once; today's aren't, since the ECB may not have
+ * published yet. Nil when Frankfurter has no answer for that day.
+ */
+async function ratesOn(day: string): Promise<DayRates | null> {
+  const cache = getFirestore().doc(`rates/${day}`);
+  const cached = (await cache.get()).data() as Rates | undefined;
+  const rates = cached ?? (await fetchRates(day));
+  if (!rates) return null;
+  if (!cached && day < new Date().toISOString().slice(0, 10)) await cache.set(rates);
+  return { perEuro: { ...rates.rates, EUR: "1" }, rateDate: rates.date };
+}
+
+async function fetchRates(day: string): Promise<Rates | null> {
+  const response = await fetch(`https://api.frankfurter.dev/v1/${day}`, { signal: AbortSignal.timeout(20_000) });
+  // A day it has nothing for (before 1999, malformed) won't get better by retrying.
+  if (response.status >= 400 && response.status < 500) {
+    functions.logger.warn("No rates for that day", { day, status: response.status });
+    return null;
+  }
+  if (!response.ok) throw new Error(`Rates answered ${response.status}`);
+  return parseRates(await response.json());
+}
+
+interface DayRates {
+  perEuro: Record<string, string>;
+  rateDate: string;
+}
 
 /**
  * Keeps `rates/latest` up to date (docs/specs/bills.md, "Exchange rates"). The ECB publishes
