@@ -10,6 +10,9 @@ struct BillSplitView: View {
 
     /// Whose value has the pad.
     @State private var editing: String?
+    @State private var isPickingPayer = false
+    @State private var isTabSwelling = false
+    @Namespace private var tabGlass
 
     var body: some View {
         ScrollView {
@@ -27,7 +30,7 @@ struct BillSplitView: View {
         .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
         .foregroundStyle(.white)
         .navigationTitle(Text("Split bill", comment: "Bill form: title of the page that splits the bill."))
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if draft.isCustomized {
                 ToolbarItem(placement: .primaryAction) {
@@ -78,14 +81,8 @@ struct BillSplitView: View {
     }
 
     private var payerMenu: some View {
-        Menu {
-            Picker(selection: $draft.paidBy) {
-                ForEach(draft.candidates, id: \.self) { candidate in
-                    Text(verbatim: name(candidate)).tag(candidate)
-                }
-            } label: {
-                EmptyView()
-            }
+        Button {
+            isPickingPayer = true
         } label: {
             HStack(spacing: 4) {
                 Text("Paid by \(BillText.nameInPhrase(of: draft.paidBy, in: group, me: me))", comment: "Bill split: the button that picks who paid; who did.")
@@ -97,36 +94,58 @@ struct BillSplitView: View {
             .foregroundStyle(Color.accent)
         }
         .buttonStyle(.plain)
+        .popover(isPresented: $isPickingPayer) {
+            PayerPicker(candidates: ordered, group: group, me: me, selection: $draft.paidBy) {
+                isPickingPayer = false
+            }
+            .presentationCompactAdaptation(.popover)
+        }
     }
 
     // MARK: - Tabs
 
+    /// Like Revolut's: a glass pill that swells under the finger, then shrinks back as it
+    /// slides to the new tab.
     private var tabs: some View {
         HStack(spacing: 4) {
             ForEach(BillDraft.Mode.allCases, id: \.self) { mode in
                 let isSelected = draft.mode == mode
                 Button {
-                    withAnimation(.snappy) {
-                        editing = nil
-                        draft.setMode(mode)
-                    }
+                    select(mode)
                 } label: {
                     mode.title
-                        .font(.body.weight(.semibold))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.white.opacity(isSelected ? 1 : 0.6))
-                        .padding(.horizontal, 18)
-                        .padding(.vertical, 10)
-                        .background {
-                            if isSelected {
-                                Capsule().fill(.white.opacity(0.14))
-                            }
-                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 9)
                         .contentShape(.capsule)
                 }
                 .buttonStyle(.plain)
+                .matchedGeometryEffect(id: mode, in: tabGlass)
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
             Spacer(minLength: 0)
+        }
+        // One pill behind the row, following the selected tab: on a tab's own background the
+        // glass drew over its label.
+        .background {
+            Color.clear
+                .glassEffect(.regular.tint(.white.opacity(0.1)), in: .capsule)
+                .scaleEffect(isTabSwelling ? 1.15 : 1)
+                .matchedGeometryEffect(id: draft.mode, in: tabGlass, isSource: false)
+        }
+    }
+
+    private func select(_ mode: BillDraft.Mode) {
+        guard mode != draft.mode else { return }
+        withAnimation(.easeOut(duration: 0.1)) { isTabSwelling = true }
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.75)) {
+            editing = nil
+            draft.setMode(mode)
+        }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(100))
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.65)) { isTabSwelling = false }
         }
     }
 
