@@ -67,7 +67,7 @@ struct JoinSquabbleSheet: View {
                 Button {
                     Task { await load() }
                 } label: {
-                    Text("Try again", comment: "Invite sheet: retry after the link couldn't be made.")
+                    Text("Try again", comment: "Button that retries something that failed: loading, sending, making a link.")
                         .font(.subheadline.weight(.semibold))
                 }
                 .buttonStyle(.plain)

@@ -15,6 +15,10 @@ struct SquabbleView: View {
     @State private var draft = ""
     @State private var replyingTo: ChatMessage?
     @State private var deleting: ChatMessage?
+    /// A message the server refused, with its options showing.
+    @State private var unsent: ChatMessage?
+    /// Bumped to listen to the chat again after it failed.
+    @State private var loadAttempt = 0
     @State private var billForm: BillDraft?
     @State private var openBill: OpenBill?
     @State private var reactionsOf: OpenMessage?
@@ -52,7 +56,7 @@ struct SquabbleView: View {
         .foregroundStyle(.white)
         .navigationBarTitleDisplayMode(.inline)
         .background { SquabbleMoodBackdrop(groupID: groupID) }
-        .task(id: isAwaitingServer) {
+        .task(id: ChatListening(isAwaitingServer: isAwaitingServer, attempt: loadAttempt)) {
             await chat.observe(isAwaitingServer: isAwaitingServer, expectsContent: groups.group(id: groupID)?.lastActivity != nil)
         }
     }
@@ -75,6 +79,11 @@ struct SquabbleView: View {
         }
     }
 
+    private struct ChatListening: Equatable {
+        let isAwaitingServer: Bool
+        let attempt: Int
+    }
+
     private var isAwaitingServer: Bool {
         groups.group(id: groupID)?.isAwaitingServer ?? false
     }
@@ -83,7 +92,7 @@ struct SquabbleView: View {
         ScrollViewReader { proxy in
             // Mounted with its content, so it opens at the bottom rather than scrolling there.
             if !chat.hasLoaded || chat.isWaitingForServer {
-                ChatLoadingView(isTakingLong: chat.isTakingLong) { timelineFadesIn = true }
+                ChatLoadingView(isTakingLong: chat.isTakingLong, seemsUnreachable: chat.seemsUnreachable) { timelineFadesIn = true }
                     .safeAreaBar(edge: .bottom) { composer(group) }
             } else {
                 ScrollView {
@@ -154,6 +163,14 @@ struct SquabbleView: View {
                         emptyState(group)
                     }
                 }
+                .overlay(alignment: .top) {
+                    if chat.failed, !chat.entries.isEmpty {
+                        ChatStoppedNotice(onRetry: retryLoading)
+                            .padding(.top, 8)
+                            .transition(.move(edge: .top).combined(with: .opacity))
+                    }
+                }
+                .animation(.snappy, value: chat.failed)
                 .onChange(of: ChatEnd(id: chat.entries.last?.id, isLive: chat.isLive)) { old, new in
                     guard let id = new.id, id != old.id else { return }
                     // Catching up from the cache to the server isn't news, so it doesn't move.
@@ -230,6 +247,25 @@ struct SquabbleView: View {
         } message: { _ in
             Text("Everyone will see that a message was deleted, just not what it said.", comment: "Chat: explanation in the delete confirmation.")
         }
+        .confirmationDialog(
+            Text("Not sent", comment: "Chat: title of the options for a message the server refused."),
+            isPresented: Binding(get: { unsent != nil }, set: { if !$0 { unsent = nil } }),
+            titleVisibility: .visible,
+            presenting: unsent
+        ) { message in
+            Button {
+                chat.retry(message)
+            } label: {
+                Text("Try again", comment: "Button that retries something that failed: loading, sending, making a link.")
+            }
+            Button(role: .destructive) {
+                withAnimation(.snappy) { chat.discard(message) }
+            } label: {
+                Text("Delete", comment: "Deletes something: a message, a bill, or a message that was never sent.")
+            }
+        } message: { _ in
+            Text("This one didn't make it to the others. Only you can see it.", comment: "Chat: explanation in the options for a message the server refused.")
+        }
     }
 
     @ViewBuilder
@@ -302,6 +338,10 @@ struct SquabbleView: View {
             myUID: uid,
             onOpenMenu: { frame in
                 isComposing = false
+                guard !message.isFailed else {
+                    unsent = message
+                    return
+                }
                 // Without the cover's slide: the menu fades in over the message itself.
                 var transaction = Transaction()
                 transaction.disablesAnimations = true
@@ -315,10 +355,19 @@ struct SquabbleView: View {
                 withAnimation(.snappy) { proxy.scrollTo(id, anchor: .center) }
             }
         )
-        .swipeToReply(isMine: message.authorID == uid, isEnabled: !message.isDeleted) {
+        .swipeToReply(isMine: message.authorID == uid, isEnabled: !message.isDeleted && !message.isFailed) {
             reply(to: message)
             isComposing = true
         }
+        .safeAreaInset(edge: .bottom, spacing: 2) {
+            if message.isFailed {
+                ChatUnsentLabel { unsent = message }
+            }
+        }
+    }
+
+    private func retryLoading() {
+        loadAttempt += 1
     }
 
     /// Animated here rather than in the composer, so the list above, which the composer's
@@ -474,10 +523,7 @@ struct SquabbleView: View {
     @ViewBuilder
     private func emptyState(_ group: SquabbleGroup) -> some View {
         if chat.failed {
-            Text(verbatim: ChatError.unavailable.localizedDescription)
-                .font(.subheadline)
-                .multilineTextAlignment(.center)
-                .padding(32)
+            ChatLoadFailedView(onRetry: retryLoading)
         } else {
             // Not a scroll view sized to the screen: that one snapped to the keyboard instead of
             // riding up with it. Scrolls only when it can't fit, as with large text.

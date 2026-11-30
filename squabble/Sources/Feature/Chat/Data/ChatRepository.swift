@@ -7,8 +7,10 @@ nonisolated protocol ChatRepository: Sendable {
     func latestMessages(in groupID: String, limit: Int) -> AsyncThrowingStream<FeedPage<ChatMessage>, Error>
     /// Up to `limit` messages from before `date`, oldest first.
     func messages(in groupID: String, before date: Date, limit: Int) async throws -> FeedPage<ChatMessage>
-    /// Also marks the squabble as just active.
-    func send(_ message: ChatMessage, in groupID: String) throws
+    /// Also marks the squabble as just active. It's in the cache, and so on screen, before this
+    /// returns its first suspension; it returns once the server has it, however long that takes
+    /// offline, and throws if the server refuses it.
+    func send(_ message: ChatMessage, in groupID: String) async throws
     /// Sets the user's reaction, or clears it with nil.
     func setReaction(_ emoji: String?, by uid: String, on messageID: String, in groupID: String) throws
     /// Author only: blanks the text and marks the message deleted.

@@ -24,7 +24,12 @@ final class FakeChatRepository: ChatRepository, @unchecked Sendable {
         olderPages.isEmpty ? FeedPage(items: [], isFull: false, isFromCache: false) : olderPages.removeFirst()
     }
 
-    func send(_ message: ChatMessage, in groupID: String) throws { sent.append(message) }
+    var sendError: Error?
+
+    func send(_ message: ChatMessage, in groupID: String) async throws {
+        sent.append(message)
+        if let sendError { throw sendError }
+    }
 
     func setReaction(_ emoji: String?, by uid: String, on messageID: String, in groupID: String) throws {
         reactions.append((emoji, uid, messageID))

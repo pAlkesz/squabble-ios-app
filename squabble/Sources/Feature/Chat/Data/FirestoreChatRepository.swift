@@ -43,7 +43,7 @@ nonisolated final class FirestoreChatRepository: ChatRepository {
         return Self.page(from: snapshot, limit: limit)
     }
 
-    func send(_ message: ChatMessage, in groupID: String) throws {
+    func send(_ message: ChatMessage, in groupID: String) async throws {
         guard let db else { throw ChatError.unavailable }
         var data = message.firestoreData
         data[ChatMessage.Field.createdAt] = FieldValue.serverTimestamp()
@@ -56,8 +56,11 @@ nonisolated final class FirestoreChatRepository: ChatRepository {
             ],
             forDocument: db.collection("groups").document(groupID)
         )
-        batch.commit { error in
-            if let error { AppLog.error(error, "Message send failed") }
+        do {
+            try await batch.commit()
+        } catch {
+            AppLog.error(error, "Message send failed")
+            throw error
         }
     }
 

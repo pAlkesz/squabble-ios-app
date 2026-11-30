@@ -28,10 +28,17 @@ nonisolated enum ChatEntry: Identifiable, Equatable, Sendable {
 
     /// Both feeds in one, oldest first. Where one has been loaded further back than the other,
     /// it waits for it, so nothing turns up later in the middle of what's been read.
-    static func merged(_ messages: PagedFeed<ChatMessage>, _ bills: PagedFeed<Bill>, now: Date = .now) -> [ChatEntry] {
+    /// Messages the server refused go in by the time they were written.
+    static func merged(
+        _ messages: PagedFeed<ChatMessage>,
+        _ bills: PagedFeed<Bill>,
+        failed: [ChatMessage] = [],
+        now: Date = .now
+    ) -> [ChatEntry] {
         let since = [messages.loadedSince, bills.loadedSince].compactMap(\.self).max()
+        let known = Set(messages.items.map(\.id))
         let entries = messages.items.map(ChatEntry.message) + bills.items.map(ChatEntry.bill)
-        return entries
+        return (entries + failed.filter { !known.contains($0.id) }.map(ChatEntry.message))
             .filter { since == nil || ($0.createdAt ?? now) >= since ?? .distantPast }
             .enumerated()
             .sorted { lhs, rhs in

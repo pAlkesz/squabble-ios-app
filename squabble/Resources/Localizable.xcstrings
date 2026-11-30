@@ -133,6 +133,17 @@
         }
       }
     },
+    "Can't reach the server. The messages will turn up as soon as it answers." : {
+      "comment" : "Chat: under the loading bird when the messages still haven't arrived after a long wait, most likely with no connection.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem érjük el a szervert. Az üzenetek megjönnek, amint válaszol."
+          }
+        }
+      }
+    },
     "Close" : {
       "comment" : "Chat menu: VoiceOver label for the blurred background, which closes the menu.",
       "localizations" : {
@@ -254,6 +265,28 @@
         }
       }
     },
+    "Not sent" : {
+      "comment" : "Chat: title of the options for a message the server refused.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem ment el"
+          }
+        }
+      }
+    },
+    "Not sent. Tap to try again." : {
+      "comment" : "Chat: under a message the server refused; tapping it offers to send it again or delete it.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem ment el. Koppints, és újrapróbáljuk."
+          }
+        }
+      }
+    },
     "Objects" : {
       "comment" : "Emoji picker: group heading.",
       "localizations" : {
@@ -327,6 +360,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jelentve. Innen átvesszük."
+          }
+        }
+      }
+    },
+    "Retry" : {
+      "comment" : "Chat: button in the notice that the chat stopped updating; listens for messages again.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Újra"
           }
         }
       }
@@ -419,6 +463,17 @@
         }
       }
     },
+    "Something went wrong on our side. The receipts are safe, they're just not talking to us." : {
+      "comment" : "Chat: explanation when the messages couldn't be loaded.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nálunk ment valami félre. A blokkok megvannak, csak épp nem állnak szóba velünk."
+          }
+        }
+      }
+    },
     "Spam" : {
       "comment" : "Report sheet: reason for reporting a message.",
       "localizations" : {
@@ -459,6 +514,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Koppints, ha mégis visszavonnád"
+          }
+        }
+      }
+    },
+    "The chat stopped updating" : {
+      "comment" : "Chat: notice at the top when new messages stopped arriving because of an error.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A chat nem frissül"
+          }
+        }
+      }
+    },
+    "The chat won't load" : {
+      "comment" : "Chat: title when the messages couldn't be loaded.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A chat nem hajlandó betölteni"
+          }
+        }
+      }
+    },
+    "This one didn't make it to the others. Only you can see it." : {
+      "comment" : "Chat: explanation in the options for a message the server refused.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez nem jutott el a többiekhez. Csak te látod."
           }
         }
       }
@@ -1156,7 +1244,7 @@
       }
     },
     "Delete" : {
-      "comment" : "Chat: long-press action that deletes your own message.",
+      "comment" : "Deletes something: a message, a bill, or a message that was never sent.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
@@ -2839,7 +2927,7 @@
       }
     },
     "Try again" : {
-      "comment" : "Invite sheet: retry after the link couldn't be made.",
+      "comment" : "Button that retries something that failed: loading, sending, making a link.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {

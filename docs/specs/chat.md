@@ -105,7 +105,13 @@ newest at the bottom. The composer sits at the bottom.
 - Messages are trimmed and capped at 2,000 characters; the field grows to five lines and
   the send button appears once there's text.
 - Sending is a fire-and-forget write: the message shows straight away, marked "not sent
-  yet" while `hasPendingWrites` (offline).
+  yet" while `hasPendingWrites` (offline). Offline isn't a failure: Firestore keeps the write,
+  across launches too, and sends it once it can, so there's no timeout.
+- **A message the server refuses** (Dec 2026; the rules, say) is taken back out of Firestore's
+  cache, so `ChatStore` keeps its own copy (`ChatMessage.isFailed`) in the timeline where it was
+  written, with "Not sent. Tap to try again." under it in red. Tapping that, or long-pressing
+  the bubble, offers **Try again** (same id, so it can't arrive twice) or **Delete** (nobody saw
+  it). No reply swipe on it. A refusal that comes after the page has closed is only logged.
 
 ## Data model (planned)
 
@@ -149,8 +155,15 @@ groups/{gid}/messages/{messageId}
   beak (`HoppingBirdView`; Reduce Motion: a slow pulse), rather than the "ready" state,
   for as long as it takes, offline too, until the server answers or the user writes
   something. The bird fades in after 0.3 s, so a quick answer never flashes it; after
-  `ChatStore.serverPatience` (2 s) a line under it owns up to the wait. The timeline then
+  `ChatStore.serverPatience` (2 s) a line under it owns up to the wait, and after
+  `unreachableAfter` (12 s) it says the server can't be reached and the messages will turn up
+  once it answers. Never an error: offline only means waiting, and Firestore keeps trying. The timeline then
   fades in (0.3 s) instead of popping up; a chat the cache answers at once just appears.
+- **Load errors** (Dec 2026), the server refusing rather than being slow: with nothing cached,
+  `ChatLoadFailedView` (the bird, still and dimmed, "The chat won't load" and **Try again**, which
+  starts listening again); with cached messages on screen, they stay and a "The chat stopped
+  updating" pill with **Retry** sits at the top (`ChatStoppedNotice`). An older page that fails
+  is only logged; scrolling back to the top asks again.
 - **A chat opens already at the bottom**, without scrolling there (Nov 2026): the list isn't
   mounted until both feeds have loaded, and catching up from the cache to the server jumps.
   Only new entries while live, or your own, scroll in.

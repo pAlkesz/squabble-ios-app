@@ -116,7 +116,7 @@ struct BillDetailView: View {
 
     private var actions: some View {
         HStack(spacing: 12) {
-            SquabbleGlassButton(title: LocalizedStringResource("Delete", comment: "Chat: long-press action that deletes your own message."), systemImage: "trash") {
+            SquabbleGlassButton(title: LocalizedStringResource("Delete", comment: "Deletes something: a message, a bill, or a message that was never sent."), systemImage: "trash") {
                 isConfirmingDelete = true
             }
             .confirmationDialog(

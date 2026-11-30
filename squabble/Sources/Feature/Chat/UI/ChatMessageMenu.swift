@@ -172,7 +172,7 @@ struct ChatMessageMenu: View {
                 close(then: onCopy)
             }
             if isMine {
-                action(Text("Delete", comment: "Chat: long-press action that deletes your own message."), systemImage: "trash", isDestructive: true) {
+                action(Text("Delete", comment: "Deletes something: a message, a bill, or a message that was never sent."), systemImage: "trash", isDestructive: true) {
                     close(then: onDelete)
                 }
             } else {

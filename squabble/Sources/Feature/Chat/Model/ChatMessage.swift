@@ -19,6 +19,10 @@ nonisolated struct ChatMessage: Identifiable, Equatable, Sendable {
     /// Written to the local cache but not yet to the server. A pending reaction on a sent
     /// message doesn't count.
     var isPending = false
+    /// The server refused it, so it's only on this phone, kept until it's sent again or
+    /// discarded. Firestore takes a refused write back out of its cache, so this one is the
+    /// app's own copy.
+    var isFailed = false
 
     var isDeleted: Bool { deletedAt != nil }
 

@@ -120,15 +120,55 @@ struct ChatStoreTests {
         Container.shared.billRepository.register { [bills] in bills }
     }
 
-    @Test func sendsTrimmedTextWithTheReplyAndIgnoresBlanks() {
+    /// Lets the sends the store starts in the background run.
+    private func settle() async {
+        for _ in 0..<20 { await Task.yield() }
+    }
+
+    @Test func sendsTrimmedTextWithTheReplyAndIgnoresBlanks() async {
         let store = ChatStore(groupID: "g1")
         let original = ChatMessage(id: "m1", authorID: "anna", text: "Pizza?")
         store.send("   ", replyingTo: nil, as: "pal")
         store.send("  Yes, obviously  ", replyingTo: original, as: "pal")
+        await settle()
         #expect(repository.sent.count == 1)
         #expect(repository.sent.first?.text == "Yes, obviously")
         #expect(repository.sent.first?.replyTo == ChatReply(quoting: original))
         #expect(repository.sent.first?.authorID == "pal")
+    }
+
+    @Test func aRefusedMessageStaysUntilItIsSentAgainOrDiscarded() async {
+        let store = ChatStore(groupID: "g1")
+        repository.sendError = ChatError.unavailable
+        store.send("Who took my fries", replyingTo: nil, as: "pal")
+        await settle()
+        let failed = try? #require(store.messages.isEmpty ? store.entries.first : nil)
+        guard case .message(let message)? = failed else {
+            Issue.record("The refused message isn't in the timeline")
+            return
+        }
+        #expect(message.isFailed)
+        #expect(message.text == "Who took my fries")
+
+        store.retry(message)
+        await settle()
+        #expect(repository.sent.map(\.id) == [message.id, message.id])
+        #expect(store.entries.count == 1)
+
+        repository.sendError = nil
+        guard case .message(let again)? = store.entries.first else { return }
+        store.retry(again)
+        await settle()
+        #expect(store.entries.isEmpty)
+        #expect(repository.sent.count == 3)
+        #expect(repository.sent.last?.isFailed == false)
+
+        repository.sendError = ChatError.unavailable
+        store.send("Fine, keep them", replyingTo: nil, as: "pal")
+        await settle()
+        guard case .message(let other)? = store.entries.first else { return }
+        store.discard(other)
+        #expect(store.entries.isEmpty)
     }
 
     @Test func tappingYourOwnReactionTakesItBack() {

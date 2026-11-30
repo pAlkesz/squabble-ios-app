@@ -10,6 +10,8 @@ final class ChatStore {
 
     private var messageFeed = PagedFeed<ChatMessage>()
     private var billFeed = PagedFeed<Bill>()
+    /// Messages the server refused, by id, until they're sent again or discarded.
+    private var failedMessages: [String: ChatMessage] = [:]
     private(set) var entries: [ChatEntry] = []
     private(set) var failed = false
     private(set) var isLoadingOlder = false
@@ -27,8 +29,12 @@ final class ChatStore {
     private var expectsContent = false
     /// The server is slow, or out of reach: worth saying so while the page waits.
     private(set) var isTakingLong = false
+    /// Still nothing long after that: most likely no connection. Not a failure, as Firestore
+    /// keeps trying and the messages turn up once it gets through.
+    private(set) var seemsUnreachable = false
 
     static let serverPatience: Duration = .seconds(2)
+    static let unreachableAfter: Duration = .seconds(12)
 
     /// Both feeds have answered, from the cache at least.
     var hasLoaded: Bool { messageFeed.hasLoaded && billFeed.hasLoaded }
@@ -48,10 +54,14 @@ final class ChatStore {
         failed = false
         self.expectsContent = expectsContent
         isTakingLong = false
+        seemsUnreachable = false
         let patience = expectsContent ? Task { [weak self] in
             try? await Task.sleep(for: Self.serverPatience)
             guard !Task.isCancelled else { return }
             self?.isTakingLong = true
+            try? await Task.sleep(for: Self.unreachableAfter - Self.serverPatience)
+            guard !Task.isCancelled else { return }
+            self?.seemsUnreachable = true
         } : nil
         defer { patience?.cancel() }
         if isAwaitingServer {
@@ -112,10 +122,44 @@ final class ChatStore {
         let message = ChatMessage(
             id: repository.newMessageID(in: groupID),
             authorID: uid,
+            // Only for where it goes if the server refuses it; the server sets the real time.
+            createdAt: .now,
             text: String(trimmed.prefix(ChatMessage.maxLength)),
             replyTo: reply.map(ChatReply.init(quoting:))
         )
-        perform { try repository.send(message, in: groupID) }
+        deliver(message)
+    }
+
+    /// Sends a refused message again, under the same id, so it can't arrive twice.
+    func retry(_ message: ChatMessage) {
+        guard failedMessages.removeValue(forKey: message.id) != nil else { return }
+        merge()
+        var again = message
+        again.isFailed = false
+        deliver(again)
+    }
+
+    func discard(_ message: ChatMessage) {
+        guard failedMessages.removeValue(forKey: message.id) != nil else { return }
+        merge()
+    }
+
+    /// Fire and forget, as the cache shows it at once; only a refusal comes back here. One
+    /// that comes after the page has closed is only logged.
+    private func deliver(_ message: ChatMessage) {
+        let groupID = groupID
+        let repository = repository
+        Task { [weak self] in
+            do {
+                try await repository.send(message, in: groupID)
+            } catch {
+                var failed = message
+                failed.isFailed = true
+                failed.isPending = false
+                self?.failedMessages[message.id] = failed
+                self?.merge()
+            }
+        }
     }
 
     /// Tapping the reaction you already have takes it back.
@@ -173,6 +217,6 @@ final class ChatStore {
     }
 
     private func merge() {
-        entries = ChatEntry.merged(messageFeed, billFeed)
+        entries = ChatEntry.merged(messageFeed, billFeed, failed: Array(failedMessages.values))
     }
 }
