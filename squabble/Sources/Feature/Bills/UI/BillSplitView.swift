@@ -1,102 +1,337 @@
 import SwiftUI
 
-/// Pushed from the bill form: who shares the bill, equally or by exact amounts.
+/// The bill form's second page: who paid, and who shares the bill by amount, percent or
+/// shares. Ticked people split equally until someone's value is typed in on the pad.
 struct BillSplitView: View {
     @Binding var draft: BillDraft
     let group: SquabbleGroup
     let me: String
+    let onSave: () -> Void
+
+    /// Whose value has the pad.
+    @State private var editing: String?
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 20) {
-                Picker(selection: Binding(get: { draft.split }, set: { split in withAnimation(.snappy) { draft.setSplit(split) } })) {
-                    Text("Equally", comment: "Bill split: everyone ticked pays the same.").tag(Bill.Split.equally)
-                    Text("By amounts", comment: "Bill form: the bill is split by amounts entered by hand.").tag(Bill.Split.exactly)
-                } label: {
-                    Text("Split", comment: "Bill form: row that opens how the bill is split, and that page's title.")
-                }
-                .pickerStyle(.segmented)
-                VStack(spacing: 0) {
-                    ForEach(draft.candidates, id: \.self) { uid in
-                        row(uid)
-                    }
-                }
-                .padding(.vertical, 6)
-                .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
-                Text(verbatim: footer)
-                    .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.8))
-                    .multilineTextAlignment(.center)
+            VStack(spacing: 16) {
+                summary
+                tabs
+                people
             }
-            .padding(16)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 16)
             .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
         }
         // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it.
-        .scrollEdgeEffectStyle(.soft, for: .top)
-        .scrollDismissesKeyboard(.interactively)
+        .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
         .foregroundStyle(.white)
-        .navigationTitle(Text("Split", comment: "Bill form: row that opens how the bill is split, and that page's title."))
-        .navigationBarTitleDisplayMode(.inline)
-    }
-
-    @ViewBuilder
-    private func row(_ uid: String) -> some View {
-        switch draft.split {
-        case .equally:
-            let isIn = draft.included.contains(uid)
-            Button {
-                draft.toggle(uid)
-            } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: isIn ? "checkmark.circle.fill" : "circle")
-                        .font(.title3)
-                        .foregroundStyle(isIn ? .white : .white.opacity(0.4))
-                    person(uid)
-                    if let share = draft.shares?[uid] {
-                        Text(verbatim: Money(minorUnits: share, currencyCode: draft.currencyCode).formatted())
-                            .monospacedDigit()
-                            .foregroundStyle(.white.opacity(0.7))
+        .navigationTitle(Text("Split bill", comment: "Bill form: title of the page that splits the bill."))
+        .navigationBarTitleDisplayMode(.large)
+        .toolbar {
+            if draft.isCustomized {
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        withAnimation(.snappy) {
+                            editing = nil
+                            draft.reset()
+                        }
+                    } label: {
+                        Text("Reset", comment: "Bill split: button that goes back to splitting equally among everyone.")
                     }
                 }
-                .rowLayout()
+            }
+        }
+        .safeAreaBar(edge: .bottom) { bottomBar }
+        .onDisappear { editing = nil }
+    }
+
+    // MARK: - Summary
+
+    private var summary: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "list.bullet.rectangle.portrait.fill")
+                .font(.title3)
+                .foregroundStyle(Color.accent)
+                .frame(width: 48, height: 48)
+                .background(Color.accent.opacity(0.18), in: .circle)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: draft.title)
+                    .font(.body.weight(.semibold))
+                    .lineLimit(1)
+                payerMenu
+            }
+            Spacer(minLength: 8)
+            if let total = draft.total {
+                Text(verbatim: total.formatted())
+                    .font(.body.weight(.semibold))
+                    .monospacedDigit()
+            }
+        }
+        .padding(16)
+        .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
+    }
+
+    private var payerMenu: some View {
+        Menu {
+            Picker(selection: $draft.paidBy) {
+                ForEach(draft.candidates, id: \.self) { candidate in
+                    Text(verbatim: name(candidate)).tag(candidate)
+                }
+            } label: {
+                EmptyView()
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text("Paid by \(BillText.nameInPhrase(of: draft.paidBy, in: group, me: me))", comment: "Bill split: the button that picks who paid; who did.")
+                Image(systemName: "chevron.down")
+                    .font(.caption.weight(.bold))
+            }
+            .font(.subheadline.weight(.medium))
+            // The asset, not the tint: the sheet tints everything white.
+            .foregroundStyle(Color.accent)
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - Tabs
+
+    private var tabs: some View {
+        HStack(spacing: 4) {
+            ForEach(BillDraft.Mode.allCases, id: \.self) { mode in
+                let isSelected = draft.mode == mode
+                Button {
+                    withAnimation(.snappy) {
+                        editing = nil
+                        draft.setMode(mode)
+                    }
+                } label: {
+                    mode.title
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.white.opacity(isSelected ? 1 : 0.6))
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 10)
+                        .background {
+                            if isSelected {
+                                Capsule().fill(.white.opacity(0.14))
+                            }
+                        }
+                        .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    // MARK: - People
+
+    private var people: some View {
+        VStack(spacing: 0) {
+            ForEach(ordered, id: \.self) { uid in
+                row(uid)
+            }
+        }
+        .padding(.vertical, 6)
+        .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
+    }
+
+    /// The user first, as on Revolut, then the others in the members' order.
+    private var ordered: [String] {
+        draft.candidates.filter { $0 == me } + draft.candidates.filter { $0 != me }
+    }
+
+    private func row(_ uid: String) -> some View {
+        let isIn = draft.included.contains(uid)
+        return HStack(spacing: 14) {
+            Button {
+                withAnimation(.snappy) {
+                    if editing == uid { editing = nil }
+                    draft.toggle(uid)
+                }
+            } label: {
+                HStack(spacing: 14) {
+                    SplitCheckbox(isOn: isIn)
+                    AvatarView(BillText.avatar(of: uid, in: group), size: 44)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: name(uid))
+                            .lineLimit(1)
+                        if let subtitle = subtitle(uid) {
+                            Text(verbatim: subtitle)
+                                .font(.subheadline)
+                                .foregroundStyle(.white.opacity(0.6))
+                                .lineLimit(1)
+                        }
+                    }
+                    Spacer(minLength: 8)
+                }
+                .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(Text(verbatim: name(uid)))
+            .accessibilityValue(Text(verbatim: subtitle(uid) ?? ""))
             .accessibilityAddTraits(isIn ? .isSelected : [])
-        case .exactly:
-            HStack(spacing: 12) {
-                person(uid)
-                AmountField(text: draft.exactTexts[uid] ?? "", currencyCode: draft.currencyCode) { draft.setExact($0, for: uid) }
-                .multilineTextAlignment(.trailing)
-                .monospacedDigit()
-                .frame(width: 110)
-                .accessibilityLabel(Text(verbatim: BillText.name(of: uid, in: group, me: me)))
-                Text(verbatim: draft.currencyCode)
-                    .font(.footnote)
-                    .foregroundStyle(.white.opacity(0.6))
+            valueButton(uid)
+        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: 72)
+    }
+
+    private func valueButton(_ uid: String) -> some View {
+        let isEditing = editing == uid
+        let isIn = draft.included.contains(uid)
+        return Button {
+            withAnimation(.snappy) { editing = isEditing ? nil : uid }
+        } label: {
+            Group {
+                if isEditing {
+                    CalculatorReadout(
+                        expression: draft.typed(uid) ?? AmountExpression(fractionDigits: fractionDigits),
+                        placeholder: shownValue(uid),
+                        suffix: draft.mode == .percent ? "%" : nil,
+                        isActive: true
+                    )
+                } else {
+                    Text(verbatim: shownValue(uid) + (draft.mode == .percent ? "%" : ""))
+                        .foregroundStyle(.white.opacity(isIn ? 1 : 0.4))
+                }
             }
-            .rowLayout()
+            .font(.body.weight(draft.isTyped(uid) ? .semibold : .regular))
+            .monospacedDigit()
+            .padding(.vertical, 6)
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(.white.opacity(isEditing ? 0.9 : 0.4))
+                    .frame(height: 1)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("\(name(uid))'s part", comment: "Bill split: the value next to someone, for VoiceOver; their name."))
+        .accessibilityValue(Text(verbatim: shownValue(uid) + (draft.mode == .percent ? "%" : "")))
+    }
+
+    /// The value next to someone in the current tab, worked out or typed; what it'd be with
+    /// the split as it stands.
+    private func shownValue(_ uid: String) -> String {
+        let isIn = draft.included.contains(uid)
+        switch draft.mode {
+        case .amount:
+            let units = isIn ? (draft.shares?[uid] ?? typedMinor(uid)) : 0
+            guard let units else { return "–" }
+            return Money(minorUnits: units, currencyCode: draft.currencyCode).formatted()
+        case .percent:
+            let hundredths = isIn ? draft.percents?[uid] : 0
+            guard let hundredths else { return "–" }
+            return (Decimal(hundredths) / 100).formatted(.number.precision(.fractionLength(0...2)))
+        case .shares:
+            guard isIn else { return "0" }
+            return draft.typed(uid)?.result() ?? "1"
         }
     }
 
-    private func person(_ uid: String) -> some View {
-        HStack(spacing: 12) {
-            AvatarView(BillText.avatar(of: uid, in: group), size: 36)
-            Text(verbatim: BillText.name(of: uid, in: group, me: me))
-                .lineLimit(1)
-            Spacer(minLength: 8)
+    private func typedMinor(_ uid: String) -> Int64? {
+        draft.typed(uid)?.value.flatMap { Money(amount: $0, currencyCode: draft.currencyCode)?.minorUnits }
+    }
+
+    private var fractionDigits: Int {
+        switch draft.mode {
+        case .amount: CurrencyPrecision.fractionDigits(for: draft.currencyCode)
+        case .percent: 2
+        case .shares: 0
         }
     }
 
-    private var footer: String {
-        guard draft.total != nil else {
-            return String(localized: "Enter the amount first", comment: "Bill split: shown before the bill has an amount.")
+    /// "Paid …" for the payer, who owes whom for the rest; in the percent and share tabs,
+    /// with the amount it comes to.
+    private func subtitle(_ uid: String) -> String? {
+        if uid == draft.paidBy, let total = draft.total {
+            return String(localized: "Paid \(total.formatted())", comment: "Bill split: under the person who paid; the total.")
         }
-        if let missing = draft.missing, missing.minorUnits != 0 { return Self.hint(missing: missing) }
-        if draft.shares == nil {
-            return String(localized: "Somebody has to pay. Pick at least one victim.", comment: "Bill split: nobody is ticked.")
+        guard draft.included.contains(uid) else { return nil }
+        let relation: String
+        if draft.paidBy == me {
+            relation = String(localized: "Owes you", comment: "Bill split: under someone who owes the user for this bill.")
+        } else if uid == me {
+            relation = String(localized: "You owe \(name(draft.paidBy))", comment: "Bill split: under the user, who owes the payer; the payer's name.")
+        } else {
+            relation = String(localized: "Owes \(name(draft.paidBy))", comment: "Bill split: under someone who owes the payer; the payer's name.")
         }
-        return String(localized: "Every last cent is accounted for", comment: "Bill split: the shares add up to the total.")
+        guard draft.mode != .amount, let share = draft.shares?[uid] else { return relation }
+        return relation + " · " + Money(minorUnits: share, currencyCode: draft.currencyCode).formatted()
+    }
+
+    // MARK: - Bottom
+
+    private var bottomBar: some View {
+        VStack(spacing: 12) {
+            if let problem = draft.problem {
+                Text(verbatim: Self.text(for: problem))
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.8))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 24)
+                    .transition(.opacity)
+            }
+            HStack(spacing: 12) {
+                Button {
+                    withAnimation(.snappy) {
+                        editing = nil
+                        draft.toggleEveryone()
+                    }
+                } label: {
+                    Image(systemName: draft.includesEveryone ? "checkmark.square.fill" : "square")
+                        .font(.title2)
+                        .foregroundStyle(.black)
+                        .frame(width: 56, height: 56)
+                        .background(.white, in: .circle)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(draft.includesEveryone
+                    ? Text("Untick everyone", comment: "Bill split: the button that unticks everyone, for VoiceOver.")
+                    : Text("Tick everyone", comment: "Bill split: the button that ticks everyone, for VoiceOver."))
+                Button(action: onSave) {
+                    draft.isNew
+                        ? Text("Add bill", comment: "Bill form: button that saves a new bill.")
+                        : Text("Save changes", comment: "Bill form: button that saves an edited bill.")
+                }
+                .buttonStyle(.squabblePrimary)
+                .disabled(!draft.canSave)
+            }
+            .padding(.horizontal, 24)
+            if let editing {
+                CalculatorPad(showsSeparator: fractionDigits > 0) { key in
+                    // "=" with nothing to work out closes the pad, as Done would.
+                    if key == .equals, draft.typed(editing)?.hasOperator != true {
+                        withAnimation(.snappy) { self.editing = nil }
+                    } else {
+                        draft.press(key, for: editing)
+                    }
+                }
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .padding(.top, 8)
+        .padding(.bottom, 12)
+        .frame(maxWidth: 560)
+        .animation(.snappy, value: draft.problem)
+    }
+
+    static func text(for problem: BillDraft.Problem) -> String {
+        switch problem {
+        case .noTotal:
+            String(localized: "Enter the amount first", comment: "Bill split: shown before the bill has an amount.")
+        case .nobody:
+            String(localized: "Somebody has to pay. Pick at least one victim.", comment: "Bill split: nobody is ticked.")
+        case .amountsOff(let missing):
+            hint(missing: missing)
+        case .percentOff(let hundredths):
+            percentHint(missing: hundredths)
+        case .noShares:
+            String(localized: "Zero shares all round. Bold, but somebody has to pay.", comment: "Bill split: everyone ticked has zero shares.")
+        }
     }
 
     static func hint(missing: Money) -> String {
@@ -106,12 +341,46 @@ struct BillSplitView: View {
         let extra = Money(minorUnits: -missing.minorUnits, currencyCode: missing.currencyCode)
         return String(localized: "\(extra.formatted()) too much. Overcharging is a separate squabble.", comment: "Bill split: how far the amounts exceed the total.")
     }
+
+    private static func percentHint(missing: Int64) -> String {
+        let percent = (Decimal(abs(missing)) / 10_000).formatted(.percent.precision(.fractionLength(0...2)))
+        if missing > 0 {
+            return String(localized: "\(percent) still needs an owner", comment: "Bill split: how much of 100% nobody has been given yet, like 12.5%.")
+        }
+        return String(localized: "\(percent) over 100%. Generous, but no.", comment: "Bill split: how far the percentages go over 100%, like 12.5%.")
+    }
+
+    private func name(_ uid: String) -> String {
+        BillText.name(of: uid, in: group, me: me)
+    }
 }
 
-private extension View {
-    func rowLayout() -> some View {
-        padding(.horizontal, 16)
-            .frame(minHeight: 54)
-            .contentShape(.rect)
+private extension BillDraft.Mode {
+    var title: Text {
+        switch self {
+        case .amount: Text("Amount", comment: "Bill split: tab that splits by amounts.")
+        case .percent: Text("Percent", comment: "Bill split: tab that splits by percentages.")
+        case .shares: Text("Shares", comment: "Bill split: tab that splits by shares, like 2 shares to 1.")
+        }
+    }
+}
+
+/// The tick next to someone on the split page.
+private struct SplitCheckbox: View {
+    let isOn: Bool
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 7)
+            .fill(isOn ? .white : .clear)
+            .strokeBorder(.white.opacity(isOn ? 0 : 0.4), lineWidth: 2)
+            .frame(width: 26, height: 26)
+            .overlay {
+                if isOn {
+                    Image(systemName: "checkmark")
+                        .font(.footnote.weight(.bold))
+                        .foregroundStyle(.black)
+                }
+            }
+            .accessibilityHidden(true)
     }
 }

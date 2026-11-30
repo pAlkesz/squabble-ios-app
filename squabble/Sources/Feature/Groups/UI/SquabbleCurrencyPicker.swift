@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// Pushed from the new-squabble screen: every common currency, searchable. Choosing one
-/// pops back.
+/// Pushed from the new-squabble screen and the bill form: every common currency, or just
+/// those `allowed`, searchable. Choosing one pops back.
 struct SquabbleCurrencyPicker: View {
     @Binding var selection: String
+    var allowed: Set<String>?
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
 
@@ -12,7 +13,7 @@ struct SquabbleCurrencyPicker: View {
 
     var body: some View {
         List {
-            ForEach(Self.options.filter { $0.matches(query) }) { option in
+            ForEach(Self.options.filter { (allowed?.contains($0.code) ?? true) && $0.matches(query) }) { option in
                 CurrencyRow(
                     flag: option,
                     title: Text(verbatim: option.name),

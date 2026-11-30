@@ -63,8 +63,22 @@ struct BillDetailView: View {
             )
             .font(.subheadline)
             .foregroundStyle(.white.opacity(0.7))
+            if let conversion {
+                Text(verbatim: conversion)
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.7))
+            }
         }
         .frame(maxWidth: .infinity)
+    }
+
+    /// For a bill in another currency: what it counts as in the squabble's, at its day's rate.
+    private var conversion: String? {
+        guard bill.currencyCode != group.currencyCode else { return nil }
+        guard let converted = bill.conversion, converted.currencyCode == group.currencyCode else {
+            return String(localized: "Converting to \(group.currencyCode)…", comment: "Bill details: a bill in another currency the server hasn't converted yet; the squabble's currency.")
+        }
+        return String(localized: "Counts as \(converted.total.formatted()) in this squabble", comment: "Bill details: a bill in another currency, converted at its day's rate; the converted total.")
     }
 
     private var shares: some View {

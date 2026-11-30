@@ -52,6 +52,7 @@ nonisolated final class FirestoreBillRepository: BillRepository {
 
     func update(_ bill: Bill, in groupID: String) throws {
         var data = bill.editableFirestoreData
+        if bill.weights == nil { data[Bill.Field.weights] = FieldValue.delete() }
         data[Bill.Field.updatedAt] = FieldValue.serverTimestamp()
         try write(in: groupID, activity: .bill(.billEdited, bill, by: bill.updatedBy), "Editing a bill failed") { batch, bills in
             batch.updateData(data, forDocument: bills.document(bill.id))

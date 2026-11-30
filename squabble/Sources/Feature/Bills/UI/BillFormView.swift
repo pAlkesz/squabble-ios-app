@@ -1,23 +1,27 @@
 import SwiftUI
 
-/// The sheet that adds or edits a bill: amount, what for, who paid, how it's split and when.
-/// Splitting equally among everyone is the default, so most bills need only the first two.
+/// The sheet that adds or edits a bill, in two pages like a payment: how much and what for,
+/// worked out on the calculator pad, then who paid and how it's split (`BillSplitView`). A
+/// new bill is dated the day it's added.
 struct BillFormView: View {
     let group: SquabbleGroup
     let uid: String
     let onSave: (Bill, _ isNew: Bool) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(RatesStore.self) private var rates: RatesStore?
     @State private var draft: BillDraft
     /// What the sheet opened with, so it can tell whether anything would be lost.
     @State private var original: BillDraft
+    @State private var path: [Page] = []
     @State private var isConfirmingDiscard = false
-    @State private var isSplitting = false
-    @FocusState private var focus: Field?
+    /// The pad is up for the amount; off while the title has the system keyboard.
+    @State private var isTypingAmount: Bool
+    @FocusState private var isTitleFocused: Bool
 
-    private enum Field {
-        case amount
-        case title
+    private enum Page: Hashable {
+        case currency
+        case split
     }
 
     init(draft: BillDraft, group: SquabbleGroup, uid: String, onSave: @escaping (Bill, _ isNew: Bool) -> Void) {
@@ -26,88 +30,120 @@ struct BillFormView: View {
         self.onSave = onSave
         _draft = State(initialValue: draft)
         _original = State(initialValue: draft)
+        _isTypingAmount = State(initialValue: draft.isNew)
     }
 
     var body: some View {
-        NavigationStack {
-            form
+        NavigationStack(path: $path) {
+            amountPage
                 .background { Color.backdropDeep.ignoresSafeArea() }
-                .navigationDestination(isPresented: $isSplitting) {
-                    BillSplitView(draft: $draft, group: group, me: uid)
-                        .background { Color.backdropDeep.ignoresSafeArea() }
+                .navigationDestination(for: Page.self) { page in
+                    Group {
+                        switch page {
+                        case .currency:
+                            SquabbleCurrencyPicker(
+                                selection: Binding(get: { draft.currencyCode }, set: { draft.setCurrency($0) }),
+                                allowed: currencies
+                            )
+                        case .split:
+                            BillSplitView(draft: $draft, group: group, me: uid, onSave: save)
+                        }
+                    }
+                    .background { Color.backdropDeep.ignoresSafeArea() }
                 }
         }
         .tint(.white)
+        .interactiveDismissDisabled(draft != original)
     }
 
-    private var form: some View {
+    private var amountPage: some View {
         ScrollView {
-            VStack(spacing: 16) {
-                VStack(spacing: 2) {
-                    amountField
-                    // A space keeps the line's height while there's nothing to say.
-                    Text(verbatim: hint ?? " ")
-                        .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.8))
-                        .multilineTextAlignment(.center)
+            VStack(spacing: 20) {
+                amountReadout
+                    .padding(.top, 24)
+                VStack(spacing: 8) {
+                    currencyChip
+                    if let conversion {
+                        Text(verbatim: conversion)
+                            .font(.subheadline)
+                            .foregroundStyle(.white.opacity(0.6))
+                    }
                 }
                 titleField
-                details
+                    .padding(.top, 12)
             }
             .padding(.horizontal, 16)
-            .padding(.bottom, 16)
             .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
         }
+        .scrollBounceBehavior(.basedOnSize)
         // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it.
         .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
-        .scrollDismissesKeyboard(.interactively)
         .foregroundStyle(.white)
         .navigationTitle(draft.isNew
             ? Text("Add a bill", comment: "Squabble page: button at the bottom that adds a bill.")
             : Text("Edit bill", comment: "Bill form: title when editing."))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button(role: .cancel) {
-                    if draft != original { isConfirmingDiscard = true } else { dismiss() }
-                }
-                .confirmationDialog(
-                    Text("Discard this bill?", comment: "Bill form: title of the prompt when cancelling with something entered."),
-                    isPresented: $isConfirmingDiscard,
-                    titleVisibility: .visible
-                ) {
-                    Button(role: .destructive) {
-                        dismiss()
-                    } label: {
-                        Text("Discard", comment: "Create squabble: button in the cancel prompt that throws the entries away.")
-                    }
-                    Button(role: .cancel) {} label: {
-                        Text("Keep editing", comment: "Create squabble: button in the cancel prompt that goes back to the sheet.")
-                    }
-                }
-            }
-        }
-        .safeAreaBar(edge: .bottom) { saveBar }
-        .interactiveDismissDisabled(draft != original)
-        .onAppear {
-            if draft.isNew, draft.amountText.isEmpty { focus = .amount }
-        }
+        .toolbar { cancelButton }
+        .safeAreaBar(edge: .bottom) { bottomBar }
+
     }
 
-    private var amountField: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            AmountField(text: draft.amountText, currencyCode: draft.currencyCode) { draft.setAmount($0) }
-            .focused($focus, equals: .amount)
-            .font(.system(size: 48, weight: .bold, design: .rounded))
-            .fixedSize(horizontal: true, vertical: false)
+    private var amountReadout: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            CalculatorReadout(expression: draft.amount, placeholder: "0", isActive: isTypingAmount)
+                .font(.system(size: 60, weight: .bold, design: .rounded))
+                .minimumScaleFactor(0.35)
             Text(verbatim: draft.currencyCode)
-                .font(.title3.weight(.semibold))
+                .font(.title2.weight(.semibold))
                 .foregroundStyle(.white.opacity(0.6))
+                .fixedSize()
         }
         .frame(maxWidth: .infinity)
         .contentShape(.rect)
-        .onTapGesture { focus = .amount }
+        .onTapGesture {
+            isTitleFocused = false
+            withAnimation(.snappy) { isTypingAmount = true }
+        }
+        .accessibilityAddTraits(.isButton)
+    }
+
+    private var currencyChip: some View {
+        Button {
+            isTitleFocused = false
+            path.append(.currency)
+        } label: {
+            HStack(spacing: 8) {
+                CurrencyFlag(option: CurrencyOption(code: draft.currencyCode), size: 24)
+                Text(verbatim: draft.currencyCode)
+                    .font(.body.weight(.semibold))
+                Image(systemName: "chevron.down")
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(.white.opacity(0.7))
+            }
+            .padding(.leading, 8)
+            .padding(.trailing, 14)
+            .padding(.vertical, 8)
+            .background(.white.opacity(0.1), in: .capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Currency: \(CurrencyOption(code: draft.currencyCode).name)", comment: "Bill form: the currency button, for VoiceOver; the currency's name."))
+    }
+
+    /// What a bill in another currency comes to in the squabble's, at today's rate; it's
+    /// converted at its own day's once saved.
+    private var conversion: String? {
+        guard draft.currencyCode != group.currencyCode,
+              let total = draft.total,
+              let amount = rates?.rates?.amount(of: total, in: group.currencyCode),
+              let converted = Money(rounding: amount, currencyCode: group.currencyCode)
+        else { return nil }
+        return String(localized: "About \(converted.formatted()) in this squabble", comment: "Bill form: under the currency; the amount in the squabble's own currency.")
+    }
+
+    /// The squabble's own currency and every one the server can convert from.
+    private var currencies: Set<String> {
+        (rates?.rates?.currencyCodes ?? []).union([group.currencyCode, draft.currencyCode])
     }
 
     private var titleField: some View {
@@ -117,133 +153,78 @@ struct BillFormView: View {
             prompt: Text("What was it for?", comment: "Bill form: placeholder in the title field.")
                 .foregroundStyle(.white.opacity(0.5))
         )
-        .focused($focus, equals: .title)
+        .focused($isTitleFocused)
         .submitLabel(.done)
-        .onSubmit { focus = nil }
-        .padding(.horizontal, 16)
-        .frame(minHeight: 50)
+        .onSubmit { isTitleFocused = false }
+        // While the pad is up, the tap goes to the row below, which puts the pad away first.
+        .allowsHitTesting(!isTypingAmount)
+        .padding(.horizontal, 20)
+        .frame(minHeight: 56)
         .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
         // The field itself is only as tall as its text.
         .contentShape(.rect)
-        .onTapGesture { focus = .title }
+        .onTapGesture { editTitle() }
     }
 
-    private var details: some View {
-        VStack(spacing: 0) {
-            payerRow
-            Divider().padding(.leading, 16)
-            splitRow
-            Divider().padding(.leading, 16)
-            dateRow
+    /// The pad goes first and the keyboard comes a moment later: swapped in one update, the
+    /// button stayed under the keyboard instead of riding up above it.
+    private func editTitle() {
+        guard isTypingAmount else {
+            isTitleFocused = true
+            return
         }
-        .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
+        isTypingAmount = false
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(50))
+            isTitleFocused = true
+        }
     }
 
-    private var payerRow: some View {
-        Menu {
-            Picker(selection: $draft.paidBy) {
-                ForEach(draft.candidates, id: \.self) { candidate in
-                    Text(verbatim: name(candidate)).tag(candidate)
-                }
-            } label: {
-                EmptyView()
+    @ToolbarContentBuilder
+    private var cancelButton: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            Button(role: .cancel) {
+                if draft != original { isConfirmingDiscard = true } else { dismiss() }
             }
-        } label: {
-            row(
-                title: Text("Paid by", comment: "Bill form: row that picks who paid."),
-                value: Text(verbatim: name(draft.paidBy)),
-                symbol: "chevron.up.chevron.down"
-            )
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var splitRow: some View {
-        Button {
-            focus = nil
-            isSplitting = true
-        } label: {
-            row(
-                title: Text("Split", comment: "Bill form: row that opens how the bill is split, and that page's title."),
-                value: splitSummary,
-                symbol: "chevron.right"
-            )
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var splitSummary: Text {
-        switch draft.split {
-        case .exactly:
-            Text("By amounts", comment: "Bill form: the bill is split by amounts entered by hand.")
-        case .equally where draft.includesEveryone:
-            Text("Equally, everyone", comment: "Bill form: split equally among all members.")
-        case .equally:
-            Text("Equally, \(draft.included.count) of \(draft.candidates.count)", comment: "Bill form: split equally among some of the members; how many, of how many.")
+            .confirmationDialog(
+                Text("Discard this bill?", comment: "Bill form: title of the prompt when cancelling with something entered."),
+                isPresented: $isConfirmingDiscard,
+                titleVisibility: .visible
+            ) {
+                Button(role: .destructive) {
+                    dismiss()
+                } label: {
+                    Text("Discard", comment: "Create squabble: button in the cancel prompt that throws the entries away.")
+                }
+                Button(role: .cancel) {} label: {
+                    Text("Keep editing", comment: "Create squabble: button in the cancel prompt that goes back to the sheet.")
+                }
+            }
         }
     }
 
-    private var dateRow: some View {
-        DatePicker(
-            selection: Binding(get: { draft.date.date() }, set: { draft.date = CalendarDay($0) }),
-            in: ...Date.now.addingTimeInterval(Self.halfDay),
-            displayedComponents: .date
-        ) {
-            Text("Date", comment: "Bill form: row that picks the day of the bill.")
+    private var bottomBar: some View {
+        VStack(spacing: 14) {
+            Button {
+                isTitleFocused = false
+                path.append(.split)
+            } label: {
+                Text("Continue", comment: "Bill form: button on the first page that goes on to the split.")
+            }
+            .buttonStyle(.squabblePrimary)
+            .disabled(!draft.canContinue)
+            .padding(.horizontal, 24)
+            if isTypingAmount {
+                CalculatorPad(showsSeparator: CurrencyPrecision.fractionDigits(for: draft.currencyCode) > 0) { key in
+                    draft.pressAmount(key)
+                }
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
         }
-        .colorScheme(.dark)
-        .padding(.horizontal, 16)
-        .frame(minHeight: 50)
-    }
-
-    /// `CalendarDay` reads as midday, which is still to come in the morning; the picker would
-    /// otherwise refuse today.
-    private static let halfDay: TimeInterval = 12 * 60 * 60
-
-    private func row(title: Text, value: Text, symbol: String) -> some View {
-        HStack(spacing: 8) {
-            title
-            Spacer(minLength: 12)
-            value
-                .foregroundStyle(.white.opacity(0.7))
-                .lineLimit(1)
-            Image(systemName: symbol)
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.white.opacity(0.5))
-                .accessibilityHidden(true)
-        }
-        .padding(.horizontal, 16)
-        .frame(minHeight: 50)
-        .contentShape(.rect)
-    }
-
-    private var saveBar: some View {
-        Button(action: save) {
-            draft.isNew
-                ? Text("Add bill", comment: "Bill form: button that saves a new bill.")
-                : Text("Save changes", comment: "Bill form: button that saves an edited bill.")
-        }
-        .buttonStyle(.squabblePrimary)
-        .disabled(!draft.canSave)
-        .padding(.horizontal, 24)
         .padding(.top, 8)
-        // Keeps clear air between the button and the keyboard when it's up; the rows need
-        // the rest.
+        // Keeps clear air between the button and the keyboard when it's up.
         .padding(.bottom, 12)
         .frame(maxWidth: 560)
-    }
-
-    private var hint: String? {
-        if let missing = draft.missing, missing.minorUnits != 0 { return BillSplitView.hint(missing: missing) }
-        guard let effect = draft.effect(on: uid) else { return nil }
-        if effect.minorUnits == 0 {
-            return String(localized: "This one changes nothing for you", comment: "Bill form: under the amount; the bill doesn't affect the user's balance.")
-        }
-        return BillText.standing(effect)
-    }
-
-    private func name(_ candidate: String) -> String {
-        BillText.name(of: candidate, in: group, me: uid)
     }
 
     private func save() {

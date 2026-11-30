@@ -10,6 +10,8 @@ nonisolated extension Bill {
         static let totalMinor = "totalMinor"
         static let paidBy = "paidBy"
         static let split = "split"
+        static let weights = "weights"
+        static let frozen = "frozen"
         static let shares = "shares"
         static let createdBy = "createdBy"
         static let createdAt = "createdAt"
@@ -36,7 +38,9 @@ nonisolated extension Bill {
             paidBy: paidBy,
             // A split from a newer version still has its shares, so it edits as amounts.
             split: (data[Field.split] as? String).flatMap(Split.init(rawValue:)) ?? .exactly,
+            weights: data[Field.weights] as? [String: Int64],
             shares: shares,
+            conversion: Self.conversion(from: data[Field.frozen]),
             createdBy: createdBy,
             createdAt: data[Field.createdAt] as? Date,
             updatedBy: data[Field.updatedBy] as? String ?? createdBy,
@@ -46,20 +50,33 @@ nonisolated extension Bill {
         )
     }
 
-    /// What an edit may change; who added it, when and in what currency stay.
+    private static func conversion(from value: Any?) -> Conversion? {
+        guard let frozen = value as? [String: Any],
+              let currency = frozen["currency"] as? String,
+              let total = frozen["totalMinor"] as? Int64,
+              let shares = frozen["shares"] as? [String: Int64]
+        else { return nil }
+        return Conversion(currencyCode: currency, totalMinor: total, shares: shares)
+    }
+
+    /// What an edit may change; who added it and when stay. Without `weights`, the adapter
+    /// removes any stored ones.
     var editableFirestoreData: [String: Any] {
-        [
+        var data: [String: Any] = [
             Field.title: title,
             Field.date: date.rawValue,
+            Field.currency: currencyCode,
             Field.totalMinor: totalMinor,
             Field.paidBy: paidBy,
             Field.split: split.rawValue,
             Field.shares: shares,
             Field.updatedBy: updatedBy,
         ]
+        if let weights { data[Field.weights] = weights }
+        return data
     }
 
     var firestoreData: [String: Any] {
-        editableFirestoreData.merging([Field.currency: currencyCode, Field.createdBy: createdBy]) { $1 }
+        editableFirestoreData.merging([Field.createdBy: createdBy]) { $1 }
     }
 }

@@ -45,6 +45,17 @@
         }
       }
     },
+    "%@ over 100%%. Generous, but no." : {
+      "comment" : "Bill split: how far the percentages go over 100%, like 12.5%.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@-kal több, mint 100%%. Nagyvonalú, de nem."
+          }
+        }
+      }
+    },
     "%@ replied to %@" : {
       "comment" : "Chat: above someone's reply to a third person; who replied, then to whom.",
       "localizations" : {
@@ -89,6 +100,17 @@
         }
       }
     },
+    "%@'s part" : {
+      "comment" : "Bill split: the value next to someone, for VoiceOver; their name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ része"
+          }
+        }
+      }
+    },
     "%@: %@" : {
       "comment" : "Squabble row: someone's latest message; their name, then the message.",
       "localizations" : {
@@ -107,6 +129,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "About %@ in this squabble" : {
+      "comment" : "Bill form: under the currency; the amount in the squabble's own currency.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ebben a veszekedésben kb. %@"
           }
         }
       }
@@ -151,6 +184,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bezárás"
+          }
+        }
+      }
+    },
+    "Converting to %@…" : {
+      "comment" : "Bill details: a bill in another currency the server hasn't converted yet; the squabble's currency.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Átváltás folyamatban: %@…"
+          }
+        }
+      }
+    },
+    "Counts as %@ in this squabble" : {
+      "comment" : "Bill details: a bill in another currency, converted at its day's rate; the converted total.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ebben a veszekedésben ennyit ér: %@"
+          }
+        }
+      }
+    },
+    "Currency: %@" : {
+      "comment" : "Bill form: the currency button, for VoiceOver; the currency's name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pénznem: %@"
+          }
+        }
+      }
+    },
+    "Decimal separator" : {
+      "comment" : "Calculator pad: the decimal separator key, for VoiceOver.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tizedesjel"
+          }
+        }
+      }
+    },
+    "Divided by" : {
+      "comment" : "Calculator pad: the ÷ key, for VoiceOver.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osztva"
+          }
+        }
+      }
+    },
+    "Equals" : {
+      "comment" : "Calculator pad: the = key, for VoiceOver.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egyenlő"
           }
         }
       }
@@ -232,6 +331,17 @@
         }
       }
     },
+    "Minus" : {
+      "comment" : "Calculator pad: the − key, for VoiceOver.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mínusz"
+          }
+        }
+      }
+    },
     "More emoji" : {
       "comment" : "Chat menu: VoiceOver label for the + at the end of the reaction bar, which opens every emoji.",
       "localizations" : {
@@ -267,6 +377,7 @@
     },
     "Not sent" : {
       "comment" : "Chat: title of the options for a message the server refused.",
+      "extractionState" : "stale",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
@@ -298,6 +409,50 @@
         }
       }
     },
+    "Owes %@" : {
+      "comment" : "Bill split: under someone who owes the payer; the payer's name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tartozik neki: %@"
+          }
+        }
+      }
+    },
+    "Owes you" : {
+      "comment" : "Bill split: under someone who owes the user for this bill.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tartozik neked"
+          }
+        }
+      }
+    },
+    "Paid %@" : {
+      "comment" : "Bill split: under the person who paid; the total.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kifizetett %@-ot"
+          }
+        }
+      }
+    },
+    "Paid by %@" : {
+      "comment" : "Bill split: the button that picks who paid; who did.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fizette: %@"
+          }
+        }
+      }
+    },
     "People & body" : {
       "comment" : "Emoji picker: group heading.",
       "localizations" : {
@@ -309,6 +464,17 @@
         }
       }
     },
+    "Percent" : {
+      "comment" : "Bill split: tab that splits by percentages.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Százalék"
+          }
+        }
+      }
+    },
     "Pick an emoji" : {
       "comment" : "Emoji picker: title of the sheet that offers every emoji as a reaction.",
       "localizations" : {
@@ -316,6 +482,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Válassz egy emojit"
+          }
+        }
+      }
+    },
+    "Plus" : {
+      "comment" : "Calculator pad: the + key, for VoiceOver.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plusz"
           }
         }
       }
@@ -360,6 +537,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jelentve. Innen átvesszük."
+          }
+        }
+      }
+    },
+    "Reset" : {
+      "comment" : "Bill split: button that goes back to splitting equally among everyone.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visszaállítás"
           }
         }
       }
@@ -441,6 +629,17 @@
         }
       }
     },
+    "Shares" : {
+      "comment" : "Bill split: tab that splits by shares, like 2 shares to 1.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arány"
+          }
+        }
+      }
+    },
     "Shows the message it answers" : {
       "comment" : "Chat: VoiceOver hint on the quoted message above a reply.",
       "localizations" : {
@@ -492,6 +691,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spam"
+          }
+        }
+      }
+    },
+    "Split bill" : {
+      "comment" : "Bill form: title of the page that splits the bill.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Számla felosztása"
           }
         }
       }
@@ -553,11 +763,34 @@
     },
     "This one didn't make it to the others. Only you can see it." : {
       "comment" : "Chat: explanation in the options for a message the server refused.",
+      "extractionState" : "stale",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ez nem jutott el a többiekhez. Csak te látod."
+          }
+        }
+      }
+    },
+    "Tick everyone" : {
+      "comment" : "Bill split: the button that ticks everyone, for VoiceOver.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mindenkit pipálj ki"
+          }
+        }
+      }
+    },
+    "Times" : {
+      "comment" : "Calculator pad: the × key, for VoiceOver.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szorozva"
           }
         }
       }
@@ -569,6 +802,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Utazás és helyek"
+          }
+        }
+      }
+    },
+    "Untick everyone" : {
+      "comment" : "Bill split: the button that unticks everyone, for VoiceOver.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senkit se pipálj"
           }
         }
       }
@@ -3279,15 +3523,16 @@
       }
     },
     "You owe %@" : {
-      "comment" : "The user owes an amount (a squabble's balance) or a person (a bill in the chat); the argument is either.",
+      "comment" : "Bill split: under the user, who owes the payer; the payer's name.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tartozol: %@"
+            "value" : "Tartozol neki: %@"
           }
         }
-      }
+      },
+      "extractionState" : "manual"
     },
     "You're owed %@" : {
       "comment" : "The user's balance in a squabble: what they're owed altogether.",
@@ -3388,83 +3633,6 @@
         }
       }
     },
-    "Paid by" : {
-      "comment" : "Bill form: row that picks who paid.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fizette"
-          }
-        }
-      }
-    },
-    "Split" : {
-      "comment" : "Bill form: row that opens how the bill is split, and that page's title.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Felosztás"
-          }
-        }
-      }
-    },
-    "By amounts" : {
-      "comment" : "Bill form: the bill is split by amounts entered by hand.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Összegek szerint"
-          }
-        }
-      }
-    },
-    "Equally" : {
-      "comment" : "Bill split: everyone ticked pays the same.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Egyenlően"
-          }
-        }
-      }
-    },
-    "Equally, everyone" : {
-      "comment" : "Bill form: split equally among all members.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Egyenlően, mindenki"
-          }
-        }
-      }
-    },
-    "Equally, %lld of %lld" : {
-      "comment" : "Bill form: split equally among some of the members; how many, of how many.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Egyenlően, %2$lld főből %1$lld"
-          }
-        }
-      }
-    },
-    "Date" : {
-      "comment" : "Bill form: row that picks the day of the bill.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dátum"
-          }
-        }
-      }
-    },
     "Add bill" : {
       "comment" : "Bill form: button that saves a new bill.",
       "localizations" : {
@@ -3487,17 +3655,6 @@
         }
       }
     },
-    "This one changes nothing for you" : {
-      "comment" : "Bill form: under the amount; the bill doesn't affect the user's balance.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ez neked se nem oszt, se nem szoroz"
-          }
-        }
-      }
-    },
     "Enter the amount first" : {
       "comment" : "Bill split: shown before the bill has an amount.",
       "localizations" : {
@@ -3516,17 +3673,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Valakinek fizetnie kell. Válassz legalább egy áldozatot."
-          }
-        }
-      }
-    },
-    "Every last cent is accounted for" : {
-      "comment" : "Bill split: the shares add up to the total.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Az utolsó fillérig megvan"
           }
         }
       }
@@ -3648,6 +3794,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "te"
+          }
+        }
+      }
+    },
+    "Zero shares all round. Bold, but somebody has to pay." : {
+      "comment" : "Bill split: everyone ticked has zero shares.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mindenkinek nulla rész. Merész, de valakinek fizetnie kell."
           }
         }
       }

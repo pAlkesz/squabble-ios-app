@@ -5,6 +5,20 @@ nonisolated struct Bill: Identifiable, Equatable, Sendable {
     enum Split: String, Sendable {
         case equally
         case exactly
+        /// By `weights` in hundredths of a percent, adding up to 10,000.
+        case percent
+        /// By `weights` as whole shares.
+        case shares
+    }
+
+    /// A bill in another currency, converted into the squabble's at the rate of its day.
+    /// Written only by the server (docs/specs/bills.md, "Frozen conversions").
+    struct Conversion: Equatable, Sendable {
+        let currencyCode: String
+        let totalMinor: Int64
+        let shares: [String: Int64]
+
+        var total: Money { Money(minorUnits: totalMinor, currencyCode: currencyCode) }
     }
 
     static let maxTitleLength = 50
@@ -18,8 +32,12 @@ nonisolated struct Bill: Identifiable, Equatable, Sendable {
     var totalMinor: Int64
     var paidBy: String
     var split: Split
+    /// What was entered for a percent or shares split, so an edit opens as it was entered.
+    var weights: [String: Int64]?
     /// Minor units by uid; adds up to `totalMinor`.
     var shares: [String: Int64]
+    /// Nil in the squabble's own currency, and until the server has converted it.
+    var conversion: Conversion?
     var createdBy: String
     /// Nil only for a bill whose server time hasn't been estimated yet.
     var createdAt: Date?

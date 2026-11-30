@@ -1,85 +1,194 @@
 import Foundation
 
-/// Everything on the bill form, for a new bill or an edit.
+/// Everything on the bill form, for a new bill or an edit: the amount and what it was for on
+/// the first page, then who paid and how it's split on the second.
 nonisolated struct BillDraft: Identifiable, Equatable {
+    /// The split page's tabs.
+    enum Mode: CaseIterable, Sendable {
+        /// Equal among those ticked, unless someone's amount is typed in; the rest is shared
+        /// equally among the others.
+        case amount
+        /// Percentages, typed or the rest of 100% shared equally.
+        case percent
+        /// Whole shares, one each until changed.
+        case shares
+    }
+
+    /// Why the split can't be saved yet, for the line above the button.
+    enum Problem: Error, Equatable {
+        case noTotal
+        case nobody
+        /// The total minus what's assigned; negative is too much.
+        case amountsOff(Money)
+        /// 100% minus what's assigned, in hundredths of a percent.
+        case percentOff(Int64)
+        case noShares
+    }
+
     let id: String
-    let currencyCode: String
     /// Who can pay and share: the current members, and on an edit anyone already on the bill.
     let candidates: [String]
     private let original: Bill?
-    private(set) var amountText = ""
+    /// The day of a bill being edited; a new one is dated the day it's saved.
+    private let date: CalendarDay
+    private(set) var currencyCode: String
+    private(set) var amount: AmountExpression
     private(set) var title = ""
     var paidBy: String
-    var date: CalendarDay
-    private(set) var split: Bill.Split = .equally
+    private(set) var mode: Mode = .amount
     private(set) var included: Set<String>
-    private(set) var exactTexts: [String: String] = [:]
+    private(set) var fixedAmounts: [String: AmountExpression] = [:]
+    private(set) var fixedPercents: [String: AmountExpression] = [:]
+    /// Missing means one share.
+    private(set) var shareCounts: [String: AmountExpression] = [:]
 
-    init(newBillIn group: SquabbleGroup, by uid: String, id: String = UUID().uuidString, today: CalendarDay = CalendarDay(.now)) {
+    init(newBillIn group: SquabbleGroup, by uid: String, id: String = UUID().uuidString) {
         self.id = id
         currencyCode = group.currencyCode
+        amount = AmountExpression(fractionDigits: CurrencyPrecision.fractionDigits(for: group.currencyCode))
         candidates = group.currentMembers.map(\.id)
         original = nil
+        date = CalendarDay(.now)
         paidBy = uid
-        date = today
         included = Set(candidates)
     }
 
     init(editing bill: Bill, in group: SquabbleGroup) {
         id = bill.id
         currencyCode = bill.currencyCode
+        let digits = CurrencyPrecision.fractionDigits(for: bill.currencyCode)
+        amount = AmountExpression(value: bill.total.amount, fractionDigits: digits)
         let current = group.currentMembers.map(\.id)
         let former = Set(bill.shares.keys).union([bill.paidBy]).subtracting(current)
         candidates = current + former.sorted()
         original = bill
-        amountText = AmountInput.text(for: bill.total)
+        date = bill.date
         title = bill.title
         paidBy = bill.paidBy
-        date = bill.date
-        split = bill.split
         included = Set(bill.shares.keys)
-        if bill.split == .exactly {
-            exactTexts = bill.shares.filter { $0.value != 0 }.mapValues {
-                AmountInput.text(for: Money(minorUnits: $0, currencyCode: bill.currencyCode))
+        switch (bill.split, bill.weights) {
+        case (.equally, _):
+            break
+        case (.percent, let weights?):
+            mode = .percent
+            included = Set(weights.keys)
+            fixedPercents = weights.mapValues { AmountExpression(value: Decimal($0) / 100, fractionDigits: 2) }
+        case (.shares, let weights?):
+            mode = .shares
+            included = Set(weights.keys)
+            shareCounts = weights.mapValues { AmountExpression(value: Decimal($0), fractionDigits: 0) }
+        default:
+            // Exact amounts, or a split from a newer version: its shares, as typed amounts.
+            fixedAmounts = bill.shares.mapValues {
+                AmountExpression(value: Money(minorUnits: $0, currencyCode: bill.currencyCode).amount, fractionDigits: digits)
             }
         }
     }
 
     var isNew: Bool { original == nil }
 
-    mutating func setAmount(_ input: String) {
-        amountText = AmountInput.sanitized(input, currencyCode: currencyCode)
+    private var fractionDigits: Int { CurrencyPrecision.fractionDigits(for: currencyCode) }
+
+    // MARK: - Editing
+
+    mutating func pressAmount(_ key: AmountExpression.Key) {
+        amount.press(key)
     }
 
     mutating func setTitle(_ input: String) {
         title = String(input.prefix(Bill.maxTitleLength))
     }
 
-    mutating func setExact(_ input: String, for uid: String) {
-        exactTexts[uid] = AmountInput.sanitized(input, currencyCode: currencyCode)
+    /// Amounts already typed are kept, rounded to the new currency's precision.
+    mutating func setCurrency(_ code: String) {
+        guard code != currencyCode else { return }
+        currencyCode = code
+        let digits = fractionDigits
+        func redo(_ expression: AmountExpression) -> AmountExpression {
+            expression.value.map { AmountExpression(value: $0, fractionDigits: digits) } ?? AmountExpression(fractionDigits: digits)
+        }
+        amount = amount.isEmpty ? AmountExpression(fractionDigits: digits) : redo(amount)
+        fixedAmounts = fixedAmounts.mapValues(redo)
+    }
+
+    mutating func setMode(_ mode: Mode) {
+        self.mode = mode
     }
 
     mutating func toggle(_ uid: String) {
-        if included.contains(uid) { included.remove(uid) } else { included.insert(uid) }
+        if included.contains(uid) {
+            included.remove(uid)
+        } else {
+            included.insert(uid)
+        }
+        // A typed value belongs to someone who's in.
+        fixedAmounts[uid] = nil
+        fixedPercents[uid] = nil
     }
 
-    /// Going to exact amounts starts from the equal split, so there's only the difference to
-    /// type.
-    mutating func setSplit(_ split: Bill.Split) {
-        guard split != self.split else { return }
-        if split == .exactly, let shares = try? equalShares() {
-            exactTexts = shares.filter { $0.value != 0 }.mapValues {
-                AmountInput.text(for: Money(minorUnits: $0, currencyCode: currencyCode))
-            }
-        }
-        self.split = split
+    /// Ticks everyone, or nobody when everyone already is.
+    mutating func toggleEveryone() {
+        included = includesEveryone ? [] : Set(candidates)
+        fixedAmounts = [:]
+        fixedPercents = [:]
     }
+
+    /// A key pressed on someone's value in the current tab. Typing starts from nothing, not
+    /// from the value shown, as a calculator does.
+    mutating func press(_ key: AmountExpression.Key, for uid: String) {
+        included.insert(uid)
+        switch mode {
+        case .amount:
+            var expression = fixedAmounts[uid] ?? AmountExpression(fractionDigits: fractionDigits)
+            expression.press(key)
+            fixedAmounts[uid] = expression.isEmpty ? nil : expression
+        case .percent:
+            var expression = fixedPercents[uid] ?? AmountExpression(fractionDigits: 2)
+            expression.press(key)
+            fixedPercents[uid] = expression.isEmpty ? nil : expression
+        case .shares:
+            var expression = shareCounts[uid] ?? AmountExpression(fractionDigits: 0)
+            expression.press(key)
+            shareCounts[uid] = expression.isEmpty ? nil : expression
+        }
+    }
+
+    /// Whether someone's value in the current tab was typed rather than worked out.
+    func isTyped(_ uid: String) -> Bool {
+        switch mode {
+        case .amount: fixedAmounts[uid] != nil
+        case .percent: fixedPercents[uid] != nil
+        case .shares: shareCounts[uid] != nil
+        }
+    }
+
+    func typed(_ uid: String) -> AmountExpression? {
+        switch mode {
+        case .amount: fixedAmounts[uid]
+        case .percent: fixedPercents[uid]
+        case .shares: shareCounts[uid]
+        }
+    }
+
+    /// Anything changed from splitting equally among everyone.
+    var isCustomized: Bool {
+        mode != .amount || !includesEveryone || !fixedAmounts.isEmpty || !fixedPercents.isEmpty || !shareCounts.isEmpty
+    }
+
+    mutating func reset() {
+        mode = .amount
+        included = Set(candidates)
+        fixedAmounts = [:]
+        fixedPercents = [:]
+        shareCounts = [:]
+    }
+
+    // MARK: - Reading
 
     /// Nil until there's an amount the server would take.
     var total: Money? {
-        guard let money = AmountInput.money(from: amountText, currencyCode: currencyCode),
-              money.minorUnits > 0, money.minorUnits <= Bill.maxTotalMinor
-        else { return nil }
+        guard let value = amount.value, let money = Money(amount: value, currencyCode: currencyCode),
+              money.minorUnits > 0, money.minorUnits <= Bill.maxTotalMinor else { return nil }
         return money
     }
 
@@ -90,24 +199,34 @@ nonisolated struct BillDraft: Identifiable, Equatable {
 
     var includesEveryone: Bool { included.isSuperset(of: candidates) }
 
-    /// The shares, or nil while the split doesn't work out (see `missing`).
+    /// Those ticked, in the members' order.
+    private var people: [String] { candidates.filter(included.contains) }
+
+    /// The shares, or nil while the split doesn't work out (see `problem`).
     var shares: [String: Int64]? {
-        switch split {
-        case .equally:
-            return try? equalShares()
-        case .exactly:
-            guard let total else { return nil }
-            let people = candidates.filter { exactMinor($0) != 0 }
-            let exact = Dictionary(uniqueKeysWithValues: people.map { ($0, exactMinor($0)) })
-            return try? BillSplit.exactly(total.minorUnits, shares: exact, among: people)
-        }
+        try? result().get()
     }
 
-    /// With exact amounts, the total minus what's assigned; negative is too much.
-    var missing: Money? {
-        guard split == .exactly, let total else { return nil }
-        let assigned = candidates.reduce(Int64(0)) { $0 + exactMinor($1) }
-        return Money(minorUnits: total.minorUnits - assigned, currencyCode: currencyCode)
+    var problem: Problem? {
+        if case .failure(let problem) = result() { return problem }
+        return nil
+    }
+
+    /// Each person's percentage in the percent tab, in hundredths: typed, or the rest of 100%
+    /// shared equally among the others.
+    var percents: [String: Int64]? {
+        let typed = people.filter { fixedPercents[$0] != nil }
+        let others = BillSplit.rotated(people.filter { fixedPercents[$0] == nil }, by: id)
+        var result: [String: Int64] = [:]
+        for uid in typed {
+            guard let value = fixedPercents[uid]?.value else { return nil }
+            result[uid] = Self.scaled(value, digits: 2)
+        }
+        let rest = Self.whole - result.values.reduce(0, +)
+        if !others.isEmpty, rest >= 0, let split = try? BillSplit.equally(rest, among: others) {
+            result.merge(split) { $1 }
+        }
+        return result
     }
 
     /// What saving would do to someone's balance.
@@ -116,6 +235,8 @@ nonisolated struct BillDraft: Identifiable, Equatable {
         return Money(minorUnits: (paidBy == uid ? total.minorUnits : 0) - (shares[uid] ?? 0), currencyCode: currencyCode)
     }
 
+    var canContinue: Bool { total != nil && validTitle != nil }
+
     var canSave: Bool { makeBill(by: "") != nil }
 
     func makeBill(by uid: String) -> Bill? {
@@ -123,11 +244,12 @@ nonisolated struct BillDraft: Identifiable, Equatable {
         return Bill(
             id: id,
             title: title,
-            date: date,
+            date: isNew ? CalendarDay(.now) : date,
             currencyCode: currencyCode,
             totalMinor: total.minorUnits,
             paidBy: paidBy,
             split: split,
+            weights: weights,
             shares: shares,
             createdBy: original?.createdBy ?? uid,
             createdAt: original?.createdAt,
@@ -135,15 +257,82 @@ nonisolated struct BillDraft: Identifiable, Equatable {
         )
     }
 
-    private func equalShares() throws(BillSplitError) -> [String: Int64]? {
-        guard let total else { return nil }
-        let people = BillSplit.rotated(candidates.filter(included.contains), by: id)
-        return try BillSplit.equally(total.minorUnits, among: people)
+    // MARK: - Splitting
+
+    private var split: Bill.Split {
+        switch mode {
+        case .amount: people.contains { fixedAmounts[$0] != nil } ? .exactly : .equally
+        case .percent: .percent
+        case .shares: .shares
+        }
     }
 
-    private func exactMinor(_ uid: String) -> Int64 {
-        guard let text = exactTexts[uid] else { return 0 }
-        // Twelve digits each, so even fifty of them can't overflow.
-        return AmountInput.money(from: text, currencyCode: currencyCode)?.minorUnits ?? 0
+    private var weights: [String: Int64]? {
+        switch mode {
+        case .amount: nil
+        case .percent: percents
+        case .shares: counts
+        }
+    }
+
+    private var counts: [String: Int64]? {
+        var result: [String: Int64] = [:]
+        for uid in people {
+            guard let value = shareCounts[uid].map({ $0.value }) ?? 1 else { return nil }
+            result[uid] = Self.scaled(value, digits: 0)
+        }
+        return result
+    }
+
+    private func result() -> Result<[String: Int64], Problem> {
+        guard let total else { return .failure(.noTotal) }
+        guard !people.isEmpty else { return .failure(.nobody) }
+        switch mode {
+        case .amount:
+            var fixed: [String: Int64] = [:]
+            for uid in people {
+                guard let expression = fixedAmounts[uid] else { continue }
+                guard let value = expression.value, let money = Money(amount: value, currencyCode: currencyCode) else {
+                    return .failure(.amountsOff(total))
+                }
+                fixed[uid] = money.minorUnits
+            }
+            let others = BillSplit.rotated(people.filter { fixed[$0] == nil }, by: id)
+            let rest = total.minorUnits - fixed.values.reduce(0, +)
+            guard rest >= 0, !others.isEmpty || rest == 0 else {
+                return .failure(.amountsOff(Money(minorUnits: rest, currencyCode: currencyCode)))
+            }
+            guard !others.isEmpty else { return .success(fixed) }
+            guard let split = try? BillSplit.equally(rest, among: others) else { return .failure(.nobody) }
+            return .success(fixed.merging(split) { $1 })
+        case .percent:
+            guard let percents else { return .failure(.percentOff(Self.whole)) }
+            let assigned = percents.values.reduce(0, +)
+            guard assigned == Self.whole else { return .failure(.percentOff(Self.whole - assigned)) }
+            return proportional(total, percents)
+        case .shares:
+            guard let counts, counts.values.contains(where: { $0 > 0 }) else { return .failure(.noShares) }
+            return proportional(total, counts)
+        }
+    }
+
+    private func proportional(_ total: Money, _ weights: [String: Int64]) -> Result<[String: Int64], Problem> {
+        let order = BillSplit.rotated(people, by: id)
+        guard let shares = try? BillSplit.proportionally(total.minorUnits, weights: weights, among: order) else {
+            return .failure(.noShares)
+        }
+        return .success(shares)
+    }
+
+    /// 100% in hundredths of a percent.
+    static let whole: Int64 = 10_000
+
+    /// A typed value in whole units of 10^-digits: 12.5% is 1250 hundredths. The pad already
+    /// limits the decimals, so nothing is lost.
+    private static func scaled(_ value: Decimal, digits: Int) -> Int64 {
+        var shifted = value * pow(10, digits)
+        var rounded = Decimal()
+        NSDecimalRound(&rounded, &shifted, 0, .plain)
+        return NSDecimalNumber(decimal: rounded).int64Value
     }
 }

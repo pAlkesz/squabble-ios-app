@@ -11,9 +11,20 @@ struct BillTests {
 
     private func draft(_ amount: String, title: String = "Dinner", id: String = "bill") -> BillDraft {
         var draft = BillDraft(newBillIn: group, by: "anna", id: id)
-        draft.setAmount(amount)
+        amount.forEach { draft.pressAmount(Self.key($0)) }
         draft.setTitle(title)
         return draft
+    }
+
+    private static func key(_ character: Character) -> AmountExpression.Key {
+        if let digit = character.wholeNumberValue { return .digit(digit) }
+        if character == "." { return .separator }
+        if character == "=" { return .equals }
+        return .operation(AmountExpression.Operator(rawValue: character) ?? .plus)
+    }
+
+    private func type(_ text: String, for uid: String, in draft: inout BillDraft) {
+        text.forEach { draft.press(Self.key($0), for: uid) }
     }
 
     @Test func aNewBillIsSplitEquallyAndPaidByWhoeverAddsIt() throws {
@@ -29,7 +40,7 @@ struct BillTests {
         #expect(!draft("").canSave)
         #expect(!draft("0").canSave)
         #expect(!draft("10", title: "  ").canSave)
-        #expect(!draft("99999999999999").canSave)
+        #expect(!draft("9999999999×99999").canSave)
         var nobody = draft("10")
         nobody.candidates.forEach { nobody.toggle($0) }
         #expect(!nobody.canSave)
@@ -42,19 +53,55 @@ struct BillTests {
         #expect(!draft.includesEveryone)
     }
 
-    @Test func exactAmountsStartFromTheEqualSplitAndMustAddUp() throws {
+    @Test func aTypedAmountLeavesTheRestToTheOthers() throws {
         var draft = draft("10")
-        draft.setSplit(.exactly)
-        #expect(draft.canSave)
-        draft.setExact("0", for: "anna")
+        type("4", for: "anna", in: &draft)
+        #expect(draft.shares == ["anna": 400, "bela": 300, "cili": 300])
+        #expect(draft.makeBill(by: "anna")?.split == .exactly)
+        type("5", for: "bela", in: &draft)
+        type("2", for: "cili", in: &draft)
+        #expect(draft.problem == .amountsOff(Money(minorUnits: -100, currencyCode: "EUR")))
         #expect(!draft.canSave)
-        let missing = try #require(draft.missing)
-        #expect(missing.minorUnits == 333 || missing.minorUnits == 334)
-        draft.setExact("5", for: "bela")
-        draft.setExact("5", for: "cili")
-        #expect(draft.makeBill(by: "anna")?.shares == ["bela": 500, "cili": 500])
-        draft.setExact("6", for: "cili")
-        #expect(draft.missing?.minorUnits == -100)
+        draft.reset()
+        #expect(draft.makeBill(by: "anna")?.split == .equally)
+        #expect(!draft.isCustomized)
+    }
+
+    @Test func percentagesShareTheRestAndMustMakeAHundred() throws {
+        var draft = draft("10")
+        draft.setMode(.percent)
+        #expect(draft.percents?.values.reduce(0, +) == BillDraft.whole)
+        type("50", for: "anna", in: &draft)
+        #expect(draft.percents == ["anna": 5000, "bela": 2500, "cili": 2500])
+        let bill = try #require(draft.makeBill(by: "anna"))
+        #expect(bill.split == .percent)
+        #expect(bill.weights == ["anna": 5000, "bela": 2500, "cili": 2500])
+        #expect(bill.shares == ["anna": 500, "bela": 250, "cili": 250])
+        type("60", for: "bela", in: &draft)
+        type("10", for: "cili", in: &draft)
+        #expect(draft.problem == .percentOff(-2000))
+        let edit = BillDraft(editing: bill, in: group)
+        #expect(edit.mode == .percent)
+        #expect(edit.makeBill(by: "anna")?.shares == bill.shares)
+    }
+
+    @Test func sharesSplitInProportion() throws {
+        var draft = draft("9")
+        draft.setMode(.shares)
+        type("2", for: "anna", in: &draft)
+        let bill = try #require(draft.makeBill(by: "anna"))
+        #expect(bill.shares == ["anna": 450, "bela": 225, "cili": 225])
+        #expect(bill.weights == ["anna": 2, "bela": 1, "cili": 1])
+        draft.press(.delete, for: "anna")
+        ["anna", "bela", "cili"].forEach { type("0", for: $0, in: &draft) }
+        #expect(draft.problem == .noShares)
+    }
+
+    @Test func changingCurrencyKeepsTheAmountAtItsPrecision() {
+        var draft = draft("12.5")
+        draft.setCurrency("HUF")
+        #expect(draft.total == Money(minorUnits: 13, currencyCode: "HUF"))
+        #expect(draft.makeBill(by: "anna")?.currencyCode == "HUF")
     }
 
     @Test func editingKeepsWhoAddedItAndComesBackTheSame() throws {
@@ -102,33 +149,52 @@ struct BillTests {
     }
 }
 
-struct AmountInputTests {
-    private let english = Locale(identifier: "en_US")
-    private let hungarian = Locale(identifier: "hu_HU")
-
-    @Test(arguments: [
-        ("12.345", "12.34"), ("12,5", "12.5"), ("abc7", "7"), ("007", "7"), ("0", "0"), (".5", "0.5"), ("", ""), ("1.", "1."),
-    ])
-    func sanitizesEuros(input: String, expected: String) {
-        #expect(AmountInput.sanitized(input, currencyCode: "EUR", locale: english) == expected)
+struct AmountExpressionTests {
+    private func typed(_ keys: [AmountExpression.Key], digits: Int = 2) -> AmountExpression {
+        var expression = AmountExpression(fractionDigits: digits)
+        keys.forEach { expression.press($0) }
+        return expression
     }
 
-    @Test func forintsHaveNoDecimals() {
-        #expect(AmountInput.sanitized("1 500", currencyCode: "HUF", locale: hungarian) == "1500")
-        #expect(AmountInput.money(from: "1500", currencyCode: "HUF", locale: hungarian)?.minorUnits == 1500)
+    @Test func worksOutSumsWithPrecedence() {
+        let sum = typed([.digit(2), .operation(.plus), .digit(3), .operation(.times), .digit(4)])
+        #expect(sum.value == 14)
+        #expect(sum.hasOperator)
+        #expect(typed([.digit(1), .digit(2), .operation(.times), .digit(4), .digit(4)]).value == 528)
     }
 
-    @Test func readsTheLocalesSeparator() {
-        #expect(AmountInput.sanitized("12.5", currencyCode: "EUR", locale: hungarian) == "12,5")
-        #expect(AmountInput.money(from: "12,5", currencyCode: "EUR", locale: hungarian)?.minorUnits == 1250)
-        #expect(AmountInput.money(from: "1.", currencyCode: "EUR", locale: english)?.minorUnits == 100)
-        #expect(AmountInput.money(from: "", currencyCode: "EUR", locale: english) == nil)
+    @Test func roundsOnceAtTheEnd() {
+        let third = typed([.digit(1), .digit(0), .operation(.dividedBy), .digit(3)])
+        #expect(third.value == Decimal(string: "3.33"))
+        #expect(typed([.digit(1), .digit(0), .operation(.dividedBy), .digit(3)], digits: 0).value == 3)
     }
 
-    @Test func textComesBackAsTheSameMoney() {
-        let money = Money(minorUnits: 123_456, currencyCode: "EUR")
-        #expect(AmountInput.text(for: money, locale: hungarian) == "1234,56")
-        #expect(AmountInput.money(from: "1234,56", currencyCode: "EUR", locale: hungarian) == money)
+    @Test func refusesWhatCantBeWorkedOut() {
+        #expect(typed([.digit(1), .operation(.dividedBy), .digit(0)]).value == nil)
+        #expect(typed([.digit(1), .operation(.minus), .digit(2)]).value == nil)
+        #expect(typed([]).value == nil)
+    }
+
+    @Test func keepsToTheFieldsDecimals() {
+        let euros = typed([.digit(1), .separator, .digit(2), .digit(3), .digit(4)])
+        #expect(euros.display(locale: Locale(identifier: "en_US")) == "1.23")
+        let forints = typed([.digit(1), .separator, .digit(2)], digits: 0)
+        #expect(forints.value == 12)
+    }
+
+    @Test func equalsLeavesTheResultAndOperatorsReplaceEachOther() {
+        var expression = typed([.digit(6), .operation(.plus), .operation(.times), .digit(7)])
+        #expect(expression.value == 42)
+        expression.press(.equals)
+        #expect(!expression.hasOperator)
+        #expect(expression.value == 42)
+        expression.press(.delete)
+        #expect(expression.value == 4)
+    }
+
+    @Test func aLeadingZeroIsReplaced() {
+        #expect(typed([.digit(0), .digit(7)]).display(locale: Locale(identifier: "en_US")) == "7")
+        #expect(typed([.separator, .digit(5)]).display(locale: Locale(identifier: "en_US")) == "0.5")
     }
 }
 

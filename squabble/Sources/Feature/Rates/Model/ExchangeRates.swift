@@ -13,6 +13,9 @@ nonisolated struct ExchangeRates: Equatable, Sendable {
             .merging(["EUR": 1]) { $1 }
     }
 
+    /// Every currency with a rate, the euro included.
+    var currencyCodes: Set<String> { Set(unitsPerEuro.keys) }
+
     /// Nil when the ECB doesn't publish a rate.
     func unitsPerEuro(of currencyCode: String) -> Decimal? {
         unitsPerEuro[currencyCode]

@@ -2,12 +2,12 @@
 
 **Status:** Partly built (Nov 2026). Depends on [Groups](groups.md).
 
-- **Built:** manual bills in the squabble's own currency (add, edit, delete, split equally or
-  by exact amounts), their chat cards and details, balances kept by `updateBalances`, the
-  rules, and balances on home, the squabbles list and the squabble page.
-- **Not built yet:** other currencies (`frozen`, `chapter`, rates by day), items, settlements,
-  settle-up suggestions, reactions and replies on bills, reminders, AI parsing. The rules
-  refuse a bill in another currency until then.
+- **Built:** manual bills (add, edit, delete) in two pages with a calculator pad (see "The bill
+  form"), split by amount, percent or shares, in any currency the ECB publishes, converted at
+  the rate of the bill's day (`frozen`); their chat cards and details, balances kept by
+  `updateBalances`, the rules, and balances on home, the squabbles list and the squabble page.
+- **Not built yet:** `chapter` and changing a squabble's currency, items, settlements,
+  settle-up suggestions, reactions and replies on bills, reminders, AI parsing.
 
 ## Summary
 
@@ -32,8 +32,8 @@ in the same form.
   people once those join.
 - **One payer per bill in v1** (Nov 2026). If two people paid, enter two bills.
   `paidBy` stays a single member id for now; it can become a map later.
-- **A bill can be in a different currency from its squabble's** (Nov 2026). The bill
-  form has a currency picker, defaulting to the squabble's currency. The original amounts
+- **A bill can be in a different currency from its squabble's** (Nov 2026; built Nov 30). The
+  bill form has a currency picker, defaulting to the squabble's currency. The original amounts
   are never rewritten; a converted copy in the squabble's currency is **frozen** at the
   rate of the bill's day (see "Exchange rates"). Converting at each day's current rate was
   rejected: a debt paid off in another currency would reopen when rates moved.
@@ -45,6 +45,8 @@ in the same form.
 - **Either side can record a settlement**, payer or receiver, and it counts right away,
   with no confirmation step (Nov 2026). Like bills, any member can delete a wrong one.
 - **HUF is split in whole forints** (Nov 2026). See "Currency precision" below.
+- **A bill is dated the day it's added** (Nov 30, 2026): the form has no date. An edit keeps
+  the bill's day.
 - Order of building: manual bills and the split algorithm → AI parsing → settlements →
   reminders.
 
@@ -52,11 +54,15 @@ in the same form.
 
 ```
 groups/{gid}/bills/{billId}
-  title, date, currency, totalMinor, paidBy: uid, split: equally | exactly,
+  title, date, currency, totalMinor, paidBy: uid,
+  split: equally | exactly | percent | shares,
+  weights?: { uid: int }   ← percent (hundredths of a percent, adding up to 10,000) or shares,
+                             as entered, so an edit opens as it was
   createdBy, createdAt, updatedBy, updatedAt, deletedAt?
   items: [ { id, name, amountMinor, sharedBy: [uid] } ]   ← optional, itemized bills
   shares: { uid: amountMinor }                            ← the result; sums to totalMinor
-  frozen?: { currency, rate, rateDate, totalMinor, shares } ← written only by the function
+  frozen?: { currency, forDate, rateDate, perEuro: { code: text }, totalMinor, shares }
+                                                          ← written only by the function
   chapter?                                                ← written only by the function
 groups/{gid}/settlements/{id}
   from: uid, to: uid, amountMinor, currency, date, createdBy, createdAt
@@ -72,7 +78,8 @@ rates/latest, rates/{yyyy-MM-dd}                          ← written only by fu
 - A total is above zero and at most 10^12 minor units (so sums stay exact on the server too);
   a title is 1–50 characters.
 - The rules can't add up a map, so **`updateBalances` skips a bill whose shares don't match its
-  total**, names someone who was never a member, or isn't in the group's currency.
+  total**, or names someone who was never a member. A bill in another currency counts only
+  once it has a `frozen` conversion that matches it (see "Frozen conversions").
 - `date` is the day of the bill or payment, a calendar day defaulting to today and never
   in the future.
 - `frozen` and `chapter` are never written by the app; the rules refuse them.
@@ -86,15 +93,24 @@ rates/latest, rates/{yyyy-MM-dd}                          ← written only by fu
 
 ### Modes
 
-- **Equally** among the selected members.
-- **Exact amounts:** the user enters each share, and they must add up to the total.
+The split page has three tabs; everyone is ticked to begin with, and unticking someone leaves
+them out.
+
+- **Amount:** **equally** among those ticked, until someone's amount is typed in; then the rest
+  of the total is shared equally among the others (stored as `exactly`, with the shares).
+  Typed amounts that leave nothing or too much for the others say so and can't be saved.
+- **Percent:** typed percentages, two decimals at most; the rest of 100% is shared equally
+  among the others (in hundredths, by the leftover rule below). They must make exactly 100%.
+  The total is then split in proportion.
+- **Shares:** one share each until changed, whole numbers; the total is split in proportion.
+  Not everyone can be at zero.
+- **Reset** goes back to equally among everyone.
 - **By item:** each item is split equally among the people who had it. Tax and tip are
   spread proportionally to each person's item subtotal.
   - Tax and tip are whatever the total has beyond the items; a discount is the same thing,
     negative.
   - Someone whose subtotal is zero (or whose sign is opposite to the bill's) gets none of it.
     If nobody has a subtotal, it's split equally.
-- (Later) by shares / percentages.
 
 ### Leftover cents rule
 
@@ -125,6 +141,23 @@ Example: €10.00 between 3 people → 334, 333, 333 cents.
   system's: it has other exponents for some currencies, and the server must agree. Add a currency there only
   when its subunit is genuinely unused.
 
+## The bill form
+
+A sheet from the chat's composer (see [Chat](chat.md)), in two pages, after Revolut's (Nov 30,
+2026). The reference screenshots are `design/local/revolut/40`–`45`.
+
+1. **Amount:** the total typed on the app's own **calculator pad** (+ − × ÷ = over the
+   digits, no system keyboard): a sum shows as "12×44=528", worked out exactly with `Decimal`
+   and rounded once to the currency's precision. Below it a **currency chip** (flag, code)
+   pushes the currency list, and the title field ("What was it for?", the system keyboard).
+   **Continue** needs an amount and a title.
+2. **Split bill:** a card with the title, "Paid by …" (a menu of the members) and the total;
+   the **Amount / Percent / Shares** tabs; everyone with a tick, their avatar, a line saying
+   who owes whom ("Owes you", "Paid …") and their value, underlined. Tapping a value brings the
+   pad up for it; "=" with nothing to work out puts it away. **Reset** in the bar appears once
+   anything differs from equally among everyone. At the bottom, a round button ticks or
+   unticks everyone, and **Add bill** saves, with what's wrong said above it.
+
 ## Exchange rates
 
 The ECB's daily reference rates, through Frankfurter (free, no API key, with historical
@@ -132,9 +165,10 @@ rates). Only Cloud Functions fetch them.
 
 **Frozen conversions**
 
-- When a bill or settlement is written, a function stores its amount in the squabble's
-  currency in `frozen`. In the squabble's own currency the rate is 1 and no lookup is
-  needed.
+- When a bill or settlement is written, `updateBalances` stores its amount in the squabble's
+  currency in `frozen` (only for a bill in another currency), then counts it. It recomputes
+  `frozen` from the rates it holds whenever the amounts change, so it can't drift from the
+  bill; one that doesn't match its bill is not trusted.
 - The rate is the one for the **bill's day**: the latest published on or before `date`
   (weekends and holidays have none). `rateDate` records which, and is reused whenever the
   bill is edited or reconverted; only changing `date` picks a new one. So the numbers
@@ -144,13 +178,17 @@ rates). Only Cloud Functions fetch them.
   proportion to the original shares, by the leftover cents rule with ties broken by uid,
   so they add up exactly.
 - Until `frozen` exists (offline, or the rates are unreachable and the function is
-  retrying), the bill shows as "still converting". It counts only in a provisional
+  retrying), the bill's details say "Converting to …"; once it does, "Counts as … in this
+  squabble". It counts only in a provisional
   balance, and only if it's in the squabble's currency.
 - Settlements are always entered in the squabble's current currency. One written offline
   before a currency change is converted like a bill.
-- **Missing rates:** the ECB publishes about 30 currencies. The bill form offers only
-  currencies convertible into the squabble's, plus its own.
-- `rates/{date}` caches the days looked up. The Swift and TypeScript money code share
+- **Missing rates:** the ECB publishes about 30 currencies. The bill form offers only those in
+  `rates/latest`, plus the squabble's own; while typing, it shows what the amount comes to in
+  the squabble's currency at the latest rates ("About …").
+- `rates/{date}` caches the days looked up, past days only: today's may not be published yet.
+  A day Frankfurter has nothing for (before 1999) leaves the bill unconverted rather than
+  retrying forever; failing to reach it retries. The Swift and TypeScript money code share
   test vectors, including the HUF override.
 
 **Display conversions**

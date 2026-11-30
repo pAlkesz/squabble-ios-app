@@ -498,9 +498,10 @@ stutters on a device even when the simulator looks smooth.
 - **Placeholder:** search on home has no destination.
 - **Bills, in progress** (`Feature/Bills`, spec `docs/specs/bills.md`): added from the chat's
   composer in a sheet (`BillFormView`, split page pushed), shown in the timeline (`BillCard`,
-  details sheet), same currency as the squabble only. `updateBalances` keeps
-  `groups/{id}.balances`; home converts them into one total (`HomeTotal`); bills in other currencies aren't built.
-  Amount fields go through `AmountField`: a binding that rejects input leaves it on screen.
+  details sheet), in any ECB currency. `updateBalances` keeps `groups/{id}.balances`; home
+  converts them into one total (`HomeTotal`).
+  Amounts are typed on the form's own `CalculatorPad` (an `AmountExpression`), never a
+  `TextField`; bills in another currency are converted by `updateBalances` (`frozen`).
 - **Not started:** bills — capture, AI parsing, settlements,
   reminders.
 
