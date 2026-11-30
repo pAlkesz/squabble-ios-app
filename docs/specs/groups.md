@@ -127,7 +127,7 @@ are added afterwards from the squabble.
      straight away.
 6. **Cancelling** (✕): an untouched sheet closes straight away, by ✕ or a swipe down. Once
    anything is entered, swiping no longer closes it (too easy to do by accident while
-   typing or scrolling) and ✕ asks before discarding.
+   typing or scrolling) and ✕ asks before discarding, in a menu (a dialog made it slow).
 
 ## Squabble pages
 

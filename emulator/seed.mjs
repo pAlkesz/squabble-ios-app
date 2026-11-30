@@ -13,6 +13,15 @@ const { getAuth } = require("firebase-admin/auth");
 const { getFirestore, Timestamp } = require("firebase-admin/firestore");
 
 initializeApp({ projectId });
+
+const seedRates = {
+  AUD: "1.66", BRL: "6.2", CAD: "1.52", CHF: "0.94", CNY: "7.9", CZK: "25", DKK: "7.46", GBP: "0.85",
+  HKD: "8.6", HUF: "380", IDR: "18000", ILS: "4.1", INR: "93", ISK: "140", JPY: "165", KRW: "1550",
+  MXN: "21", MYR: "4.8", NOK: "11.7", NZD: "1.86", PHP: "64", PLN: "4.3", RON: "4.97", SEK: "11.2",
+  SGD: "1.45", THB: "37", TRY: "45", USD: "1.1", ZAR: "20",
+  AED: "4.03", ARS: "1750", EGP: "54", KES: "142", MAD: "10.8", NGN: "1490", RSD: "117", SAR: "4.12",
+  UAH: "46", VND: "28400",
+};
 const auth = getAuth();
 const db = getFirestore();
 
@@ -142,8 +151,9 @@ await bill("vienna", "coffee", "EUR", "Coffee", "bela", { anna: 370, bela: 370 }
 await bill("ghost", "wine", "EUR", "Wine, all of it", "anna", { cili: 92000 }, ago(10 * day + 5), exactly);
 await bill("ghost", "dinner", "EUR", "Dinner", "emma", { cili: 2500, emma: 2500, gone: 2500 }, ago(12 * day));
 
-// Made up but plausible. The scheduled function doesn't run here.
-await db.doc("rates/latest").set({ base: "EUR", date: new Date(now).toISOString().slice(0, 10), rates: { HUF: "380", USD: "1.1", GBP: "0.85", CZK: "25", PLN: "4.3" } });
+// Made up but plausible: the ECB's currencies and a few from the wide source. The scheduled
+// function doesn't run here.
+await db.doc("rates/latest").set({ base: "EUR", date: new Date(now).toISOString().slice(0, 10), rates: seedRates });
 
 // The rest exist for Emma: one squabble per state a screen can be in.
 await squabble("solo", {

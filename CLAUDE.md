@@ -259,9 +259,10 @@ entry in any group where it differs (the rules allow a member to edit only their
 - `hu` is registered in the project's `knownRegions`. Keep the tone in Hungarian
   too — playful and a little passive-aggressive, not a dry literal translation.
 - Format numbers/currency/dates with locale-aware APIs
-  (`Decimal.formatted(.currency(code:))`, `Date.FormatStyle`), never hand-built strings.
-  Money shows the currency's narrow symbol ("Ft", "€", "$"), like Revolut, not its code:
-  go through `Money.formatted()`, or `CurrencyAffixes` for an amount still being typed.
+  (`Decimal.formatted(.currency(code:))`, `Date.FormatStyle`), never hand-built strings (bar the symbol's placement, below).
+  Money shows the currency's narrow symbol ("Ft", "€", "$"), like Revolut, not its code, and
+  always **after** the number with a no-break space ("12 €", "1 500 Ft"), in every locale: go
+  through `Money.formatted()`, or `CurrencySymbol` for an amount still being typed.
 
 ## Branding
 

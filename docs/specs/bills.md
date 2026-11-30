@@ -41,7 +41,8 @@ in the same form.
   "Balances"). Rejected: the app adjusting them (rules can't check the sums) and adding up
   every bill on the phone (reads grow with history).
 - **Exchange rates are the ECB's daily reference rates**, fetched by a scheduled Cloud
-  Function (Nov 2026). See "Exchange rates" below.
+  Function (Nov 2026), filled in for other currencies from a wider free source (Nov 30, 2026).
+  See "Exchange rates" below.
 - **Either side can record a settlement**, payer or receiver, and it counts right away,
   with no confirmation step (Nov 2026). Like bills, any member can delete a wrong one.
 - **HUF is split in whole forints** (Nov 2026). See "Currency precision" below.
@@ -147,14 +148,18 @@ A sheet from the chat's composer (see [Chat](chat.md)), in two pages, after Revo
 2026). The reference screenshots are `design/local/revolut/40`–`45`.
 
 1. **Amount:** the total typed on the app's own **calculator pad** (+ − × ÷ = over the
-   digits, no system keyboard): a sum shows as "12×44=528", worked out exactly with `Decimal`
-   and rounded once to the currency's precision, with the currency's symbol always after it
-   ("12 €", "12 Ft"), all in white (only the empty "0" is dimmed) and the caret after the last
-   key typed, taking no room. Once the pad goes, a sum collapses to its result; so does a
-   person's on the split page when the pad moves on. Below it a **currency
-   chip** (flag, code) pushes the currency list, and the title field ("What was it for?", the
-   system keyboard, with a clear button). Moving between the two, the keyboard slides over the
-   pad (or off it) in one move and Continue stays put. **Continue** needs an amount and a title.
+   digits, no system keyboard), worked out exactly with `Decimal` and rounded once to the
+   currency's precision. One operation at a time, like a calculator: "12+2" shows "12+2=14"
+   (just "12+" until there's a number after the operator), and another operator carries on
+   from the result ("14+"), so the line stays short. The currency's symbol always comes after
+   ("12 €", "12 Ft"); it's all in white (only the empty "0" is dimmed), keys roll in and out
+   rather than pop, and the caret follows the last key typed, taking no room. Once the pad
+   goes, a sum collapses to its result; so does a person's on the split page when the pad
+   moves on. Below it a **currency chip** (flag, code) pushes the currency list, and the title
+   field ("What was it for?", the system keyboard, with a clear button). Moving between the
+   two, the keyboard slides over the pad (or off it) in one move and Continue stays put.
+   **Continue** needs an amount and a title. With anything entered, ✕ asks first, in a menu
+   ("Discard this bill?"): a confirmation dialog held the sheet's dismissal until it had gone.
 2. **Split bill:** a card with the title, "Paid by …" (a menu of the members) and the total;
    the **Amount / Percent / Shares** tabs; everyone with a tick, their avatar, a line saying
    who owes whom ("Owes you", "Paid …") and their value, underlined. Tapping a value brings the
@@ -165,7 +170,12 @@ A sheet from the chat's composer (see [Chat](chat.md)), in two pages, after Revo
 ## Exchange rates
 
 The ECB's daily reference rates, through Frankfurter (free, no API key, with historical
-rates). Only Cloud Functions fetch them.
+rates), for the ~30 currencies it publishes; the rest (about 130 more ISO currencies) from
+[fawazahmed0's currency-api](https://github.com/fawazahmed0/exchange-api) (public domain, no
+key, daily history since 2024, via jsDelivr with a Cloudflare mirror; added Nov 30, 2026).
+The ECB wins wherever both have a currency, and both are taken for the ECB's day, so
+`rateDate` means the same thing either way. Crypto and metals are dropped. Only Cloud
+Functions fetch them.
 
 **Frozen conversions**
 
@@ -187,8 +197,10 @@ rates). Only Cloud Functions fetch them.
   balance, and only if it's in the squabble's currency.
 - Settlements are always entered in the squabble's current currency. One written offline
   before a currency change is converted like a bill.
-- **Missing rates:** the ECB publishes about 30 currencies. The bill form offers only those in
-  `rates/latest`, plus the squabble's own; while typing, it shows what the amount comes to in
+- **Missing rates:** the bill form offers only the currencies in `rates/latest` (about 160),
+  plus the squabble's own. A bill's day fetches the wide source only when a currency it needs
+  isn't the ECB's; a day it has nothing for (before 2024) leaves such a bill unconverted.
+  If the wide source is down, `rates/latest` keeps the currencies it gave last time; while typing, it shows what the amount comes to in
   the squabble's currency at the latest rates ("About …").
 - `rates/{date}` caches the days looked up, past days only: today's may not be published yet.
   A day Frankfurter has nothing for (before 1999) leaves the bill unconverted rather than

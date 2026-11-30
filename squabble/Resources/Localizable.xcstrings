@@ -1949,17 +1949,6 @@
         }
       }
     },
-    "Keep editing" : {
-      "comment" : "Create squabble: button in the cancel prompt that goes back to the sheet.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Szerkesztés folytatása"
-          }
-        }
-      }
-    },
     "Keep for your records. Or don't." : {
       "comment" : "Payment slip: small print under the title.",
       "localizations" : {
@@ -2374,17 +2363,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "CSEKK"
-          }
-        }
-      }
-    },
-    "Peace wins this round. Everything you entered goes." : {
-      "comment" : "Create squabble: message in the cancel prompt.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ezt a kört a béke nyerte. Minden, amit beírtál, elveszik."
           }
         }
       }
@@ -3618,17 +3596,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elveted ezt a számlát?"
-          }
-        }
-      }
-    },
-    "Title" : {
-      "comment" : "Bill form: VoiceOver label of the title field.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Megnevezés"
           }
         }
       }

@@ -14,7 +14,6 @@ struct NewSquabbleView: View {
     @State private var draft: NewSquabbleDraft
     /// What the sheet opened with, so it can tell whether anything would be lost.
     @State private var original: NewSquabbleDraft
-    @State private var isConfirmingDiscard = false
     @State private var photoPreview: CGImage?
     @State private var path: [Page] = []
     @State private var isShowingLibrary = false
@@ -114,25 +113,26 @@ struct NewSquabbleView: View {
         .navigationTitle(Text("Create squabble", comment: "Create squabble sheet: title."))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            // A menu rather than a confirmation dialog: SwiftUI holds a sheet's dismissal
+            // until a dialog has finished going away, which made "Discard" slow.
             ToolbarItem(placement: .cancellationAction) {
-                Button(role: .cancel) {
-                    if hasChanges { isConfirmingDiscard = true } else { dismiss() }
-                }
-                .confirmationDialog(
-                    Text("Discard this squabble?", comment: "Create squabble: title of the prompt when cancelling with something entered."),
-                    isPresented: $isConfirmingDiscard,
-                    titleVisibility: .visible
-                ) {
-                    Button(role: .destructive) {
-                        dismiss()
+                if hasChanges {
+                    Menu {
+                        Section {
+                            Button(role: .destructive) {
+                                dismiss()
+                            } label: {
+                                Text("Discard", comment: "Create squabble: button in the cancel prompt that throws the entries away.")
+                            }
+                        } header: {
+                            Text("Discard this squabble?", comment: "Create squabble: title of the prompt when cancelling with something entered.")
+                        }
                     } label: {
-                        Text("Discard", comment: "Create squabble: button in the cancel prompt that throws the entries away.")
+                        Image(systemName: "xmark")
                     }
-                    Button(role: .cancel) {} label: {
-                        Text("Keep editing", comment: "Create squabble: button in the cancel prompt that goes back to the sheet.")
-                    }
-                } message: {
-                    Text("Peace wins this round. Everything you entered goes.", comment: "Create squabble: message in the cancel prompt.")
+                    .accessibilityLabel(Text("Cancel", comment: "Bill form: the cross that closes the sheet, for VoiceOver."))
+                } else {
+                    Button(role: .cancel) { dismiss() }
                 }
             }
         }

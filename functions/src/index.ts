@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { getStorage } from "firebase-admin/storage";
 import * as functions from "firebase-functions/v1";
 import { type BillData, computeBalances, currentFrozen, freeze, refreshedFrozen, sameBalances, sameIDs } from "./balances";
-import { parseRates, type Rates } from "./rates";
+import { parseRates, parseWideRates, type Rates, withWideRates } from "./rates";
 
 initializeApp();
 
@@ -15,8 +15,8 @@ initializeApp();
  *
  * A bill in another currency is first converted at the rate of its day and the result stored
  * on it as `frozen` (bills.md, "Frozen conversions"). Storing it triggers this again, which
- * then finds nothing to change. Without its rate (the ECB doesn't publish that currency, or
- * the day is out of range) the bill counts for nothing; a failure to reach the rates retries.
+ * then finds nothing to change. Without its rate (neither source has that currency, or the
+ * day is out of range) the bill counts for nothing; a failure to reach the rates retries.
  */
 export const updateBalances = functions
   .runWith({ failurePolicy: true, serviceAccount: "firebase-adminsdk-fbsvc@squabble-9c1df.iam.gserviceaccount.com" })
@@ -28,7 +28,9 @@ export const updateBalances = functions
     const groupCurrency = (await group.get()).data()?.currency;
     // Fetched outside the transaction, which may run more than once.
     let fetched: DayRates | null = null;
-    if (written && needsRates(written, groupCurrency)) fetched = await ratesOn(written.date as string);
+    if (written && needsRates(written, groupCurrency)) {
+      fetched = await ratesOn(written.date as string, [written.currency, groupCurrency]);
+    }
     await db.runTransaction(async (transaction) => {
       const data = (await transaction.get(group)).data();
       // The whole group is being deleted.
@@ -63,16 +65,26 @@ function needsRates(bill: BillData, groupCurrency: unknown): boolean {
 }
 
 /**
- * The rates of a day: the latest published on or before it. Past days are kept in
+ * The rates of a day: the ECB's latest published on or before it, and the wide source's for
+ * that same day when a currency needed is one the ECB doesn't publish. Past days are kept in
  * `rates/{day}`, so each is fetched once; today's aren't, since the ECB may not have
  * published yet. Nil when Frankfurter has no answer for that day.
  */
-async function ratesOn(day: string): Promise<DayRates | null> {
+async function ratesOn(day: string, needed: unknown[]): Promise<DayRates | null> {
   const cache = getFirestore().doc(`rates/${day}`);
   const cached = (await cache.get()).data() as Rates | undefined;
-  const rates = cached ?? (await fetchRates(day));
+  let rates = cached ?? (await fetchRates(day));
   if (!rates) return null;
-  if (!cached && day < new Date().toISOString().slice(0, 10)) await cache.set(rates);
+  let changed = !cached;
+  const missing = needed.some((code) => typeof code === "string" && code !== "EUR" && !rates?.rates[code]);
+  if (missing) {
+    const wide = await fetchWideRates(rates.date);
+    if (wide) {
+      rates = withWideRates(rates, wide);
+      changed = true;
+    }
+  }
+  if (changed && day < new Date().toISOString().slice(0, 10)) await cache.set(rates);
   return { perEuro: { ...rates.rates, EUR: "1" }, rateDate: rates.date };
 }
 
@@ -87,6 +99,32 @@ async function fetchRates(day: string): Promise<Rates | null> {
   return parseRates(await response.json());
 }
 
+/**
+ * The wide source's rates for a day (free, public domain, no key), from jsDelivr or, when
+ * that can't be reached, its Cloudflare mirror. Nil for a day it has nothing for.
+ */
+async function fetchWideRates(day: string): Promise<Record<string, string> | null> {
+  const urls = [
+    `https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${day}/v1/currencies/eur.json`,
+    `https://${day}.currency-api.pages.dev/v1/currencies/eur.json`,
+  ];
+  let failure: unknown;
+  for (const url of urls) {
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+      if (response.status === 404) {
+        functions.logger.warn("No wide rates for that day", { day });
+        return null;
+      }
+      if (!response.ok) throw new Error(`Wide rates answered ${response.status}`);
+      return parseWideRates(await response.json());
+    } catch (error) {
+      failure = error;
+    }
+  }
+  throw failure;
+}
+
 interface DayRates {
   perEuro: Record<string, string>;
   rateDate: string;
@@ -95,7 +133,9 @@ interface DayRates {
 /**
  * Keeps `rates/latest` up to date (docs/specs/bills.md, "Exchange rates"). The ECB publishes
  * once a working day; looking a few times makes up for a failed run or a late publication.
- * Written only when there's something new, since every write is a read for every phone.
+ * The wide source fills in the rest for the same day; if it can't be had, the currencies it
+ * gave last time stay, so the bill form's list doesn't shrink. Written only when there's
+ * something new, since every write is a read for every phone.
  */
 export const updateRates = functions
   .runWith({ serviceAccount: "firebase-adminsdk-fbsvc@squabble-9c1df.iam.gserviceaccount.com" })
@@ -104,11 +144,19 @@ export const updateRates = functions
   .onRun(async () => {
     const response = await fetch("https://api.frankfurter.dev/v1/latest", { signal: AbortSignal.timeout(20_000) });
     if (!response.ok) throw new Error(`Rates answered ${response.status}`);
-    const rates = parseRates(await response.json());
+    const ecb = parseRates(await response.json());
     const latest = getFirestore().doc("rates/latest");
-    const current = (await latest.get()).data();
-    if (typeof current?.date === "string" && current.date >= rates.date) return;
-    await latest.set(rates);
+    const current = (await latest.get()).data() as Rates | undefined;
+    const hasWide = Object.keys(current?.rates ?? {}).length > Object.keys(ecb.rates).length;
+    if (typeof current?.date === "string" && current.date >= ecb.date && hasWide) return;
+    let wide: Record<string, string> | null = null;
+    try {
+      wide = await fetchWideRates(ecb.date);
+    } catch (error) {
+      functions.logger.warn("Wide rates unreachable", { error: String(error) });
+    }
+    if (!wide && typeof current?.date === "string" && current.date >= ecb.date) return;
+    await latest.set(withWideRates(ecb, wide ?? current?.rates ?? {}));
   });
 
 /**

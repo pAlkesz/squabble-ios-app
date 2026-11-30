@@ -28,3 +28,26 @@ for (const [name, body] of Object.entries({
 })) {
   test(`refuses ${name}`, () => assert.throws(() => parseRates(body)));
 }
+
+const { parseWideRates, withWideRates } = createRequire(import.meta.url)("../lib/rates.js");
+const wideMany = Object.fromEntries(Intl.supportedValuesOf("currency").slice(0, 120).map((code) => [code.toLowerCase(), 2.5]));
+const wide = (more = {}) => ({ date: "2026-11-25", eur: { ...wideMany, vnd: 28216.25289074, btc: 0.00001824718, xau: 0.0003, eur: 1, ...more } });
+
+test("wide rates keep ISO money only, as exact text", () => {
+  const rates = parseWideRates(wide());
+  assert.equal(rates.VND, "28216.25289074");
+  assert.equal(rates.BTC, undefined);
+  assert.equal(rates.XAU, undefined);
+  assert.equal(rates.EUR, undefined);
+});
+test("wide rates skip an entry they can't read", () => {
+  assert.equal(parseWideRates(wide({ vnd: "28216" })).VND, undefined);
+});
+for (const [name, body] of Object.entries({ nothing: null, "no rates": { date: "2026-11-25" }, "too few rates": { eur: { huf: 380 } } })) {
+  test(`refuses wide rates with ${name}`, () => assert.throws(() => parseWideRates(body)));
+}
+test("the ECB wins where both have a currency", () => {
+  const merged = withWideRates({ base: "EUR", date: "2026-11-25", rates: { HUF: "373.44" } }, { HUF: "369.86", VND: "28216.25" });
+  assert.deepEqual(merged.rates, { HUF: "373.44", VND: "28216.25" });
+  assert.equal(merged.date, "2026-11-25");
+});

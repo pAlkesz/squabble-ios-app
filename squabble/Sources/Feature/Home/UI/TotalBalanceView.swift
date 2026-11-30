@@ -33,11 +33,11 @@ struct TotalBalanceView: View {
 
     private var formattedAmount: AttributedString {
         var text = amount.formatted(
-            .currency(code: currencyCode)
-                .presentation(.narrow)
+            .number
                 .precision(.fractionLength(CurrencyPrecision.fractionDigits(for: currencyCode)))
                 .attributed
         )
+        text += AttributedString(CurrencySymbol.suffix(for: currencyCode))
         let large = Font.system(size: amountSize, weight: .bold, design: .rounded)
         let small = Font.system(size: amountSize * 0.55, weight: .bold, design: .rounded)
         for run in text.runs {

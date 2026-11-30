@@ -33,6 +33,6 @@ nonisolated enum WelcomeReceipt {
     }
 
     private static func money(_ amount: Decimal) -> String {
-        amount.formatted(.currency(code: "EUR"))
+        Money(rounding: amount, currencyCode: "EUR")?.formatted() ?? ""
     }
 }

@@ -14,7 +14,6 @@ struct BillFormView: View {
     /// What the sheet opened with, so it can tell whether anything would be lost.
     @State private var original: BillDraft
     @State private var path: [Page] = []
-    @State private var isConfirmingDiscard = false
     /// The pad is up for the amount; off while the title has the system keyboard.
     @State private var isTypingAmount: Bool
     @State private var padHeight: CGFloat = 0
@@ -115,12 +114,10 @@ struct BillFormView: View {
     }
 
     private var amountReadout: some View {
-        // The symbol always follows the number here, as Revolut writes it ("12 €"), whatever
-        // the locale does elsewhere.
         CalculatorReadout(
             expression: draft.amount,
             placeholder: "0",
-            suffix: "\u{00A0}" + CurrencyAffixes(code: draft.currencyCode).symbol,
+            suffix: CurrencySymbol.suffix(for: draft.currencyCode),
             isActive: isTypingAmount
         )
         .font(.system(size: 52, weight: .bold, design: .rounded))
@@ -173,12 +170,18 @@ struct BillFormView: View {
     }
 
     private var titleField: some View {
-        TextField(
-            "Title",
-            text: Binding(get: { draft.title }, set: { draft.setTitle($0) }),
-            prompt: Text("What was it for?", comment: "Bill form: placeholder in the title field.")
-                .foregroundStyle(.white.opacity(0.5))
-        )
+        // The hint is drawn here rather than as the field's prompt: UIKit lays its placeholder
+        // out again inside the keyboard's animation as the field lets go, and it dropped to the
+        // bottom of the sheet and slid back up.
+        TextField(text: Binding(get: { draft.title }, set: { draft.setTitle($0) })) { EmptyView() }
+        .background(alignment: .leading) {
+            if draft.title.isEmpty {
+                Text("What was it for?", comment: "Bill form: placeholder in the title field.")
+                    .foregroundStyle(.white.opacity(0.5))
+                    .accessibilityHidden(true)
+            }
+        }
+        .accessibilityLabel(Text("What was it for?", comment: "Bill form: placeholder in the title field."))
         .focused($isTitleFocused)
         .submitLabel(.done)
         .onSubmit { isTitleFocused = false }
@@ -230,25 +233,29 @@ struct BillFormView: View {
         isTitleFocused = false
     }
 
+    /// With something entered, the cross asks first, as a menu rather than a confirmation
+    /// dialog: SwiftUI holds a sheet's dismissal until a dialog has finished going away, which
+    /// left the sheet sitting there for most of a second after "Discard". A menu doesn't.
     @ToolbarContentBuilder
     private var cancelButton: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
-            Button(role: .cancel) {
-                if draft != original { isConfirmingDiscard = true } else { dismiss() }
-            }
-            .confirmationDialog(
-                Text("Discard this bill?", comment: "Bill form: title of the prompt when cancelling with something entered."),
-                isPresented: $isConfirmingDiscard,
-                titleVisibility: .visible
-            ) {
-                Button(role: .destructive) {
-                    dismiss()
+            if draft != original {
+                Menu {
+                    Section {
+                        Button(role: .destructive) {
+                            dismiss()
+                        } label: {
+                            Text("Discard", comment: "Create squabble: button in the cancel prompt that throws the entries away.")
+                        }
+                    } header: {
+                        Text("Discard this bill?", comment: "Bill form: title of the prompt when cancelling with something entered.")
+                    }
                 } label: {
-                    Text("Discard", comment: "Create squabble: button in the cancel prompt that throws the entries away.")
+                    Image(systemName: "xmark")
                 }
-                Button(role: .cancel) {} label: {
-                    Text("Keep editing", comment: "Create squabble: button in the cancel prompt that goes back to the sheet.")
-                }
+                .accessibilityLabel(Text("Cancel", comment: "Bill form: the cross that closes the sheet, for VoiceOver."))
+            } else {
+                Button(role: .cancel) { dismiss() }
             }
         }
     }

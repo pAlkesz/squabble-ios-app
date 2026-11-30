@@ -36,6 +36,12 @@ nonisolated struct AmountExpression: Equatable, Sendable {
     /// A sum still to be worked out, rather than a plain number.
     var hasOperator: Bool { raw.contains { Operator(rawValue: $0) != nil } }
 
+    /// A sum with a number after its operator, so it has a result worth showing: "12+2", not "12+".
+    var isCompleteSum: Bool {
+        guard hasOperator, let last = raw.last else { return false }
+        return Operator(rawValue: last) == nil
+    }
+
     mutating func press(_ key: Key) {
         switch key {
         case .digit(let digit):
@@ -56,6 +62,12 @@ nonisolated struct AmountExpression: Equatable, Sendable {
             guard !raw.isEmpty else { return }
             if let last = raw.last, Operator(rawValue: last) != nil { raw.removeLast() }
             if raw.last == "." { raw.removeLast() }
+            // A finished sum gives way to its result, as on a calculator: "12+2", then "+",
+            // is "14+", which keeps the line short. One that can't be worked out stays put.
+            if hasOperator {
+                guard let value else { return }
+                raw = Self.plain(value, fractionDigits: fractionDigits)
+            }
             guard raw.count < Self.maxLength else { return }
             raw.append(operation.rawValue)
         case .equals:

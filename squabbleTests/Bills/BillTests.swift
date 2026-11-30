@@ -156,11 +156,21 @@ struct AmountExpressionTests {
         return expression
     }
 
-    @Test func worksOutSumsWithPrecedence() {
-        let sum = typed([.digit(2), .operation(.plus), .digit(3), .operation(.times), .digit(4)])
-        #expect(sum.value == 14)
-        #expect(sum.hasOperator)
+    @Test func worksOutSums() {
         #expect(typed([.digit(1), .digit(2), .operation(.times), .digit(4), .digit(4)]).value == 528)
+        #expect(typed([.digit(1), .digit(2), .operation(.plus)]).value == 12)
+    }
+
+    @Test func aFinishedSumGivesWayToItsResult() {
+        let chained = typed([.digit(1), .digit(2), .operation(.plus), .digit(2), .operation(.plus)])
+        #expect(chained.display(locale: Locale(identifier: "en_US")) == "14+")
+        #expect(!chained.isCompleteSum)
+        let then = typed([.digit(2), .operation(.plus), .digit(3), .operation(.times), .digit(4)])
+        #expect(then.display(locale: Locale(identifier: "en_US")) == "5×4")
+        #expect(then.isCompleteSum)
+        #expect(then.value == 20)
+        let stuck = typed([.digit(1), .operation(.dividedBy), .digit(0), .operation(.plus)])
+        #expect(stuck.display(locale: Locale(identifier: "en_US")) == "1÷0")
     }
 
     @Test func roundsOnceAtTheEnd() {
