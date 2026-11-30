@@ -9,27 +9,50 @@ struct PayerPicker: View {
     let me: String
     @Binding var selection: String
     @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 0) {
-                ForEach(candidates, id: \.self) { uid in
-                    row(uid)
+            if matching.isEmpty {
+                ContentUnavailableView.search(text: query)
+                    .padding(.top, 40)
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(matching, id: \.self) { uid in
+                        row(uid)
+                    }
                 }
+                .padding(.vertical, 6)
+                .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity)
             }
-            .padding(.vertical, 6)
-            .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .frame(maxWidth: 560)
-            .frame(maxWidth: .infinity)
         }
+        // Like the currency lists: the search drawer's cancel animation otherwise drags the
+        // list's update along with it.
+        .transaction { transaction in
+            transaction.disablesAnimations = true
+            transaction.animation = nil
+        }
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always))
         // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it.
         .scrollEdgeEffectStyle(.soft, for: .top)
         .foregroundStyle(.white)
         .navigationTitle(Text("Who paid?", comment: "Bill split: title of the page that picks who paid the bill."))
         .navigationBarTitleDisplayMode(.inline)
         .background { Color.backdropDeep.ignoresSafeArea() }
+    }
+
+    /// By name or handle, ignoring case and accents.
+    private var matching: [String] {
+        let query = query.trimmingCharacters(in: .whitespaces)
+        guard !query.isEmpty else { return candidates }
+        return candidates.filter { uid in
+            let handle = group.members[uid]?.handle?.description ?? ""
+            return [BillText.name(of: uid, in: group, me: me), handle].contains { $0.localizedStandardContains(query) }
+        }
     }
 
     /// Laid out like a row on the split page, without the tick box and value.
