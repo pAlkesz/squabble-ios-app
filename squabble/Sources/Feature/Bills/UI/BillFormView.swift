@@ -141,7 +141,8 @@ struct BillFormView: View {
                 CurrencyFlag(option: CurrencyOption(code: draft.currencyCode), size: 18)
                 Text(verbatim: draft.currencyCode)
                     .font(.subheadline.weight(.semibold))
-                Image(systemName: "chevron.down")
+                // Forward, not down: it pushes the list rather than dropping a menu.
+                Image(systemName: "chevron.forward")
                     .font(.caption2.weight(.bold))
                     .foregroundStyle(.white.opacity(0.7))
             }

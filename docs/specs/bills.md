@@ -162,8 +162,9 @@ A sheet from the chat's composer (see [Chat](chat.md)), in two pages, after Revo
    this bill?"). The confirmation dialog delays the sheet's closing until it has gone; a menu
    was tried and rejected (Nov 30, 2026), the delay accepted.
 2. **Split bill** (inline title, like the first page): a card with the title, "Paid by …" (pushes
-   "Who paid?", the members as a list, you first, with avatars; the payer ticked and in green;
-   a page rather than a menu or popover so a big squabble still reads well) and the
+   "Who paid?", the members in a card like the split page's, you first, with avatars; the payer
+   ticked and in green; a page rather than a menu or popover so a big squabble still reads
+   well). It and the currency chip end in a forward chevron, since both push a page and the
    total; the **Amount / Percent / Shares** tabs, with one glass pill that swells on the tap
    and slides to the new tab; everyone with a tick, their avatar, a line saying
    who owes whom ("Owes you", "Paid …") and their value, underlined. Tapping a value brings the

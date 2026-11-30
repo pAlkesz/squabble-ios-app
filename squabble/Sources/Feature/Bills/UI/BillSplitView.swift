@@ -87,7 +87,8 @@ struct BillSplitView: View {
         } label: {
             HStack(spacing: 4) {
                 Text("Paid by \(BillText.nameInPhrase(of: draft.paidBy, in: group, me: me))", comment: "Bill split: the button that picks who paid; who did.")
-                Image(systemName: "chevron.down")
+                // Forward, not down: it pushes a page rather than dropping a menu.
+                Image(systemName: "chevron.forward")
                     .font(.caption.weight(.bold))
             }
             .font(.subheadline.weight(.medium))

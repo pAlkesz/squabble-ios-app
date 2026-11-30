@@ -11,12 +11,20 @@ struct PayerPicker: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        List {
-            ForEach(candidates, id: \.self) { uid in
-                row(uid)
+        ScrollView {
+            VStack(spacing: 0) {
+                ForEach(candidates, id: \.self) { uid in
+                    row(uid)
+                }
             }
+            .padding(.vertical, 6)
+            .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity)
         }
-        .scrollContentBackground(.hidden)
+        // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it.
         .scrollEdgeEffectStyle(.soft, for: .top)
         .foregroundStyle(.white)
         .navigationTitle(Text("Who paid?", comment: "Bill split: title of the page that picks who paid the bill."))
@@ -24,6 +32,7 @@ struct PayerPicker: View {
         .background { Color.backdropDeep.ignoresSafeArea() }
     }
 
+    /// Laid out like a row on the split page, without the tick box and value.
     private func row(_ uid: String) -> some View {
         let isSelected = uid == selection
         return Button {
@@ -41,7 +50,8 @@ struct PayerPicker: View {
                     .lineLimit(1)
                 Spacer(minLength: 0)
             }
-            .padding(.vertical, 4)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 60)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
