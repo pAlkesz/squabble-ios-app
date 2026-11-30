@@ -82,6 +82,7 @@ struct BillSplitView: View {
 
     private var payerMenu: some View {
         Button {
+            editing = nil
             isPickingPayer = true
         } label: {
             HStack(spacing: 4) {
@@ -94,11 +95,8 @@ struct BillSplitView: View {
             .foregroundStyle(Color.accent)
         }
         .buttonStyle(.plain)
-        .popover(isPresented: $isPickingPayer) {
-            PayerPicker(candidates: ordered, group: group, me: me, selection: $draft.paidBy) {
-                isPickingPayer = false
-            }
-            .presentationCompactAdaptation(.popover)
+        .navigationDestination(isPresented: $isPickingPayer) {
+            PayerPicker(candidates: ordered, group: group, me: me, selection: $draft.paidBy)
         }
     }
 

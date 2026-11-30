@@ -850,6 +850,17 @@
         }
       }
     },
+    "Who paid?" : {
+      "comment" : "Bill split: title of the page that picks who paid the bill.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ki állta a cechet?"
+          }
+        }
+      }
+    },
     "You added “%@”" : {
       "comment" : "Squabble row: the user added a bill; the bill's title follows.",
       "localizations" : {
