@@ -51,6 +51,11 @@ newest at the bottom. The composer sits at the bottom.
   Liquid Glass, and grow out of the message's edge as they fade in, shrinking back into it
   before whatever was chosen happens (Reduce Motion: fades only). Tapping outside closes it; VoiceOver reaches it
   through a "React or reply" action. Bills have no long press yet.
+  - **With the keyboard up** (Dec 2026): opening the menu puts the keyboard away, but the page
+    keeps the room it took, so the pressed message doesn't move. Cancelling brings the keyboard
+    back into that room (so does Reply); after any other action it stays away and the room
+    closes, animated, once the menu has gone. The page puts the keyboard away itself rather than
+    letting the menu do it, or UIKit hands focus back to the field when the menu closes.
 - **Tap a bill or settlement:** a sheet with its details (items, who owes what, edits
   history), **Edit** and **Delete** (any member, per [Bills](bills.md)).
 - **Tap a message:** nothing.
@@ -109,9 +114,11 @@ newest at the bottom. The composer sits at the bottom.
   across launches too, and sends it once it can, so there's no timeout.
 - **A message the server refuses** (Dec 2026; the rules, say) is taken back out of Firestore's
   cache, so `ChatStore` keeps its own copy (`ChatMessage.isFailed`) in the timeline where it was
-  written, with "Not sent. Tap to try again." under it in red. The bubble and that line are one
-  item (4 pt apart, with 10 pt below before the next message): tapping or long-pressing either offers **Try again** (same id, so it can't arrive twice) or **Delete** (nobody saw
-  it); they point at the whole item. A last message that fails scrolls its line into view. No reply swipe on it. A refusal that comes after the page has closed is only logged.
+  written, with "Not sent. Tap to try again." under it in red, fading and dropping in as the
+  refusal comes back (not when the row is merely drawn again). The bubble and that line are one
+  item (4 pt apart, with 10 pt below before the next message): tapping or long-pressing either
+  opens the long-press menu without the reaction bar, its actions just **Try again** (same id,
+  so it can't arrive twice) and **Delete** (unconfirmed: nobody saw it). A last message that fails scrolls its line into view. No reply swipe on it. A refusal that comes after the page has closed is only logged.
 
 ## Data model (planned)
 

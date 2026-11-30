@@ -2,13 +2,18 @@ import SwiftUI
 
 /// Every squabble the user is in, most recently active first, laid out like Revolut's
 /// conversation list: one card, big pictures, the date on the right. Pushed from home's tile.
+/// Its `+` presents the create sheet from this page rather than from home: presented from home,
+/// the zoom out of a pushed page's toolbar button only sometimes happened.
 struct SquabbleListView: View {
-    /// Home's, so the create sheet it presents can zoom out of this page's `+`.
-    let transitions: Namespace.ID
-    let onNewSquabble: () -> Void
+    let currencyCode: String
+    let onCreated: (String) -> Void
 
     @Environment(GroupsStore.self) private var groups
     @Environment(AuthSession.self) private var session
+    @State private var isCreating = false
+    @Namespace private var transitions
+
+    private static let newSquabbleSource = "newSquabble"
 
     var body: some View {
         ScrollView {
@@ -35,14 +40,24 @@ struct SquabbleListView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 // A styled label: toolbar buttons take the accent colour and ignore `.tint`.
-                Button(action: onNewSquabble) {
+                Button {
+                    isCreating = true
+                } label: {
                     Image(systemName: "plus")
                         .foregroundStyle(.white)
                 }
                 .disabled(session.profile == nil)
                 .accessibilityLabel("New squabble")
             }
-            .matchedTransitionSource(id: NewSquabbleSource.listToolbar, in: transitions)
+            .matchedTransitionSource(id: Self.newSquabbleSource, in: transitions)
+        }
+        .sheet(isPresented: $isCreating) {
+            if let profile = session.profile {
+                NewSquabbleView(creator: profile, currencyCode: currencyCode, onCreate: onCreated)
+                    .presentationBackground(Color.backdropDeep)
+                    .tint(.white)
+                    .navigationTransition(.zoom(sourceID: Self.newSquabbleSource, in: transitions))
+            }
         }
     }
 }

@@ -6,6 +6,7 @@ import UIKit
 /// message where it was, and its actions on glass below. The bar and the actions grow out of
 /// the message as they fade in, and shrink back into it before anything they lead to happens.
 /// The three move as a block only as far as it takes to fit on screen. Tapping outside closes it.
+/// A message the server refused gets no reactions, only Try again and Delete.
 struct ChatMessageMenu: View {
     let message: ChatMessage
     let bubble: ChatBubble
@@ -24,6 +25,8 @@ struct ChatMessageMenu: View {
     let onCopy: () -> Void
     let onDelete: () -> Void
     let onReport: (ChatReportReason) -> Void
+    /// Sends a refused message again.
+    let onRetry: () -> Void
     /// Once the copy is on screen, so the original can be hidden behind it.
     let onShown: () -> Void
     let onClose: () -> Void
@@ -98,7 +101,7 @@ struct ChatMessageMenu: View {
     /// than jumping.
     private func position(for frame: CGRect, in size: CGSize) -> CGSize {
         let x = isMine ? frame.maxX - contentSize.width : frame.minX
-        let y = frame.minY - barHeight - Self.spacing
+        let y = message.isFailed ? frame.minY : frame.minY - barHeight - Self.spacing
         guard isShown else { return CGSize(width: x, height: y) }
         let maxX = size.width - Self.margin - contentSize.width
         let maxY = size.height - Self.margin - contentSize.height
@@ -110,9 +113,11 @@ struct ChatMessageMenu: View {
 
     private func content(bubbleWidth: CGFloat, maxBubbleHeight: CGFloat) -> some View {
         VStack(alignment: isMine ? .trailing : .leading, spacing: Self.spacing) {
-            reactionBar
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0 }
-                .modifier(Emerge(isShown: isShown, anchor: isMine ? .bottomTrailing : .bottomLeading, reduceMotion: reduceMotion))
+            if !message.isFailed {
+                reactionBar
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0 }
+                    .modifier(Emerge(isShown: isShown, anchor: isMine ? .bottomTrailing : .bottomLeading, reduceMotion: reduceMotion))
+            }
             // The same bubble as in the list, never faded or scaled, so it reads as the message
             // itself staying put while the page dims around it.
             bubble
@@ -161,8 +166,31 @@ struct ChatMessageMenu: View {
     }
 
     /// Laid out like an iOS menu: the symbol first, then the title, and no dividers.
+    @ViewBuilder
     private var actions: some View {
-        VStack(spacing: 0) {
+        if message.isFailed {
+            actionList {
+                action(Text("Try again", comment: "Button that retries something that failed: loading, sending, making a link."), systemImage: "arrow.clockwise") {
+                    close(then: onRetry)
+                }
+                action(Text("Delete", comment: "Deletes something: a message, a bill, or a message that was never sent."), systemImage: "trash", isDestructive: true) {
+                    close(then: onDelete)
+                }
+            }
+        } else {
+            sentActions
+        }
+    }
+
+    private func actionList(@ViewBuilder _ rows: () -> some View) -> some View {
+        VStack(spacing: 0, content: rows)
+            .padding(.vertical, 8)
+            .frame(width: 250)
+            .glassEffect(.regular, in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
+    }
+
+    private var sentActions: some View {
+        actionList {
             action(Text("Reply", comment: "Chat: action that replies to a message, in the long-press menu and for VoiceOver."), systemImage: "arrowshape.turn.up.left") {
                 close(then: onReply)
             }
@@ -181,9 +209,6 @@ struct ChatMessageMenu: View {
                 }
             }
         }
-        .padding(.vertical, 8)
-        .frame(width: 250)
-        .glassEffect(.regular, in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
     }
 
     private func action(_ title: Text, systemImage: String, isDestructive: Bool = false, perform: @escaping () -> Void) -> some View {

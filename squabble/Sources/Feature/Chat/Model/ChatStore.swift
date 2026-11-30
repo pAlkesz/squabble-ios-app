@@ -112,8 +112,9 @@ final class ChatStore {
         perform { try billRepository.delete(bill, by: uid, in: groupID) }
     }
 
+    /// A refused message too, though it's only on this phone.
     func message(id: String) -> ChatMessage? {
-        messages.first { $0.id == id }
+        failedMessages[id] ?? messages.first { $0.id == id }
     }
 
     func send(_ text: String, replyingTo reply: ChatMessage?, as uid: String) {
@@ -135,7 +136,7 @@ final class ChatStore {
         guard failedMessages.removeValue(forKey: message.id) != nil else { return }
         merge()
         var again = message
-        again.isFailed = false
+        again.failedAt = nil
         deliver(again)
     }
 
@@ -154,7 +155,7 @@ final class ChatStore {
                 try await repository.send(message, in: groupID)
             } catch {
                 var failed = message
-                failed.isFailed = true
+                failed.failedAt = .now
                 failed.isPending = false
                 self?.failedMessages[message.id] = failed
                 self?.merge()

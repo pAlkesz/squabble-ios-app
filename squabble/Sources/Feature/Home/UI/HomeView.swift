@@ -76,8 +76,8 @@ struct HomeView: View {
             .navigationDestination(for: HomeRoute.self) { route in
                 switch route {
                 case .squabbles:
-                    SquabbleListView(transitions: transitions) {
-                        startSquabble(from: .listToolbar)
+                    SquabbleListView(currencyCode: homeCurrencyCode) { id in
+                        push(.squabble(id: id))
                     }
                         .background { QuietBackdrop() }
                         .containerBackground(.clear, for: .navigation)

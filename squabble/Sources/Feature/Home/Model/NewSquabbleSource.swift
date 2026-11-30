@@ -2,5 +2,4 @@
 enum NewSquabbleSource: Hashable {
     case homeToolbar
     case homeEmptyState
-    case listToolbar
 }

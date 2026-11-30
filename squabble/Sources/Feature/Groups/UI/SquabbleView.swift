@@ -15,8 +15,6 @@ struct SquabbleView: View {
     @State private var draft = ""
     @State private var replyingTo: ChatMessage?
     @State private var deleting: ChatMessage?
-    /// A message the server refused, with its options showing.
-    @State private var unsent: ChatMessage?
     /// Bumped to listen to the chat again after it failed.
     @State private var loadAttempt = 0
     @State private var billForm: BillDraft?
@@ -36,6 +34,17 @@ struct SquabbleView: View {
     /// content grow or shrink.
     @State private var laidOut: TimelineLayout?
     @FocusState private var isComposing: Bool
+    /// The page's bottom safe area, and the smallest it has been (no keyboard), to tell how
+    /// much the keyboard covers. A view ignoring the keyboard still reports it in its insets.
+    @State private var bottomInset: CGFloat = 0
+    @State private var bottomInsetWithoutKeyboard: CGFloat = .infinity
+    /// While the long-press menu is up: the room the keyboard took when it opened. Presenting
+    /// the menu puts the keyboard away, and following it down moved the pressed message out
+    /// from under the menu; the page keeps the room instead, until the keyboard is back or the
+    /// menu has gone.
+    @State private var keyboardRoomKept: CGFloat?
+    /// The keyboard was up when the menu opened, so cancelling brings it back.
+    @State private var refocusesAfterMenu = false
     #if DEBUG
     @Environment(DebugBalances.self) private var debugBalances: DebugBalances?
     #endif
@@ -49,12 +58,23 @@ struct SquabbleView: View {
         Group {
             if let group = groups.group(id: groupID) {
                 content(group)
+                    .ignoresSafeArea(.keyboard, edges: keyboardRoomKept == nil ? [] : .bottom)
+                    .safeAreaPadding(.bottom, keyboardRoomKept ?? 0)
             } else if groups.hasLoaded {
                 SquabbleUnavailableView()
             }
         }
         .foregroundStyle(.white)
         .navigationBarTitleDisplayMode(.inline)
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { inset in
+            bottomInset = inset
+            bottomInsetWithoutKeyboard = min(bottomInsetWithoutKeyboard, inset)
+        }
+        .onChange(of: bottomInset) {
+            // The keyboard is back where it was: the kept room hands over to it unseen.
+            guard let kept = keyboardRoomKept, bottomInset - bottomInsetWithoutKeyboard >= kept - 1 else { return }
+            keyboardRoomKept = nil
+        }
         .background { SquabbleMoodBackdrop(groupID: groupID) }
         .task(id: ChatListening(isAwaitingServer: isAwaitingServer, attempt: loadAttempt)) {
             await chat.observe(isAwaitingServer: isAwaitingServer, expectsContent: groups.group(id: groupID)?.lastActivity != nil)
@@ -319,11 +339,12 @@ struct SquabbleView: View {
             isLifted: liftedMessageID == message.id,
             myUID: uid,
             onOpenMenu: { frame in
+                refocusesAfterMenu = isComposing
+                let keyboard = bottomInset - bottomInsetWithoutKeyboard
+                keyboardRoomKept = keyboard > 1 ? keyboard : nil
+                // Put away here rather than by the menu covering the field: UIKit would hand
+                // focus back as the menu goes, even after an action.
                 isComposing = false
-                guard !message.isFailed else {
-                    unsent = message
-                    return
-                }
                 // Without the cover's slide: the menu fades in over the message itself.
                 var transaction = Transaction()
                 transaction.disablesAnimations = true
@@ -335,12 +356,7 @@ struct SquabbleView: View {
             onShowQuoted: { id in
                 guard chat.message(id: id) != nil else { return }
                 withAnimation(.snappy) { proxy.scrollTo(id, anchor: .center) }
-            },
-            unsentOptions: message.isFailed ? ChatUnsentOptions(
-                isShowing: Binding(get: { unsent?.id == message.id }, set: { unsent = $0 ? message : nil }),
-                onRetry: { chat.retry(message) },
-                onDelete: { withAnimation(.snappy) { chat.discard(message) } }
-            ) : nil
+            }
         )
         .swipeToReply(isMine: message.authorID == uid, isEnabled: !message.isDeleted && !message.isFailed) {
             reply(to: message)
@@ -388,7 +404,9 @@ struct SquabbleView: View {
 
     /// The original comes back as the copy goes, in one update, and the menu itself goes a
     /// moment later: removing the menu in the same update could leave a frame with neither.
-    private func closeMenu(then next: @escaping () -> Void = {}) {
+    /// Cancelling brings the keyboard back if it was up (`refocusing`); otherwise the room it
+    /// left closes now that the menu is gone.
+    private func closeMenu(refocusing: Bool = false, then next: @escaping () -> Void = {}) {
         var transaction = Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction) { liftedMessageID = nil }
@@ -396,6 +414,13 @@ struct SquabbleView: View {
             try? await Task.sleep(for: .milliseconds(50))
             withTransaction(transaction) { menu = nil }
             next()
+            if refocusing, refocusesAfterMenu {
+                isComposing = true
+                // In case the keyboard doesn't come back after all.
+                try? await Task.sleep(for: .milliseconds(800))
+            }
+            guard keyboardRoomKept != nil else { return }
+            withAnimation(.snappy(duration: 0.35)) { keyboardRoomKept = nil }
         }
     }
 
@@ -426,21 +451,31 @@ struct SquabbleView: View {
                     }
                 },
                 onReply: {
-                    closeMenu {
+                    closeMenu(refocusing: true) {
                         reply(to: message)
                         isComposing = true
                     }
                 },
                 onCopy: { closeMenu { toast = .copied } },
-                onDelete: { closeMenu { deleting = message } },
+                onDelete: {
+                    closeMenu {
+                        // Nobody saw a refused message, so there's nothing to confirm.
+                        if message.isFailed {
+                            withAnimation(.snappy) { chat.discard(message) }
+                        } else {
+                            deleting = message
+                        }
+                    }
+                },
                 onReport: { reason in
                     closeMenu {
                         if let uid { chat.report(message, reason: reason, by: uid) }
                         toast = .reported
                     }
                 },
+                onRetry: { closeMenu { chat.retry(message) } },
                 onShown: { liftedMessageID = message.id },
-                onClose: { closeMenu() }
+                onClose: { closeMenu(refocusing: true) }
             )
             .presentationBackground(.clear)
         }

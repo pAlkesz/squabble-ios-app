@@ -134,7 +134,8 @@ are added afterwards from the squabble.
 Laid out like Revolut's group pages (Nov 2026):
 
 - **List** (`SquabbleListView`, from home's tile title or "See all"): a `+` in the bar
-  that zooms the create sheet out of itself, and every squabble in one card, most recently active first. Each row has a 56 pt picture, the name and, on the right on the name's line, when it was last active (`ActivityDate`: the time today, the
+  that zooms the create sheet out of itself (presented by the list page itself: presented from
+  home, the zoom out of a pushed page's button only sometimes happened), and every squabble in one card, most recently active first. Each row has a 56 pt picture, the name and, on the right on the name's line, when it was last active (`ActivityDate`: the time today, the
   weekday within the last week, then the date, with the year only for earlier years).
   Under the name (`SquabbleRowSummary`, Nov 2026): the latest thing that happened ("You: …",
   "Anna: …", "Anna added “Dinner”", edited, deleted, "deleted a message"); before anything has,
