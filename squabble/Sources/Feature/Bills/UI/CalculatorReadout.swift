@@ -24,7 +24,10 @@ struct CalculatorReadout: View {
                     .contentTransition(.numericText())
                     .transition(.opacity.combined(with: .scale(scale: 0.6, anchor: .leading)))
             }
-            Text(verbatim: suffix)
+            // "14+" is still on its way to an amount, so it isn't written as one.
+            if !isAwaitingNumber {
+                Text(verbatim: suffix)
+            }
         }
         .foregroundStyle(.white.opacity(expression.isEmpty ? 0.4 : 1))
         .lineLimit(1)
@@ -42,6 +45,8 @@ struct CalculatorReadout: View {
             Caret().offset(x: 2.5)
         }
     }
+
+    private var isAwaitingNumber: Bool { expression.hasOperator && !expression.isCompleteSum }
 
     private var accessibilityText: String {
         prefix + (expression.isEmpty ? placeholder : expression.result() ?? expression.display()) + suffix

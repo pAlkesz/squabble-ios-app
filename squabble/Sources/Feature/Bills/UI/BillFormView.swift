@@ -14,6 +14,7 @@ struct BillFormView: View {
     /// What the sheet opened with, so it can tell whether anything would be lost.
     @State private var original: BillDraft
     @State private var path: [Page] = []
+    @State private var isConfirmingDiscard = false
     /// The pad is up for the amount; off while the title has the system keyboard.
     @State private var isTypingAmount: Bool
     @State private var padHeight: CGFloat = 0
@@ -233,29 +234,25 @@ struct BillFormView: View {
         isTitleFocused = false
     }
 
-    /// With something entered, the cross asks first, as a menu rather than a confirmation
-    /// dialog: SwiftUI holds a sheet's dismissal until a dialog has finished going away, which
-    /// left the sheet sitting there for most of a second after "Discard". A menu doesn't.
     @ToolbarContentBuilder
     private var cancelButton: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
-            if draft != original {
-                Menu {
-                    Section {
-                        Button(role: .destructive) {
-                            dismiss()
-                        } label: {
-                            Text("Discard", comment: "Create squabble: button in the cancel prompt that throws the entries away.")
-                        }
-                    } header: {
-                        Text("Discard this bill?", comment: "Bill form: title of the prompt when cancelling with something entered.")
-                    }
+            Button(role: .cancel) {
+                if draft != original { isConfirmingDiscard = true } else { dismiss() }
+            }
+            .confirmationDialog(
+                Text("Discard this bill?", comment: "Bill form: title of the prompt when cancelling with something entered."),
+                isPresented: $isConfirmingDiscard,
+                titleVisibility: .visible
+            ) {
+                Button(role: .destructive) {
+                    dismiss()
                 } label: {
-                    Image(systemName: "xmark")
+                    Text("Discard", comment: "Create squabble: button in the cancel prompt that throws the entries away.")
                 }
-                .accessibilityLabel(Text("Cancel", comment: "Bill form: the cross that closes the sheet, for VoiceOver."))
-            } else {
-                Button(role: .cancel) { dismiss() }
+                Button(role: .cancel) {} label: {
+                    Text("Keep editing", comment: "Create squabble: button in the cancel prompt that goes back to the sheet.")
+                }
             }
         }
     }

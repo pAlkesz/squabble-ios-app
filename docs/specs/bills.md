@@ -152,14 +152,15 @@ A sheet from the chat's composer (see [Chat](chat.md)), in two pages, after Revo
    currency's precision. One operation at a time, like a calculator: "12+2" shows "12+2=14"
    (just "12+" until there's a number after the operator), and another operator carries on
    from the result ("14+"), so the line stays short. The currency's symbol always comes after
-   ("12 €", "12 Ft"); it's all in white (only the empty "0" is dimmed), keys roll in and out
+   ("12 €", "12 Ft"), left off while a sum waits for its next number ("14+"); it's all in white (only the empty "0" is dimmed), keys roll in and out
    rather than pop, and the caret follows the last key typed, taking no room. Once the pad
    goes, a sum collapses to its result; so does a person's on the split page when the pad
    moves on. Below it a **currency chip** (flag, code) pushes the currency list, and the title
    field ("What was it for?", the system keyboard, with a clear button). Moving between the
    two, the keyboard slides over the pad (or off it) in one move and Continue stays put.
-   **Continue** needs an amount and a title. With anything entered, ✕ asks first, in a menu
-   ("Discard this bill?"): a confirmation dialog held the sheet's dismissal until it had gone.
+   **Continue** needs an amount and a title. With anything entered, ✕ asks first ("Discard
+   this bill?"). The confirmation dialog delays the sheet's closing until it has gone; a menu
+   was tried and rejected (Nov 30, 2026), the delay accepted.
 2. **Split bill:** a card with the title, "Paid by …" (a menu of the members) and the total;
    the **Amount / Percent / Shares** tabs; everyone with a tick, their avatar, a line saying
    who owes whom ("Owes you", "Paid …") and their value, underlined. Tapping a value brings the
