@@ -408,6 +408,17 @@
         }
       }
     },
+    "Sending…" : {
+      "comment" : "Chat: under a refused message while it's being sent again.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Újra próbáljuk…"
+          }
+        }
+      }
+    },
     "Settled up" : {
       "comment" : "Squabble row: the user's balance in the squabble is exactly zero.",
       "localizations" : {

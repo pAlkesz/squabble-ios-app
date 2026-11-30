@@ -118,6 +118,8 @@ struct ChatStoreTests {
     init() {
         Container.shared.chatRepository.register { [repository] in repository }
         Container.shared.billRepository.register { [bills] in bills }
+        // A fresh one per test, made with the fake repository above.
+        Container.shared.chatOutbox.register { ChatOutbox() }
     }
 
     /// Lets the sends the store starts in the background run.
@@ -169,6 +171,25 @@ struct ChatStoreTests {
         guard case .message(let other)? = store.entries.first else { return }
         store.discard(other)
         #expect(store.entries.isEmpty)
+    }
+
+    @Test func aMessageStaysOnScreenUntilTheServerAnswersAndARefusalOutlivesThePage() async {
+        repository.sendError = ChatError.unavailable
+        let store = ChatStore(groupID: "g1")
+        store.send("Who took my fries", replyingTo: nil, as: "pal")
+        guard case .message(let pending)? = store.entries.first else {
+            Issue.record("The message isn't on screen while it's on its way")
+            return
+        }
+        #expect(pending.isPending)
+        await settle()
+        let reopened = ChatStore(groupID: "g1")
+        guard case .message(let failed)? = reopened.entries.first else {
+            Issue.record("The refused message didn't outlive its page")
+            return
+        }
+        #expect(failed.isFailed)
+        #expect(ChatStore(groupID: "g2").entries.isEmpty)
     }
 
     @Test func tappingYourOwnReactionTakesItBack() {

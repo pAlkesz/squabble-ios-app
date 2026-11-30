@@ -10,14 +10,20 @@ final class ChatStore {
 
     private var messageFeed = PagedFeed<ChatMessage>()
     private var billFeed = PagedFeed<Bill>()
-    /// Messages the server refused, by id, until they're sent again or discarded.
-    private var failedMessages: [String: ChatMessage] = [:]
-    private(set) var entries: [ChatEntry] = []
+    private var feedEntries: [ChatEntry] = []
+
+    /// The timeline, with the user's own messages that haven't reached the server yet, or were
+    /// refused, from `ChatOutbox`: those outlive this page.
+    var entries: [ChatEntry] {
+        let unconfirmed = outbox.messages(in: groupID)
+        return unconfirmed.isEmpty ? feedEntries : ChatEntry.merged(messageFeed, billFeed, failed: unconfirmed)
+    }
     private(set) var failed = false
     private(set) var isLoadingOlder = false
 
     @ObservationIgnored @Injected(\.chatRepository) private var repository
     @ObservationIgnored @Injected(\.billRepository) private var billRepository
+    @ObservationIgnored @Injected(\.chatOutbox) private var outbox
     let groupID: String
 
     init(groupID: String) {
@@ -114,7 +120,7 @@ final class ChatStore {
 
     /// A refused message too, though it's only on this phone.
     func message(id: String) -> ChatMessage? {
-        failedMessages[id] ?? messages.first { $0.id == id }
+        messages.first { $0.id == id } ?? outbox.message(id: id, in: groupID)
     }
 
     func send(_ text: String, replyingTo reply: ChatMessage?, as uid: String) {
@@ -128,39 +134,16 @@ final class ChatStore {
             text: String(trimmed.prefix(ChatMessage.maxLength)),
             replyTo: reply.map(ChatReply.init(quoting:))
         )
-        deliver(message)
+        outbox.send(message, in: groupID)
     }
 
-    /// Sends a refused message again, under the same id, so it can't arrive twice.
+    /// Sends a refused message again; see `ChatOutbox`.
     func retry(_ message: ChatMessage) {
-        guard failedMessages.removeValue(forKey: message.id) != nil else { return }
-        merge()
-        var again = message
-        again.failedAt = nil
-        deliver(again)
+        outbox.retry(message, in: groupID)
     }
 
     func discard(_ message: ChatMessage) {
-        guard failedMessages.removeValue(forKey: message.id) != nil else { return }
-        merge()
-    }
-
-    /// Fire and forget, as the cache shows it at once; only a refusal comes back here. One
-    /// that comes after the page has closed is only logged.
-    private func deliver(_ message: ChatMessage) {
-        let groupID = groupID
-        let repository = repository
-        Task { [weak self] in
-            do {
-                try await repository.send(message, in: groupID)
-            } catch {
-                var failed = message
-                failed.failedAt = .now
-                failed.isPending = false
-                self?.failedMessages[message.id] = failed
-                self?.merge()
-            }
-        }
+        outbox.discard(message, in: groupID)
     }
 
     /// Tapping the reaction you already have takes it back.
@@ -218,6 +201,6 @@ final class ChatStore {
     }
 
     private func merge() {
-        entries = ChatEntry.merged(messageFeed, billFeed, failed: Array(failedMessages.values))
+        feedEntries = ChatEntry.merged(messageFeed, billFeed)
     }
 }

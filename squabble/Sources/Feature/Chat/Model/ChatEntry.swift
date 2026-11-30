@@ -33,7 +33,8 @@ nonisolated enum ChatEntry: Identifiable, Equatable, Sendable {
 
     /// Both feeds in one, oldest first. Where one has been loaded further back than the other,
     /// it waits for it, so nothing turns up later in the middle of what's been read.
-    /// Messages the server refused go in by the time they were written.
+    /// The user's messages not yet confirmed by the server (`ChatOutbox`) go in by the time they
+    /// were written, in place of the feed's copy: the outbox knows one is being tried again.
     static func merged(
         _ messages: PagedFeed<ChatMessage>,
         _ bills: PagedFeed<Bill>,
@@ -41,9 +42,9 @@ nonisolated enum ChatEntry: Identifiable, Equatable, Sendable {
         now: Date = .now
     ) -> [ChatEntry] {
         let since = [messages.loadedSince, bills.loadedSince].compactMap(\.self).max()
-        let known = Set(messages.items.map(\.id))
-        let entries = messages.items.map(ChatEntry.message) + bills.items.map(ChatEntry.bill)
-        return (entries + failed.filter { !known.contains($0.id) }.map(ChatEntry.message))
+        let local = Set(failed.map(\.id))
+        let entries = messages.items.filter { !local.contains($0.id) }.map(ChatEntry.message) + bills.items.map(ChatEntry.bill)
+        return (entries + failed.map(ChatEntry.message))
             .filter { since == nil || ($0.createdAt ?? now) >= since ?? .distantPast }
             .enumerated()
             .sorted { lhs, rhs in

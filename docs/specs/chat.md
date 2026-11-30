@@ -52,10 +52,14 @@ newest at the bottom. The composer sits at the bottom.
   before whatever was chosen happens (Reduce Motion: fades only). Tapping outside closes it; VoiceOver reaches it
   through a "React or reply" action. Bills have no long press yet.
   - **With the keyboard up** (Dec 2026): opening the menu puts the keyboard away, but the page
-    keeps the room it took, so the pressed message doesn't move. Cancelling brings the keyboard
-    back into that room (so does Reply); after any other action it stays away and the room
-    closes, animated, once the menu has gone. The page puts the keyboard away itself rather than
-    letting the menu do it, or UIKit hands focus back to the field when the menu closes.
+    holds its bottom where it was (ignoring the keyboard, padded by the room it took, measured
+    against the inset last seen while not typing), so the pressed message doesn't move. Cancelling
+    brings the keyboard back into that room (so do Reply and Try again); after any other action it
+    stays away and the room closes, animated, once the menu has gone. The page puts the keyboard
+    away itself rather than letting the menu do it, or UIKit hands focus back to the field when the
+    menu closes. A tap that opens a refused message's menu comes only once it's sure it isn't a
+    long press, after the page's tap-to-dismiss has already sent the keyboard off, so the page
+    remembers the keyboard as it was at that tap. Without the keyboard nothing is held.
 - **Tap a bill or settlement:** a sheet with its details (items, who owes what, edits
   history), **Edit** and **Delete** (any member, per [Bills](bills.md)).
 - **Tap a message:** nothing.
@@ -113,12 +117,15 @@ newest at the bottom. The composer sits at the bottom.
   yet" while `hasPendingWrites` (offline). Offline isn't a failure: Firestore keeps the write,
   across launches too, and sends it once it can, so there's no timeout.
 - **A message the server refuses** (Dec 2026; the rules, say) is taken back out of Firestore's
-  cache, so `ChatStore` keeps its own copy (`ChatMessage.isFailed`) in the timeline where it was
-  written, with "Not sent. Tap to try again." under it in red, fading and dropping in as the
+  cache, so the app keeps its own copy (`ChatMessage.isFailed`) in the timeline where it was
+  written. `ChatOutbox`, app-wide, holds each of the user's messages from sending until the
+  server has it (its copy wins over the cache's, so a refusal never blinks the row out and back),
+  and keeps refused ones after the squabble's page closes, though not after the app quits. It shows with "Not sent. Tap to try again." under it in red, fading and dropping in as the
   refusal comes back (not when the row is merely drawn again). The bubble and that line are one
   item (4 pt apart, with 10 pt below before the next message): tapping or long-pressing either
   opens the long-press menu without the reaction bar, its actions just **Try again** (same id,
-  so it can't arrive twice) and **Delete** (unconfirmed: nobody saw it). A last message that fails scrolls its line into view. No reply swipe on it. A refusal that comes after the page has closed is only logged.
+  so it can't arrive twice) and **Delete** (unconfirmed: nobody saw it). While it's tried again
+  the line reads "Sending…", so the row keeps its height; it goes once the server has it. A last message that fails scrolls its line into view. No reply swipe on it. A refusal that comes after the page has closed is only logged.
 
 ## Data model (planned)
 

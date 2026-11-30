@@ -25,6 +25,11 @@ extension Container {
         self { FirestoreChatRepository() }.singleton
     }
 
+    /// App-wide, so a refused message outlives its squabble's page.
+    @MainActor var chatOutbox: Factory<ChatOutbox> {
+        self { @MainActor in ChatOutbox() }.singleton
+    }
+
     var billRepository: Factory<BillRepository> {
         self { FirestoreBillRepository() }.singleton
     }

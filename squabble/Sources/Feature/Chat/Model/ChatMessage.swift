@@ -22,8 +22,12 @@ nonisolated struct ChatMessage: Identifiable, Equatable, Sendable {
     /// The server refused it, so it's only on this phone, kept until it's sent again or
     /// discarded. Firestore takes a refused write back out of its cache, so this one is the
     /// app's own copy.
-    var isFailed: Bool { failedAt != nil }
-    /// When the refusal came back, so the "Not sent" line animates in only as it happens.
+    /// Refused, and not being sent again right now.
+    var isFailed: Bool { failedAt != nil && !isPending }
+    /// Refused at least once: it keeps its line under the bubble ("Not sent", or "Sending…" while
+    /// it's tried again), so trying again doesn't change the row's height.
+    var wasRefused: Bool { failedAt != nil }
+    /// When the last refusal came back, so the "Not sent" line animates in only as it happens.
     var failedAt: Date?
 
     var isDeleted: Bool { deletedAt != nil }

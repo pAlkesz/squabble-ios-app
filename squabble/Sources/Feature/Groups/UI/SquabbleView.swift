@@ -34,17 +34,22 @@ struct SquabbleView: View {
     /// content grow or shrink.
     @State private var laidOut: TimelineLayout?
     @FocusState private var isComposing: Bool
-    /// The page's bottom safe area, and the smallest it has been (no keyboard), to tell how
-    /// much the keyboard covers. A view ignoring the keyboard still reports it in its insets.
+    /// The page's bottom safe area: the home indicator, plus the keyboard when it's up.
     @State private var bottomInset: CGFloat = 0
-    @State private var bottomInsetWithoutKeyboard: CGFloat = .infinity
-    /// While the long-press menu is up: the room the keyboard took when it opened. Presenting
-    /// the menu puts the keyboard away, and following it down moved the pressed message out
-    /// from under the menu; the page keeps the room instead, until the keyboard is back or the
-    /// menu has gone.
-    @State private var keyboardRoomKept: CGFloat?
+    /// The bottom safe area without the keyboard, as last seen while not typing. A view that
+    /// ignores the keyboard still reports it in its insets, so it can't be measured directly.
+    @State private var restingBottomInset: CGFloat = 0
+    /// While the long-press menu is up over an open keyboard: the bottom safe area as it was.
+    /// Opening the menu puts the keyboard away, and following it down moved the pressed message
+    /// out from under the menu; the page holds its bottom as it was instead, until the keyboard
+    /// is back or the menu has gone.
+    @State private var heldBottomInset: CGFloat?
     /// The keyboard was up when the menu opened, so cancelling brings it back.
     @State private var refocusesAfterMenu = false
+    /// The bottom safe area at the last tap that put the keyboard away. A tap on a refused
+    /// message opens its menu only once it's sure it isn't a long press, by which time that tap
+    /// has already sent the keyboard off; the menu holds the bottom as it was at the tap.
+    @State private var keyboardAtLastTap: (inset: CGFloat, at: Date)?
     #if DEBUG
     @Environment(DebugBalances.self) private var debugBalances: DebugBalances?
     #endif
@@ -58,8 +63,9 @@ struct SquabbleView: View {
         Group {
             if let group = groups.group(id: groupID) {
                 content(group)
-                    .ignoresSafeArea(.keyboard, edges: keyboardRoomKept == nil ? [] : .bottom)
-                    .safeAreaPadding(.bottom, keyboardRoomKept ?? 0)
+                    // Only the keyboard: ignoring the whole bottom took the composer bar with it.
+                    .ignoresSafeArea(.keyboard, edges: heldBottomInset == nil ? [] : .bottom)
+                    .safeAreaPadding(.bottom, heldBottomInset.map { max($0 - restingBottomInset, 0) } ?? 0)
             } else if groups.hasLoaded {
                 SquabbleUnavailableView()
             }
@@ -68,12 +74,13 @@ struct SquabbleView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { inset in
             bottomInset = inset
-            bottomInsetWithoutKeyboard = min(bottomInsetWithoutKeyboard, inset)
+            // Well short of any keyboard, so one still sliding away doesn't count.
+            if !isComposing, inset < Self.keyboardThreshold { restingBottomInset = inset }
         }
         .onChange(of: bottomInset) {
-            // The keyboard is back where it was: the kept room hands over to it unseen.
-            guard let kept = keyboardRoomKept, bottomInset - bottomInsetWithoutKeyboard >= kept - 1 else { return }
-            keyboardRoomKept = nil
+            // The keyboard is back where it was: the held bottom hands over to it unseen.
+            guard let held = heldBottomInset, bottomInset >= held - 1 else { return }
+            heldBottomInset = nil
         }
         .background { SquabbleMoodBackdrop(groupID: groupID) }
         .task(id: ChatListening(isAwaitingServer: isAwaitingServer, attempt: loadAttempt)) {
@@ -203,7 +210,10 @@ struct SquabbleView: View {
                 // bubbles and bill cards still get their own taps. Deferred out of the tap's update:
                 // changed inside it, the layout snapped down instead of following the keyboard.
                 // Before the bar, so taps on the composer itself don't count.
-                .simultaneousGesture(TapGesture().onEnded { Task { isComposing = false } })
+                .simultaneousGesture(TapGesture().onEnded {
+                    if isComposing { keyboardAtLastTap = (bottomInset, .now) }
+                    Task { isComposing = false }
+                })
                 // On the scroll view itself: attached around the loading switch, the bar was
                 // there before the scroll view and never got its fade underneath. Last, so the
                 // empty state and toasts above are laid out above the composer.
@@ -339,12 +349,15 @@ struct SquabbleView: View {
             isLifted: liftedMessageID == message.id,
             myUID: uid,
             onOpenMenu: { frame in
-                refocusesAfterMenu = isComposing
-                let keyboard = bottomInset - bottomInsetWithoutKeyboard
-                keyboardRoomKept = keyboard > 1 ? keyboard : nil
-                // Put away here rather than by the menu covering the field: UIKit would hand
-                // focus back as the menu goes, even after an action.
-                isComposing = false
+                let tap = keyboardAtLastTap.flatMap { Date.now.timeIntervalSince($0.at) < 0.6 ? $0 : nil }
+                keyboardAtLastTap = nil
+                refocusesAfterMenu = isComposing || tap != nil
+                if refocusesAfterMenu {
+                    heldBottomInset = isComposing ? bottomInset : tap?.inset ?? bottomInset
+                    // Put away here rather than by the menu covering the field: UIKit would
+                    // hand focus back as the menu goes, even after an action.
+                    isComposing = false
+                }
                 // Without the cover's slide: the menu fades in over the message itself.
                 var transaction = Transaction()
                 transaction.disablesAnimations = true
@@ -358,7 +371,7 @@ struct SquabbleView: View {
                 withAnimation(.snappy) { proxy.scrollTo(id, anchor: .center) }
             }
         )
-        .swipeToReply(isMine: message.authorID == uid, isEnabled: !message.isDeleted && !message.isFailed) {
+        .swipeToReply(isMine: message.authorID == uid, isEnabled: !message.isDeleted && !message.wasRefused) {
             reply(to: message)
             isComposing = true
         }
@@ -419,8 +432,8 @@ struct SquabbleView: View {
                 // In case the keyboard doesn't come back after all.
                 try? await Task.sleep(for: .milliseconds(800))
             }
-            guard keyboardRoomKept != nil else { return }
-            withAnimation(.snappy(duration: 0.35)) { keyboardRoomKept = nil }
+            guard heldBottomInset != nil else { return }
+            withAnimation(.snappy(duration: 0.35)) { heldBottomInset = nil }
         }
     }
 
@@ -473,7 +486,8 @@ struct SquabbleView: View {
                         toast = .reported
                     }
                 },
-                onRetry: { closeMenu { chat.retry(message) } },
+                // Like sending: the keyboard comes back if it was up.
+                onRetry: { closeMenu(refocusing: true) { chat.retry(message) } },
                 onShown: { liftedMessageID = message.id },
                 onClose: { closeMenu(refocusing: true) }
             )
@@ -529,6 +543,7 @@ struct SquabbleView: View {
     }
 
     private static let olderPageDistance: CGFloat = 100
+    private static let keyboardThreshold: CGFloat = 150
     private static let olderPageRowHeight: CGFloat = 44
 
     private func send() {

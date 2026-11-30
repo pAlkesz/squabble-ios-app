@@ -55,8 +55,8 @@ struct ChatMessageRow: View {
                     .reactionPill(for: message, reservesSpace: false, onTap: onShowReactions)
                     // The menu shows an exact copy in its place while it's open.
                     .opacity(isLifted ? 0 : 1)
-                if message.isFailed {
-                    ChatUnsentLabel(failedAt: message.failedAt)
+                if message.wasRefused {
+                    ChatUnsentLabel(failedAt: message.failedAt, isSending: message.isPending)
                         .padding(.top, 4)
                 }
             }
@@ -69,7 +69,7 @@ struct ChatMessageRow: View {
         }
         .padding(.top, startsRun ? 8 : 0)
         // Below the row rather than the bubble, so the avatar stays level with the bubble.
-        .padding(.bottom, ChatReactionPill.space(for: message) + (message.isFailed ? Self.unsentGap : 0))
+        .padding(.bottom, ChatReactionPill.space(for: message) + (message.wasRefused ? Self.unsentGap : 0))
     }
 
     /// A refused message and its "Not sent" line open the menu on a tap as well, as one item:
