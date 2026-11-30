@@ -48,10 +48,11 @@ struct BillCard: View {
 
     private var card: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label {
-                Text(verbatim: side.title(in: group))
-            } icon: {
+            // Not a Label: it keeps the icon on the first line when a long name wraps.
+            HStack(spacing: 6) {
                 Image(systemName: "arrow.trianglehead.branch")
+                    .accessibilityHidden(true)
+                Text(verbatim: side.title(in: group))
             }
             .font(.footnote.weight(.semibold))
             .padding(.horizontal, 10)

@@ -15,7 +15,7 @@ struct ChatBubble: View {
     var erasesBehind = false
 
     /// Inside every bubble in the chat, bills' too.
-    static let contentInsets = EdgeInsets(top: 9, leading: 14, bottom: 9, trailing: 14)
+    static let contentInsets = EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
