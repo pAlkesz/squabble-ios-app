@@ -243,6 +243,17 @@
         }
       }
     },
+    "Discard your changes?" : {
+      "comment" : "Bill form: title of the prompt when leaving an edit with something changed.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kidobod a módosításokat?"
+          }
+        }
+      }
+    },
     "Divided by" : {
       "comment" : "Calculator pad: the ÷ key, for VoiceOver.",
       "localizations" : {
@@ -471,6 +482,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Emberek és testrészek"
+          }
+        }
+      }
+    },
+    "People in split · %lld" : {
+      "comment" : "Bill details: heading over everyone's part; how many share the bill.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ki mennyit áll · %lld"
           }
         }
       }

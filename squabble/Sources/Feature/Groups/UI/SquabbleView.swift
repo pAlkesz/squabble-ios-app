@@ -25,7 +25,6 @@ struct SquabbleView: View {
     /// Hidden in the list while the menu shows its copy, so only one is ever visible.
     @State private var liftedMessageID: String?
     /// Opened once the details sheet is gone; two sheets can't swap in one go.
-    @State private var billToEdit: BillDraft?
     @State private var toast: SquabbleToast?
     /// The loading view was on screen, so the timeline fades in instead of popping up.
     @State private var timelineFadesIn = false
@@ -252,17 +251,14 @@ struct SquabbleView: View {
                 }
             }
         }
-        .sheet(item: $openBill, onDismiss: {
-            if let billToEdit { openBillForm(billToEdit) }
-            billToEdit = nil
-        }) { open in
+        .sheet(item: $openBill) { open in
             // By id, so an edit by someone else shows while it's open.
             if let uid = session.user?.id, let bill = chat.bill(id: open.id), !bill.isDeleted {
                 BillDetailView(
                     bill: bill,
                     group: group,
                     uid: uid,
-                    onEdit: { billToEdit = BillDraft(editing: bill, in: group) },
+                    onSave: { chat.save($0, isNew: false) },
                     onDelete: { chat.delete(bill, by: uid) }
                 )
                 .presentationBackground { ProfileBackdrop() }

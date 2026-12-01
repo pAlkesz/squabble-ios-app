@@ -1,11 +1,15 @@
 import SwiftUI
 
-/// The sheet that adds or edits a bill, in two pages like a payment: how much and what for,
-/// worked out on the calculator pad, then who paid and how it's split (`BillSplitView`). A
-/// new bill is dated the day it's added.
+/// Adds or edits a bill, in two pages like a payment: how much and what for, worked out on the
+/// calculator pad, then who paid and how it's split (`BillSplitView`). A new bill is its own
+/// sheet; an edit is pushed inside the bill's details (`isPushed`), as on Revolut, and goes back
+/// to them once saved. A new bill is dated the day it's added.
 struct BillFormView: View {
     let group: SquabbleGroup
     let uid: String
+    /// Pushed onto another stack rather than a sheet of its own: no stack of its own, and a
+    /// back button that asks before throwing changes away.
+    var isPushed = false
     let onSave: (Bill, _ isNew: Bool) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -13,7 +17,8 @@ struct BillFormView: View {
     @State private var draft: BillDraft
     /// What the sheet opened with, so it can tell whether anything would be lost.
     @State private var original: BillDraft
-    @State private var path: [Page] = []
+    @State private var isPickingCurrency = false
+    @State private var isSplitting = false
     @State private var isConfirmingDiscard = false
     /// The pad is up for the amount; off while the title has the system keyboard.
     @State private var isTypingAmount: Bool
@@ -22,45 +27,46 @@ struct BillFormView: View {
     @State private var fullPageSize: CGSize = .zero
     @FocusState private var isTitleFocused: Bool
 
-    private enum Page: Hashable {
-        case currency
-        case split
-    }
-
-    init(draft: BillDraft, group: SquabbleGroup, uid: String, onSave: @escaping (Bill, _ isNew: Bool) -> Void) {
+    init(draft: BillDraft, group: SquabbleGroup, uid: String, isPushed: Bool = false, onSave: @escaping (Bill, _ isNew: Bool) -> Void) {
         self.group = group
         self.uid = uid
+        self.isPushed = isPushed
         self.onSave = onSave
         _draft = State(initialValue: draft)
         _original = State(initialValue: draft)
-        _isTypingAmount = State(initialValue: draft.isNew)
+        // Up from the start, an edit's too, as on Revolut.
+        _isTypingAmount = State(initialValue: true)
     }
 
     var body: some View {
-        NavigationStack(path: $path) {
-            amountPage
+        if isPushed {
+            pages
+                .navigationBarBackButtonHidden()
+        } else {
+            NavigationStack { pages }
+                .tint(.white)
+                .interactiveDismissDisabled(draft != original)
+        }
+    }
+
+    private var pages: some View {
+        amountPage
+            .background { Color.backdropDeep.ignoresSafeArea() }
+            .navigationDestination(isPresented: $isPickingCurrency) {
+                SquabbleCurrencyPicker(
+                    selection: Binding(get: { draft.currencyCode }, set: { draft.setCurrency($0) }),
+                    allowed: currencies
+                )
                 .background { Color.backdropDeep.ignoresSafeArea() }
-                .navigationDestination(for: Page.self) { page in
-                    Group {
-                        switch page {
-                        case .currency:
-                            SquabbleCurrencyPicker(
-                                selection: Binding(get: { draft.currencyCode }, set: { draft.setCurrency($0) }),
-                                allowed: currencies
-                            )
-                        case .split:
-                            BillSplitView(draft: $draft, group: group, me: uid, onSave: save)
-                        }
-                    }
+            }
+            .navigationDestination(isPresented: $isSplitting) {
+                BillSplitView(draft: $draft, group: group, me: uid, onSave: save)
                     .background { Color.backdropDeep.ignoresSafeArea() }
-                }
-        }
-        .tint(.white)
-        .interactiveDismissDisabled(draft != original)
-        // Once the pad goes, a sum is worked out and only its result stays.
-        .onChange(of: isTypingAmount) { _, isTyping in
-            if !isTyping, draft.amount.hasOperator { draft.pressAmount(.equals) }
-        }
+            }
+            // Once the pad goes, a sum is worked out and only its result stays.
+            .onChange(of: isTypingAmount) { _, isTyping in
+                if !isTyping, draft.amount.hasOperator { draft.pressAmount(.equals) }
+            }
     }
 
     /// The sheet shrinks for the keyboard, carrying anything at its bottom up with it. Read in
@@ -135,7 +141,7 @@ struct BillFormView: View {
     private var currencyChip: some View {
         Button {
             isTitleFocused = false
-            path.append(.currency)
+            isPickingCurrency = true
         } label: {
             HStack(spacing: 6) {
                 CurrencyFlag(option: CurrencyOption(code: draft.currencyCode), size: 18)
@@ -235,14 +241,29 @@ struct BillFormView: View {
         isTitleFocused = false
     }
 
+    private func leave() {
+        if draft != original { isConfirmingDiscard = true } else { dismiss() }
+    }
+
     @ToolbarContentBuilder
     private var cancelButton: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
-            Button(role: .cancel) {
-                if draft != original { isConfirmingDiscard = true } else { dismiss() }
+            Group {
+                if isPushed {
+                    Button {
+                        leave()
+                    } label: {
+                        Image(systemName: "chevron.backward")
+                    }
+                    .accessibilityLabel(Text("Back", comment: "Bill form: the button that goes back to the bill's details, for VoiceOver."))
+                } else {
+                    Button(role: .cancel) { leave() }
+                }
             }
             .confirmationDialog(
-                Text("Discard this bill?", comment: "Bill form: title of the prompt when cancelling with something entered."),
+                draft.isNew
+                    ? Text("Discard this bill?", comment: "Bill form: title of the prompt when cancelling with something entered.")
+                    : Text("Discard your changes?", comment: "Bill form: title of the prompt when leaving an edit with something changed."),
                 isPresented: $isConfirmingDiscard,
                 titleVisibility: .visible
             ) {
@@ -262,7 +283,7 @@ struct BillFormView: View {
         VStack(spacing: 0) {
             Button {
                 isTitleFocused = false
-                path.append(.split)
+                isSplitting = true
             } label: {
                 Text("Continue", comment: "Bill form: button on the first page that goes on to the split.")
             }
@@ -295,6 +316,7 @@ struct BillFormView: View {
     private func save() {
         guard let bill = draft.makeBill(by: uid) else { return }
         onSave(bill, draft.isNew)
-        dismiss()
+        // Pushed, the details take it off their own stack: its dismiss closed the whole sheet.
+        if !isPushed { dismiss() }
     }
 }
