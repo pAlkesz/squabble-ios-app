@@ -54,41 +54,51 @@ groups/{gid}/settlements/{id}
 - Settlements involve real people's money, so `deleteUserData` keeps them: they belong to
   the squabble, like bills.
 
-## Proposed flow
+## Decisions (Dec 1, 2026)
+
+- **The button shows only when the user's own balance isn't zero** in the current chapter,
+  and never in an archived squabble. Showing it whenever anyone owes would offer it to
+  someone already square, who has nothing to settle.
+- **Suggestions are always the fewest-transfers plan** over the whole squabble, with no
+  setting. Balances are kept as one net number per member, not who owes whom, so this is
+  the natural source; it may tell someone to pay a member they never shared a bill with.
+  Rejected: Revolut's per-group "Smart settle" switch (ref `21`), which would need pairwise
+  debts the app doesn't keep.
+- **Any amount, to anyone, with a warning.** The suggested amount can be lowered for a
+  partial payment, and a "Someone else" row records a payment to a member outside the
+  suggestions. When an amount would take either person past zero, the app says so before
+  saving, but allows it.
+- **Only the payer or the receiver records a payment.** Nobody changes two other people's
+  balances.
+- **No editing:** a wrong settlement is deleted (leaving a trace, like a deleted bill) and
+  recorded again. It's one amount between two people, so an edit adds little and would need
+  a history of its own.
+- **All of the receiver's payment details** show on the pay page: each IBAN with a copy
+  button, each link opening its provider, with the amount filled in where the provider's
+  link supports it (PayPal.me does; Revolut and Wise are checked when building).
+- **Reaching zero gets a small celebration:** a one-off moment, like a "SETTLED" stamp with
+  a heavy haptic, after which the bar says "You're settled up". Reduce Motion skips the
+  motion.
+- **The other person learns of it from the chat entry only**, for now. A push needs Firebase
+  Messaging, not yet approved; it'll come for messages, bills and payments together.
+- **Wording:** the button is "Settle up" / "Rendezzük". Entries read like Revolut's: a
+  "Marked as paid" / "Kifizetve" pill, the amount large, then "You paid Béla" or
+  "Anna paid Béla". Money records stay plain; the jokes live in empty states and prompts.
+
+## Flow
 
 1. **Settle up** in the composer opens a sheet: "Settle up" with the user's standing.
 2. **If the user owes:** the transfers the plan has for them, "Pay Béla 62,50 €", each with
    the person's avatar. **If they're owed:** "Anna pays you 30 €" rows, for recording money
-   they received.
+   they received. Below them, **Someone else**, to pick any member.
 3. Tapping a row pushes a page: the other person, the amount (prefilled, editable on the
-   bill form's `CalculatorPad` for a partial payment), and for a payment, the receiver's
-   payment details from their `members` entry: the IBAN with a copy button, links that open
-   the provider. Then **Mark as paid** (or **Mark as received**).
+   bill form's `CalculatorPad`), and for a payment, the receiver's payment details from
+   their `members` entry. Then **Mark as paid** (or **Mark as received**).
 4. The sheet closes; a settlement entry appears in the chat (pending until synced, like a
-   bill) and the balances update once the function has run.
+   bill) and the balances update once the function has run. If the user's balance is now
+   zero, the celebration plays.
 
 ## Open questions
 
-1. **When does the button show?** Proposed: when the user's own balance in the current
-   chapter isn't zero. "Any debts in the group" would show it to someone already square,
-   who has nothing to settle.
-2. **Whose debts does it suggest?** Balances are kept as one net number per member, not who
-   owes whom, so the greedy plan over the whole squabble is the natural source, and it may
-   tell you to pay someone you never shared a bill with. Revolut asks at creation
-   ("Smart settle", ref `21`). Proposed: always the simplified plan, no setting.
-3. **Can a payment differ from the suggestion?** Partial payments, yes. Proposed: also
-   allow paying someone not in your suggestions, from a "Someone else" row, but warn when an
-   amount takes either person past zero.
-4. **Recording between two other people** (Anna paid Béla, the user is neither): the
-   current decision says the payer or receiver records it. Proposed: keep it that way.
-5. **Edit, or only delete?** Proposed: delete and record again. A settlement is one amount
-   between two people, so an edit adds little and needs its own history.
-6. **Payment details:** show only the receiver's first method, or all of them? Can a link
-   carry the amount? PayPal.me can; Revolut and Wise links are checked when building.
-7. **Does the other person hear about it?** A push needs Firebase Messaging, a product not
-   yet approved. Proposed: the chat entry only, for now.
-8. **What does settled up look like?** When a settlement brings the user to zero: a small
-   celebration (the bird, a stamp like the membership card's), or just the bar's "You're
-   settled up".
-9. **Wording**, in English and Hungarian: "Marked as paid", "Mark as received", the button
-   label ("Settle up" / "Rendezzük").
+None at the product level. Whether Revolut and Wise links can carry an amount is checked
+when building.
