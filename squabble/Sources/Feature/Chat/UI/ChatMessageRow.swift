@@ -9,6 +9,7 @@ struct ChatMessageRow: View {
     let replyAuthorName: String?
     /// The bill a reply answers, when it answers a loaded one; see `ChatReplyHeader`.
     var quotedBill: Bill?
+    var quotedSettlement: Settlement?
     var group: SquabbleGroup?
     let isMine: Bool
     let startsRun: Bool
@@ -54,6 +55,7 @@ struct ChatMessageRow: View {
                         myUID: myUID,
                         isMine: isMine,
                         quotedBill: quotedBill,
+                        quotedSettlement: quotedSettlement,
                         group: group,
                         onShowQuoted: onShowQuoted
                     )

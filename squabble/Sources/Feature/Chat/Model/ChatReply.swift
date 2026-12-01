@@ -23,4 +23,10 @@ nonisolated struct ChatReply: Equatable, Sendable {
     init(quoting bill: Bill) {
         self.init(messageID: bill.id, authorID: bill.createdBy, preview: "\(bill.title) · \(bill.total.formatted())")
     }
+
+    /// A payment quoted by whoever recorded it, as its pill and amount ("Marked as paid · 62,50 €").
+    init(quoting settlement: Settlement) {
+        let label = String(localized: "Marked as paid", comment: "Payment in the chat: the pill on a recorded payment.")
+        self.init(messageID: settlement.id, authorID: settlement.createdBy, preview: "\(label) · \(settlement.amount.formatted())")
+    }
 }

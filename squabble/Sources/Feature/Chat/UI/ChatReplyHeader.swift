@@ -14,6 +14,8 @@ struct ChatReplyHeader: View {
     /// When it answers a bill that's loaded: the whole bill, faded, rather than its one-line
     /// preview, so it reads as that bill.
     var quotedBill: Bill?
+    /// The same for a payment.
+    var quotedSettlement: Settlement?
     var group: SquabbleGroup?
     let onShowQuoted: (String) -> Void
 
@@ -40,6 +42,9 @@ struct ChatReplyHeader: View {
                     // Taller by the overlap, like the text quote, so the reply covers its
                     // background rather than its avatars.
                     BillBubble(bill: quotedBill, group: group, myUID: myUID, hasTail: false, extraBottom: Self.overlap, showsTime: false)
+                        .opacity(0.45)
+                } else if let quotedSettlement, let group, !quotedSettlement.isDeleted {
+                    SettlementBubble(settlement: quotedSettlement, group: group, myUID: myUID, hasTail: false, extraBottom: Self.overlap, showsTime: false)
                         .opacity(0.45)
                 } else {
                     Text(verbatim: preview)

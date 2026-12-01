@@ -34,6 +34,10 @@ extension Container {
         self { FirestoreBillRepository() }.singleton
     }
 
+    var settlementRepository: Factory<SettlementRepository> {
+        self { FirestoreSettlementRepository() }.singleton
+    }
+
     var ratesRepository: Factory<RatesRepository> {
         self { FirestoreRatesRepository() }.singleton
     }

@@ -32,6 +32,25 @@ nonisolated struct PaymentLink: Hashable, Sendable {
 
     var url: URL? { provider.url(for: username) }
 
+    /// The link with the amount filled in where the provider takes one: PayPal.me in its path
+    /// ("…/12.50EUR"), Wise as query parameters, as its Quick Pay links do. Revolut.me has no
+    /// documented way (checked Dec 2026), so it opens plain.
+    func url(paying amount: Money?) -> URL? {
+        guard let amount, let plain = url else { return url }
+        let value = amount.plainDecimal
+        switch provider {
+        case .paypal:
+            return plain.appending(path: value + amount.currencyCode)
+        case .wise:
+            return plain.appending(queryItems: [
+                URLQueryItem(name: "currency", value: amount.currencyCode),
+                URLQueryItem(name: "amount", value: value),
+            ])
+        case .revolut:
+            return plain
+        }
+    }
+
     private static func isAllowed(_ scalar: Unicode.Scalar) -> Bool {
         ("a"..."z").contains(scalar) || ("A"..."Z").contains(scalar) || ("0"..."9").contains(scalar)
             || scalar == "_" || scalar == "-" || scalar == "."

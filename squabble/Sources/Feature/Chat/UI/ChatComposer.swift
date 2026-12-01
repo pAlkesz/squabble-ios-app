@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// The bottom of a squabble's chat: Add a bill on the left (the app's main action, kept in
-/// thumb reach), the message field, and send once there's something to send. A reply being
-/// written shows above it.
+/// thumb reach), the message field, and send once there's something to send. Settle up sits at
+/// the right while the user owes or is owed, and steps aside while they type, so Send has the
+/// room. A reply being written shows above it.
 struct ChatComposer: View {
     @Binding var text: String
     /// A message or a bill.
@@ -15,6 +16,8 @@ struct ChatComposer: View {
     let onAddBill: () -> Void
     /// Where the bill form zooms out of: the + button.
     let addBillTransition: Namespace.ID
+    var showsSettleUp = false
+    var onSettleUp: () -> Void = {}
 
     static let addBillSource = "addBill"
 
@@ -67,8 +70,23 @@ struct ChatComposer: View {
                 .padding(.trailing, canSend ? 6 : 16)
                 .frame(minHeight: 44)
                 .glassEffect(.regular, in: .rect(cornerRadius: 22))
+
+                if isSettleUpShown {
+                    Button(action: onSettleUp) {
+                        Text("Settle up", comment: "Settle up: the composer's button and the title of its sheet.")
+                            .font(.subheadline.weight(.semibold))
+                            .lineLimit(1)
+                            .fixedSize()
+                            .padding(.horizontal, 16)
+                            .frame(height: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: .capsule)
+                    .transition(.scale(0.8, anchor: .trailing).combined(with: .opacity))
+                }
             }
             .animation(.snappy(duration: 0.2), value: canSend)
+            .animation(.snappy(duration: 0.25), value: isSettleUpShown)
         }
         // Also set by the page, which animates the list with it; a tap on ✕ reached here unanimated.
         .animation(.snappy(duration: 0.3), value: replyingTo?.messageID)
@@ -76,6 +94,10 @@ struct ChatComposer: View {
         .padding(.horizontal, 16)
         .padding(.top, 8)
         .padding(.bottom, 8)
+    }
+
+    private var isSettleUpShown: Bool {
+        showsSettleUp && !canSend && !isFocused.wrappedValue
     }
 
     private var canSend: Bool {

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A bill as a chat bubble: the user's side of it large, who paid what under it, who shares it
-/// and when. Shared by the chat's `BillCard` and the copy the long-press menu lifts.
+/// and when. Shared by the chat's `ChatCardRow` and the copy the long-press menu lifts.
 /// A deleted bill is a quiet line inside the bubble, like a deleted message.
 struct BillBubble: View {
     let bill: Bill

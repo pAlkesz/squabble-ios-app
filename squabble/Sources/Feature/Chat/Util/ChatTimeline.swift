@@ -2,8 +2,9 @@ import Foundation
 
 /// Turns entries (oldest first) into the rows the chat shows: a day header whenever the
 /// day changes, and each message and bill marked with whether it starts or ends a run from one
-/// author, so the gap above, the avatar and the bubble's tail show once per run. Messages and
-/// bills share runs; a deleted bill, which isn't a bubble, breaks them.
+/// author, so the gap above, the avatar and the bubble's tail show once per run. Messages,
+/// bills and settlements share runs; a deleted bill or settlement, which isn't a bubble, breaks
+/// them.
 nonisolated enum ChatTimeline {
     enum Row: Identifiable, Equatable {
         case day(Date)
@@ -11,12 +12,14 @@ nonisolated enum ChatTimeline {
         /// a bill included, since a bill card doesn't name who added it.
         case message(ChatMessage, startsRun: Bool, endsRun: Bool, showsName: Bool)
         case bill(Bill, startsRun: Bool, endsRun: Bool)
+        case settlement(Settlement, startsRun: Bool, endsRun: Bool)
 
         var id: String {
             switch self {
             case .day(let date): "day-\(date.timeIntervalSinceReferenceDate)"
             case .message(let message, _, _, _): message.id
             case .bill(let bill, _, _): bill.id
+            case .settlement(let settlement, _, _): settlement.id
             }
         }
     }
@@ -42,6 +45,8 @@ nonisolated enum ChatTimeline {
                 rows.append(.message(message, startsRun: startsRun, endsRun: endsRun, showsName: !followsOwnMessage))
             case .bill(let bill):
                 rows.append(.bill(bill, startsRun: startsRun, endsRun: endsRun))
+            case .settlement(let settlement):
+                rows.append(.settlement(settlement, startsRun: startsRun, endsRun: endsRun))
             }
         }
         return rows
@@ -53,11 +58,12 @@ nonisolated enum ChatTimeline {
         return calendar.isDate(a, inSameDayAs: b) && b.timeIntervalSince(a) <= runGap
     }
 
-    /// Who a bubble belongs to; nil for a deleted bill, which is a line, not a bubble.
+    /// Who a bubble belongs to; nil for a deleted bill or settlement, which is a line, not a bubble.
     private static func author(of entry: ChatEntry) -> String? {
         switch entry {
         case .message(let message): message.authorID
         case .bill(let bill): bill.isDeleted ? nil : bill.createdBy
+        case .settlement(let settlement): settlement.isDeleted ? nil : settlement.createdBy
         }
     }
 

@@ -35,6 +35,11 @@ nonisolated struct Money: Equatable, Hashable, Sendable {
         Decimal(minorUnits) / pow(10, CurrencyPrecision.fractionDigits(for: currencyCode))
     }
 
+    /// "12.50", whatever the locale: for links and other machine-read places, never for people.
+    var plainDecimal: String {
+        number(locale: Locale(identifier: "en_US_POSIX"), sign: .automatic, grouping: .never)
+    }
+
     /// "+12.00 €" for what you're owed, "−12.00 €" for what you owe; see `CurrencySymbol`.
     func formattedWithSign(locale: Locale = .current) -> String {
         number(locale: locale, sign: .always(includingZero: false)) + CurrencySymbol.suffix(for: currencyCode, locale: locale)
@@ -45,11 +50,16 @@ nonisolated struct Money: Equatable, Hashable, Sendable {
         number(locale: locale, sign: .automatic) + CurrencySymbol.suffix(for: currencyCode, locale: locale)
     }
 
-    private func number(locale: Locale, sign: NumberFormatStyleConfiguration.SignDisplayStrategy) -> String {
+    private func number(
+        locale: Locale,
+        sign: NumberFormatStyleConfiguration.SignDisplayStrategy,
+        grouping: NumberFormatStyleConfiguration.Grouping = .automatic
+    ) -> String {
         amount.formatted(
             .number
                 .precision(.fractionLength(CurrencyPrecision.fractionDigits(for: currencyCode)))
                 .sign(strategy: sign)
+                .grouping(grouping)
                 .locale(locale)
         )
     }

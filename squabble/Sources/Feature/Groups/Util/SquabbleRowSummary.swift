@@ -23,6 +23,10 @@ enum SquabbleRowSummary {
                 String(localized: "You edited “\(title)”", comment: "Squabble row: the user edited a bill.")
             case .billDeleted:
                 String(localized: "You deleted “\(title)”", comment: "Chat: line in place of a bill the user deleted; its title.")
+            case .settlementAdded:
+                String(localized: "You recorded a payment", comment: "Squabble row: the user recorded money paid back.")
+            case .settlementDeleted:
+                String(localized: "You deleted a payment", comment: "Squabble row: the user deleted a recorded payment.")
             }
         }
         let name = BillText.name(of: activity.by, in: group)
@@ -37,6 +41,10 @@ enum SquabbleRowSummary {
             String(localized: "\(name) edited “\(title)”", comment: "Squabble row: someone edited a bill.")
         case .billDeleted:
             String(localized: "\(name) deleted “\(title)”", comment: "Chat: line in place of a deleted bill; who deleted it, then its title.")
+        case .settlementAdded:
+            String(localized: "\(name) recorded a payment", comment: "Squabble row: someone recorded money paid back; their name.")
+        case .settlementDeleted:
+            String(localized: "\(name) deleted a payment", comment: "Squabble row: someone deleted a recorded payment; their name.")
         }
     }
 }

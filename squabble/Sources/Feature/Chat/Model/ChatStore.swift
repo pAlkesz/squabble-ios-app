@@ -2,7 +2,7 @@ import FactoryKit
 import Foundation
 import Observation
 
-/// One squabble's timeline, owned by its page: its messages and bills, the latest of each live
+/// One squabble's timeline, owned by its page: its messages, bills and settlements, the latest of each live
 /// and older ones loaded on demand as the user scrolls up.
 @Observable
 final class ChatStore {
@@ -10,19 +10,21 @@ final class ChatStore {
 
     private var messageFeed = PagedFeed<ChatMessage>()
     private var billFeed = PagedFeed<Bill>()
+    private var settlementFeed = PagedFeed<Settlement>()
     private var feedEntries: [ChatEntry] = []
 
     /// The timeline, with the user's own messages that haven't reached the server yet, or were
     /// refused, from `ChatOutbox`: those outlive this page.
     var entries: [ChatEntry] {
         let unconfirmed = outbox.messages(in: groupID)
-        return unconfirmed.isEmpty ? feedEntries : ChatEntry.merged(messageFeed, billFeed, failed: unconfirmed)
+        return unconfirmed.isEmpty ? feedEntries : ChatEntry.merged(messageFeed, billFeed, settlementFeed, failed: unconfirmed)
     }
     private(set) var failed = false
     private(set) var isLoadingOlder = false
 
     @ObservationIgnored @Injected(\.chatRepository) private var repository
     @ObservationIgnored @Injected(\.billRepository) private var billRepository
+    @ObservationIgnored @Injected(\.settlementRepository) private var settlementRepository
     @ObservationIgnored @Injected(\.chatOutbox) private var outbox
     let groupID: String
 
@@ -42,18 +44,19 @@ final class ChatStore {
     static let serverPatience: Duration = .seconds(2)
     static let unreachableAfter: Duration = .seconds(12)
 
-    /// Both feeds have answered, from the cache at least.
-    var hasLoaded: Bool { messageFeed.hasLoaded && billFeed.hasLoaded }
+    /// Every feed has answered, from the cache at least.
+    var hasLoaded: Bool { messageFeed.hasLoaded && billFeed.hasLoaded && settlementFeed.hasLoaded }
 
     /// Nothing to show yet, though there is something: the empty state would be a lie. Lasts as
     /// long as it takes, offline too, until the server answers or the user writes something.
     var isWaitingForServer: Bool {
         expectsContent && entries.isEmpty && !isLive && !failed
     }
-    var isLive: Bool { messageFeed.isLive && billFeed.isLive }
-    var canLoadOlder: Bool { messageFeed.canLoadOlder || billFeed.canLoadOlder }
+    var isLive: Bool { messageFeed.isLive && billFeed.isLive && settlementFeed.isLive }
+    var canLoadOlder: Bool { messageFeed.canLoadOlder || billFeed.canLoadOlder || settlementFeed.canLoadOlder }
     var messages: [ChatMessage] { messageFeed.items }
     var bills: [Bill] { billFeed.items }
+    var settlements: [Settlement] { settlementFeed.items }
 
     /// For as long as `isAwaitingServer`, a refusal only means the squabble hasn't got there yet:
     /// call again once it has. Offline, what's written meanwhile shows from the cache.
@@ -74,15 +77,17 @@ final class ChatStore {
         if isAwaitingServer {
             messageFeed.stopWaiting()
             billFeed.stopWaiting()
+            settlementFeed.stopWaiting()
         }
         async let messages: Void = observeMessages(isAwaitingServer)
         async let bills: Void = observeBills(isAwaitingServer)
-        _ = await (messages, bills)
+        async let settlements: Void = observeSettlements(isAwaitingServer)
+        _ = await (messages, bills, settlements)
     }
 
     /// Loads whichever is holding the timeline back: the one known the least far back.
     func loadOlder() async {
-        let since = [messageFeed.loadedSince, billFeed.loadedSince].compactMap(\.self).max()
+        let since = [messageFeed.loadedSince, billFeed.loadedSince, settlementFeed.loadedSince].compactMap(\.self).max()
         guard let since, !isLoadingOlder else { return }
         isLoadingOlder = true
         defer { isLoadingOlder = false }
@@ -94,6 +99,10 @@ final class ChatStore {
             if billFeed.loadedSince == since, let oldest = billFeed.items.first {
                 let page = try await billRepository.bills(in: groupID, before: since, limit: Self.pageSize)
                 billFeed.add(older: page, before: oldest)
+            }
+            if settlementFeed.loadedSince == since, let oldest = settlementFeed.items.first {
+                let page = try await settlementRepository.settlements(in: groupID, before: since, limit: Self.pageSize)
+                settlementFeed.add(older: page, before: oldest)
             }
         } catch {
             AppLog.error(error, "Loading older chat failed")
@@ -123,6 +132,36 @@ final class ChatStore {
     func toggleReaction(_ emoji: String, on bill: Bill, by uid: String) {
         let next = bill.reactions[uid] == emoji ? nil : emoji
         perform { try billRepository.setReaction(next, by: uid, on: bill.id, in: groupID) }
+    }
+
+    func settlement(id: String) -> Settlement? {
+        settlementFeed.items.first { $0.id == id }
+    }
+
+    /// Records that `from` paid `to`, today, in the squabble's currency.
+    func recordSettlement(from: String, to: String, amount: Money, by uid: String) {
+        let settlement = Settlement(
+            id: settlementRepository.newSettlementID(in: groupID),
+            from: from,
+            to: to,
+            amountMinor: amount.minorUnits,
+            currencyCode: amount.currencyCode,
+            date: CalendarDay(.now),
+            createdBy: uid,
+            createdAt: .now,
+            updatedBy: uid,
+            updatedAt: .now
+        )
+        perform { try settlementRepository.add(settlement, in: groupID) }
+    }
+
+    func delete(_ settlement: Settlement, by uid: String) {
+        perform { try settlementRepository.delete(settlement, by: uid, in: groupID) }
+    }
+
+    func toggleReaction(_ emoji: String, on settlement: Settlement, by uid: String) {
+        let next = settlement.reactions[uid] == emoji ? nil : emoji
+        perform { try settlementRepository.setReaction(next, by: uid, on: settlement.id, in: groupID) }
     }
 
     /// A refused message too, though it's only on this phone.
@@ -207,7 +246,21 @@ final class ChatStore {
         }
     }
 
+    private func observeSettlements(_ isAwaitingServer: Bool) async {
+        do {
+            for try await page in settlementRepository.latestSettlements(in: groupID, limit: Self.pageSize) {
+                settlementFeed.show(latest: page)
+                merge()
+            }
+        } catch {
+            guard !isAwaitingServer, !Task.isCancelled else { return }
+            AppLog.error(error, "Settlements listener failed")
+            failed = true
+            settlementFeed.stopWaiting()
+        }
+    }
+
     private func merge() {
-        feedEntries = ChatEntry.merged(messageFeed, billFeed)
+        feedEntries = ChatEntry.merged(messageFeed, billFeed, settlementFeed)
     }
 }

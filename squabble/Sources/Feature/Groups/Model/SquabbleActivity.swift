@@ -10,6 +10,8 @@ nonisolated struct SquabbleActivity: Equatable, Sendable {
         case billAdded
         case billEdited
         case billDeleted
+        case settlementAdded
+        case settlementDeleted
     }
 
     static let maxTextLength = 120
@@ -17,9 +19,10 @@ nonisolated struct SquabbleActivity: Equatable, Sendable {
     let kind: Kind
     /// The uid of whoever did it.
     let by: String
-    /// The message's or the bill's id.
+    /// The message's, the bill's or the settlement's id.
     let id: String
-    /// The message's text or the bill's title; nil for a deleted message.
+    /// The message's text or the bill's title; nil for a deleted message and for settlements,
+    /// whose amount reads differently in every language.
     let text: String?
 
     init(kind: Kind, by: String, id: String, text: String? = nil) {
@@ -35,6 +38,10 @@ nonisolated struct SquabbleActivity: Equatable, Sendable {
 
     static func bill(_ kind: Kind, _ bill: Bill, by uid: String) -> SquabbleActivity {
         SquabbleActivity(kind: kind, by: uid, id: bill.id, text: bill.title)
+    }
+
+    static func settlement(_ kind: Kind, _ settlement: Settlement, by uid: String) -> SquabbleActivity {
+        SquabbleActivity(kind: kind, by: uid, id: settlement.id)
     }
 }
 

@@ -2,7 +2,8 @@ import SwiftUI
 
 /// A squabble, laid out like Revolut's group page: the name and the user's standing in the
 /// bar with the picture beside it (which opens the info page), the chat in the middle, and
-/// the composer with Add a bill at the bottom (docs/specs/chat.md). Before anyone says
+/// the composer with Add a bill and Settle up at the bottom (docs/specs/chat.md,
+/// docs/specs/settlements.md). Before anyone says
 /// anything the middle is a "ready" state.
 struct SquabbleView: View {
     let groupID: String
@@ -21,6 +22,10 @@ struct SquabbleView: View {
     @State private var billForm: BillDraft?
     @Namespace private var billFormTransition
     @State private var openBill: OpenBill?
+    @State private var openSettlement: OpenMessage?
+    @State private var isSettlingUp = false
+    /// A payment just brought the user to zero.
+    @State private var isShowingSettledStamp = false
     @State private var reactionsOf: OpenMessage?
     @State private var menu: MessageMenu?
     /// Hidden in the list while the menu shows its copy, so only one is ever visible.
@@ -104,7 +109,9 @@ struct SquabbleView: View {
     /// Each message's number of reactions, for animating the room their pills take.
     private var reactionCounts: ReactionCounts {
         ReactionCounts(Dictionary(
-            chat.messages.map { ($0.id, $0.reactions.count) } + chat.bills.map { ($0.id, $0.reactions.count) },
+            chat.messages.map { ($0.id, $0.reactions.count) }
+                + chat.bills.map { ($0.id, $0.reactions.count) }
+                + chat.settlements.map { ($0.id, $0.reactions.count) },
             uniquingKeysWith: { first, _ in first }
         ))
     }
@@ -158,6 +165,9 @@ struct SquabbleView: View {
                             case .bill(let bill, let startsRun, let endsRun):
                                 billRow(bill, startsRun: startsRun, endsRun: endsRun, in: group)
                                     .id(bill.id)
+                            case .settlement(let settlement, let startsRun, let endsRun):
+                                settlementRow(settlement, startsRun: startsRun, endsRun: endsRun, in: group)
+                                    .id(settlement.id)
                             }
                         }
                     }
@@ -268,6 +278,27 @@ struct SquabbleView: View {
                 .presentationBackground(Color.backdropDeep)
             }
         }
+        .sheet(item: $openSettlement) { open in
+            if let uid = session.user?.id, let settlement = chat.settlement(id: open.id), !settlement.isDeleted {
+                SettlementDetailView(settlement: settlement, group: group, uid: uid) {
+                    chat.delete(settlement, by: uid)
+                }
+                .presentationBackground(Color.backdropDeep)
+            }
+        }
+        .sheet(isPresented: $isSettlingUp) {
+            if let uid = session.user?.id {
+                SettleUpSheet(group: group, uid: uid) { from, to, amount in
+                    record(from: from, to: to, amount: amount, in: group, by: uid)
+                }
+                .presentationBackground(Color.backdropDeep)
+            }
+        }
+        .overlay {
+            if isShowingSettledStamp {
+                SettledStamp { isShowingSettledStamp = false }
+            }
+        }
         .fullScreenCover(item: $menu) { open in
             messageMenu(open, in: group)
         }
@@ -283,6 +314,11 @@ struct SquabbleView: View {
                 ChatReactionsSheet(reactions: bill.reactions, group: group, myUID: session.user?.id) {
                     guard let uid = session.user?.id, let emoji = bill.reactions[uid] else { return }
                     chat.toggleReaction(emoji, on: bill, by: uid)
+                }
+            } else if let settlement = chat.settlement(id: open.id) {
+                ChatReactionsSheet(reactions: settlement.reactions, group: group, myUID: session.user?.id) {
+                    guard let uid = session.user?.id, let emoji = settlement.reactions[uid] else { return }
+                    chat.toggleReaction(emoji, on: settlement, by: uid)
                 }
             }
         }
@@ -304,7 +340,9 @@ struct SquabbleView: View {
                     guard let uid = session.user?.id else { return }
                     openBillForm(BillDraft(newBillIn: group, by: uid))
                 },
-                addBillTransition: billFormTransition
+                addBillTransition: billFormTransition,
+                showsSettleUp: session.user.map { group.balance(of: $0.id).minorUnits != 0 } ?? false,
+                onSettleUp: { isSettlingUp = true }
             )
             .frame(maxWidth: 720)
         }
@@ -351,6 +389,7 @@ struct SquabbleView: View {
             author: group.members[message.authorID],
             replyAuthorName: message.replyTo.map { ChatMessageRow.name(of: group.members[$0.authorID]) },
             quotedBill: message.replyTo.flatMap { chat.bill(id: $0.messageID) },
+            quotedSettlement: message.replyTo.flatMap { chat.settlement(id: $0.messageID) },
             group: group,
             isMine: message.authorID == uid,
             startsRun: startsRun,
@@ -363,7 +402,7 @@ struct SquabbleView: View {
             },
             onShowReactions: { reactionsOf = OpenMessage(id: message.id) },
             onShowQuoted: { id in
-                guard chat.message(id: id) != nil || chat.bill(id: id) != nil else { return }
+                guard chat.message(id: id) != nil || chat.bill(id: id) != nil || chat.settlement(id: id) != nil else { return }
                 withAnimation(.snappy) { proxy.scrollTo(id, anchor: .center) }
             },
             isConfirmingDelete: Binding(get: { deleting?.id == message.id }, set: { if !$0 { deleting = nil } }),
@@ -388,29 +427,67 @@ struct SquabbleView: View {
 
     private func billRow(_ bill: Bill, startsRun: Bool, endsRun: Bool, in group: SquabbleGroup) -> some View {
         let uid = session.user?.id
-        return BillCard(
-            bill: bill,
-            group: group,
-            myUID: uid,
+        return ChatCardRow(
+            avatar: BillText.avatar(of: bill.createdBy, in: group),
+            isMine: bill.createdBy == uid,
+            isDeleted: bill.isDeleted,
+            reactions: bill.reactions,
             startsRun: startsRun,
-            endsRun: endsRun,
             isLifted: liftedMessageID == bill.id,
             onOpen: {
                 isComposing = false
                 openBill = OpenBill(id: bill.id)
             },
             onOpenMenu: { frame in
-                openMenu(MessageMenu(id: bill.id, frame: frame, showsName: false, endsRun: endsRun, isBill: true))
+                openMenu(MessageMenu(id: bill.id, frame: frame, showsName: false, endsRun: endsRun, kind: .bill))
             },
-            onShowReactions: { reactionsOf = OpenMessage(id: bill.id) }
-        )
+            onShowReactions: { reactionsOf = OpenMessage(id: bill.id) },
+            endsRun: endsRun
+        ) {
+            BillBubble(bill: bill, group: group, myUID: uid, hasTail: endsRun)
+        }
         .swipeToReply(isMine: bill.createdBy == uid, isEnabled: !bill.isDeleted && !group.isArchived) {
             reply(to: ChatReply(quoting: bill))
             isComposing = true
         }
     }
 
-    /// Over a message or a bill, holding the keyboard's room if it was up.
+    private func settlementRow(_ settlement: Settlement, startsRun: Bool, endsRun: Bool, in group: SquabbleGroup) -> some View {
+        let uid = session.user?.id
+        return ChatCardRow(
+            avatar: BillText.avatar(of: settlement.createdBy, in: group),
+            isMine: settlement.createdBy == uid,
+            isDeleted: settlement.isDeleted,
+            reactions: settlement.reactions,
+            startsRun: startsRun,
+            isLifted: liftedMessageID == settlement.id,
+            onOpen: {
+                isComposing = false
+                openSettlement = OpenMessage(id: settlement.id)
+            },
+            onOpenMenu: { frame in
+                openMenu(MessageMenu(id: settlement.id, frame: frame, showsName: false, endsRun: endsRun, kind: .settlement))
+            },
+            onShowReactions: { reactionsOf = OpenMessage(id: settlement.id) },
+            endsRun: endsRun
+        ) {
+            SettlementBubble(settlement: settlement, group: group, myUID: uid, hasTail: endsRun)
+        }
+        .swipeToReply(isMine: settlement.createdBy == uid, isEnabled: !settlement.isDeleted && !group.isArchived) {
+            reply(to: ChatReply(quoting: settlement))
+            isComposing = true
+        }
+    }
+
+    /// Records the payment and, when it brings the user to exactly zero, stamps the moment.
+    private func record(from: String, to: String, amount: Money, in group: SquabbleGroup, by uid: String) {
+        let before = group.balance(of: uid).minorUnits
+        let after = before + (from == uid ? amount.minorUnits : 0) - (to == uid ? amount.minorUnits : 0)
+        chat.recordSettlement(from: from, to: to, amount: amount, by: uid)
+        if before != 0, after == 0 { isShowingSettledStamp = true }
+    }
+
+    /// Over a message, a bill or a payment, holding the keyboard's room if it was up.
     private func openMenu(_ open: MessageMenu) {
         let tap = keyboardAtLastTap.flatMap { Date.now.timeIntervalSince($0.at) < 0.6 ? $0 : nil }
         keyboardAtLastTap = nil
@@ -453,7 +530,13 @@ struct SquabbleView: View {
         /// As the row shows it, so the menu's copy is the same bubble.
         let showsName: Bool
         let endsRun: Bool
-        var isBill = false
+        var kind = Kind.message
+
+        enum Kind {
+            case message
+            case bill
+            case settlement
+        }
     }
 
     private func openBillForm(_ draft: BillDraft) {
@@ -507,7 +590,37 @@ struct SquabbleView: View {
     @ViewBuilder
     private func messageMenu(_ open: MessageMenu, in group: SquabbleGroup) -> some View {
         let uid = session.user?.id
-        if open.isBill, let bill = chat.bill(id: open.id), !bill.isDeleted {
+        if open.kind == .settlement, let settlement = chat.settlement(id: open.id), !settlement.isDeleted {
+            ChatMessageMenu(
+                reactions: settlement.reactions,
+                isFailed: false,
+                copyText: nil,
+                lifted: SettlementBubble(settlement: settlement, group: group, myUID: uid, hasTail: open.endsRun),
+                anchor: open.frame.rect,
+                currentAnchor: { open.frame.rect },
+                isMine: settlement.createdBy == uid,
+                myReaction: uid.flatMap { settlement.reactions[$0] },
+                showsCopy: liftedMessageID == open.id,
+                onReact: { emoji in
+                    closeMenu {
+                        if let uid { chat.toggleReaction(emoji, on: settlement, by: uid) }
+                    }
+                },
+                onReply: {
+                    closeMenu(refocusing: true) {
+                        reply(to: ChatReply(quoting: settlement))
+                        isComposing = true
+                    }
+                },
+                onCopy: {},
+                onDelete: {},
+                onReport: { _ in },
+                onRetry: {},
+                onShown: { liftedMessageID = settlement.id },
+                onClose: { closeMenu(refocusing: true) }
+            )
+            .presentationBackground(.clear)
+        } else if open.kind == .bill, let bill = chat.bill(id: open.id), !bill.isDeleted {
             ChatMessageMenu(
                 reactions: bill.reactions,
                 isFailed: false,

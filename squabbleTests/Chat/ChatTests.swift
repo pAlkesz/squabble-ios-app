@@ -66,6 +66,7 @@ struct ChatTimelineTests {
             switch row {
             case .day: "day"
             case .bill(let bill, _, _): bill.id
+            case .settlement(let settlement, _, _): settlement.id
             case .message(let m, let starts, let ends, _): "\(m.id)\(starts ? "s" : "")\(ends ? "e" : "")"
             }
         }
@@ -93,6 +94,7 @@ struct ChatTimelineTests {
             switch row {
             case .day: nil
             case .bill(let bill, let starts, let ends): "\(bill.id)\(starts ? "s" : "")\(ends ? "e" : "")"
+            case .settlement(let settlement, let starts, let ends): "\(settlement.id)\(starts ? "s" : "")\(ends ? "e" : "")"
             case .message(let m, let starts, let ends, let name): "\(m.id)\(starts ? "s" : "")\(ends ? "e" : "")\(name ? "n" : "")"
             }
         }
@@ -114,10 +116,12 @@ struct ChatTimelineTests {
 struct ChatStoreTests {
     private let repository = FakeChatRepository()
     private let bills = FakeBillRepository()
+    private let settlements = FakeSettlementRepository()
 
     init() {
         Container.shared.chatRepository.register { [repository] in repository }
         Container.shared.billRepository.register { [bills] in bills }
+        Container.shared.settlementRepository.register { [settlements] in settlements }
         // A fresh one per test, made with the fake repository above.
         Container.shared.chatOutbox.register { ChatOutbox() }
     }
