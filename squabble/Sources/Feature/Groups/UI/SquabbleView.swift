@@ -614,6 +614,10 @@ struct SquabbleView: View {
         let isOlderPage = layout.firstID != previous.firstID
         guard layout.lastID == previous.lastID, layout.reactions == previous.reactions,
               isOlderPage || isSettled else { return }
+        // Never under the message menu, nor as it opens: the lazy stack measures a row it had
+        // only estimated just then, often one below the screen, and keeping the distance from the
+        // bottom moved what the menu had just lifted (and made the cover slide in from below).
+        guard menu == nil, liftedMessageID == nil else { return }
         let fromBottom = old.contentSize.height - old.contentOffset.y
         let target = new.contentSize.height - fromBottom
         // Pinned to the bottom, the scroll view already kept it.

@@ -63,6 +63,10 @@ newest at the bottom. The composer sits at the bottom.
   through a "React or reply" action. **On a bill** (Dec 1, 2026) the same menu lifts its card,
   with the reactions and **Reply** only: deleting and editing are on its details. A tap still
   opens the details.
+  - **Nothing under it moves** (Dec 1, 2026): the page's keep-the-reading-position correction
+    is off while the menu is open or opening. The lazy list measured an estimated row (often
+    below the screen) just as the menu opened, the correction scrolled by that much, and the cover
+    then slid up from below with the copy out of place, so the menu looked different each time.
   - **With the keyboard up** (Dec 2026): opening the menu puts the keyboard away, but the page
     holds its bottom where it was (ignoring the keyboard, padded by the room it took, measured
     against the inset last seen while not typing), so the pressed message doesn't move. Cancelling
