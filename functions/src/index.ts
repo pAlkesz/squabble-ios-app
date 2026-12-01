@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { getStorage } from "firebase-admin/storage";
 import * as functions from "firebase-functions/v1";
-import { type BillData, computeBalances, currentFrozen, freeze, refreshedFrozen, sameBalances, sameIDs } from "./balances";
+import { type BillData, computeBalances, type SettlementData, currentFrozen, freeze, refreshedFrozen, sameBalances, sameIDs } from "./balances";
 import { parseRates, parseWideRates, type Rates, withWideRates } from "./rates";
 
 initializeApp();
@@ -39,6 +39,8 @@ export const updateBalances = functions
       // The whole group is being deleted.
       if (!data) return;
       const bills = (await transaction.get(group.collection("bills"))).docs.map((bill) => ({ id: bill.id, data: bill.data() as BillData }));
+      // Every read before the first write, as transactions require.
+      const settlements = await settlementsOf(transaction, group);
       const bill = bills.find(({ id }) => id === change.after.id);
       if (bill && !bill.data.deletedAt && bill.data.currency !== data.currency && !currentFrozen(bill.data, data.currency)) {
         const frozen = refreshedFrozen(bill.data, data.currency)
@@ -48,13 +50,49 @@ export const updateBalances = functions
           transaction.update(group.collection("bills").doc(bill.id), { frozen });
         }
       }
-      const { balances, invalid, unconverted, involved } = computeBalances(bills, data.currency, new Set(Object.keys(data.members ?? {})));
-      if (invalid.length > 0) functions.logger.warn("Skipped invalid bills", { group: group.id, invalid });
-      if (unconverted.length > 0) functions.logger.warn("Bills without a conversion", { group: group.id, unconverted });
-      if (data.balances && sameBalances(data.balances, balances) && sameIDs(data.involvedIds, involved)) return;
-      transaction.update(group, { balances, involvedIds: involved });
+      storeBalances(transaction, group, data, bills, settlements);
     });
   });
+
+/**
+ * Settlements count against the balances too (docs/specs/settlements.md). They're always in
+ * the squabble's currency, so there's nothing to convert: only the recount.
+ */
+export const updateBalancesForSettlement = functions
+  .runWith({ failurePolicy: true, serviceAccount: "firebase-adminsdk-fbsvc@squabble-9c1df.iam.gserviceaccount.com" })
+  .firestore.document("groups/{groupId}/settlements/{settlementId}")
+  .onWrite(async (change, context) => {
+    if (change.before.exists && change.after.exists && onlyReactionsChanged(change.before.data(), change.after.data())) return;
+    const db = getFirestore();
+    const group = db.doc(`groups/${context.params.groupId}`);
+    await db.runTransaction(async (transaction) => {
+      const data = (await transaction.get(group)).data();
+      if (!data) return;
+      const bills = (await transaction.get(group.collection("bills"))).docs.map((bill) => ({ id: bill.id, data: bill.data() as BillData }));
+      const settlements = await settlementsOf(transaction, group);
+      storeBalances(transaction, group, data, bills, settlements);
+    });
+  });
+
+async function settlementsOf(transaction: FirebaseFirestore.Transaction, group: FirebaseFirestore.DocumentReference) {
+  return (await transaction.get(group.collection("settlements"))).docs
+    .map((settlement) => ({ id: settlement.id, data: settlement.data() as SettlementData }));
+}
+
+/** Recounts every bill and settlement and stores the result if it changed. */
+function storeBalances(
+  transaction: FirebaseFirestore.Transaction,
+  group: FirebaseFirestore.DocumentReference,
+  data: DocumentData,
+  bills: { id: string; data: BillData }[],
+  settlements: { id: string; data: SettlementData }[],
+): void {
+  const { balances, invalid, unconverted, involved } = computeBalances(bills, data.currency, new Set(Object.keys(data.members ?? {})), settlements);
+  if (invalid.length > 0) functions.logger.warn("Skipped invalid bills or settlements", { group: group.id, invalid });
+  if (unconverted.length > 0) functions.logger.warn("Bills or settlements without a conversion", { group: group.id, unconverted });
+  if (data.balances && sameBalances(data.balances, balances) && sameIDs(data.involvedIds, involved)) return;
+  transaction.update(group, { balances, involvedIds: involved });
+}
 
 function onlyReactionsChanged(before: DocumentData | undefined, after: DocumentData | undefined): boolean {
   const { reactions: _before, ...restBefore } = before ?? {};

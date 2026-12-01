@@ -1,4 +1,7 @@
-/** A group's balances from its bills (docs/specs/bills.md, "Balances"), free of Firebase. */
+/**
+ * A group's balances from its bills and settlements (docs/specs/bills.md, "Balances";
+ * docs/specs/settlements.md), free of Firebase.
+ */
 
 import { convertMinor, splitProportionally } from "./money";
 
@@ -10,6 +13,14 @@ export interface BillData {
   shares?: unknown;
   deletedAt?: unknown;
   frozen?: unknown;
+}
+
+export interface SettlementData {
+  from?: unknown;
+  to?: unknown;
+  amountMinor?: unknown;
+  currency?: unknown;
+  deletedAt?: unknown;
 }
 
 /** A bill in another currency, converted into the group's at the rate of its day. */
@@ -29,12 +40,15 @@ export interface Frozen {
 export interface BalancesResult {
   /** Minor units by uid; members at zero are left out. Always adds up to zero. */
   balances: Record<string, number>;
-  /** Bills that can't be trusted, so count for nothing. */
+  /** Bills and settlements that can't be trusted, so count for nothing. */
   invalid: string[];
-  /** Bills in another currency without a current conversion, which count for nothing yet. */
+  /**
+   * Bills in another currency without a current conversion, which count for nothing yet; and
+   * settlements in another currency, which only a currency change can leave behind.
+   */
   unconverted: string[];
   /**
-   * Who paid or has a share in a bill that counts, sorted. Someone at zero in here is settled
+   * Who paid or has a share in a bill that counts, or paid or received a settlement, sorted. Someone at zero in here is settled
    * up; someone at zero who isn't has nothing to settle.
    */
   involved: string[];
@@ -48,6 +62,7 @@ export function computeBalances(
   bills: { id: string; data: BillData }[],
   currency: string,
   memberIds: ReadonlySet<string>,
+  settlements: { id: string; data: SettlementData }[] = [],
 ): BalancesResult {
   const totals = new Map<string, number>();
   const invalid: string[] = [];
@@ -76,6 +91,23 @@ export function computeBalances(
       if (share > 0) involved.add(uid);
     }
   }
+  // Paying someone back moves the payer up and the receiver down by the amount.
+  for (const { id, data } of settlements) {
+    if (data.deletedAt) continue;
+    if (!isValidSettlement(data, memberIds)) {
+      invalid.push(id);
+      continue;
+    }
+    if (data.currency !== currency) {
+      unconverted.push(id);
+      continue;
+    }
+    const amount = data.amountMinor as number;
+    totals.set(data.from as string, (totals.get(data.from as string) ?? 0) + amount);
+    totals.set(data.to as string, (totals.get(data.to as string) ?? 0) - amount);
+    involved.add(data.from as string);
+    involved.add(data.to as string);
+  }
   const balances: Record<string, number> = {};
   for (const [uid, amount] of totals) if (amount !== 0) balances[uid] = amount;
   return { balances, invalid, unconverted, involved: [...involved].sort() };
@@ -93,6 +125,14 @@ function isValid(bill: BillData, memberIds: ReadonlySet<string>): boolean {
     sum += share;
   }
   return sum === totalMinor;
+}
+
+function isValidSettlement(settlement: SettlementData, memberIds: ReadonlySet<string>): boolean {
+  const { from, to, amountMinor, currency } = settlement;
+  if (typeof currency !== "string" || !/^[A-Z]{3}$/.test(currency)) return false;
+  if (!isAmount(amountMinor) || amountMinor === 0) return false;
+  if (typeof from !== "string" || typeof to !== "string" || from === to) return false;
+  return memberIds.has(from) && memberIds.has(to);
 }
 
 /**

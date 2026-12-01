@@ -462,6 +462,86 @@ describe("bills", () => {
   });
 });
 
+describe("settlements", () => {
+  const settlement = (more = {}) => ({
+    from: "bela", to: "anna", amountMinor: 500, currency: "EUR", date: "2026-12-01",
+    createdBy: "bela", createdAt: joinedAt, updatedBy: "bela", updatedAt: joinedAt, ...more,
+  });
+  const trio = group({
+    memberIds: ["anna", "bela", "cili"],
+    members: { ...group().members, cili: { ...entry("cili"), joinedAt } },
+  });
+  beforeEach(() => seed(environment, {
+    "groups/g": group(),
+    "groups/t": trio,
+    "groups/old": group({ archivedAt: joinedAt }),
+    "groups/g/settlements/s": settlement(),
+    "groups/g/settlements/gone": settlement({ deletedAt: joinedAt }),
+    "groups/old/settlements/s": settlement(),
+  }));
+  const create = (more = {}, db = bela, id = "g") =>
+    setDoc(doc(db, `groups/${id}/settlements/new`), settlement({ createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...more }));
+  const change = (db, fields, path = "groups/g/settlements/s") => updateDoc(doc(db, path), fields);
+
+  test("recording as the app does, with the activity bump", () => {
+    const batch = writeBatch(bela);
+    batch.set(doc(bela, "groups/g/settlements/new"), settlement({ createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+    batch.update(doc(bela, "groups/g"), { updatedAt: serverTimestamp(), lastActivity: { kind: "settlementAdded", by: "bela", id: "new" } });
+    return assertSucceeds(batch.commit());
+  });
+  test("the receiver records it too", () =>
+    assertSucceeds(create({ createdBy: "anna", updatedBy: "anna" }, anna)));
+  test("nobody records a payment between two others", () =>
+    assertFails(create({ from: "anna", to: "bela", createdBy: "cili", updatedBy: "cili" }, cili, "t")));
+  test("reading is for members", async () => {
+    const latest = (db) => getDocs(query(collection(db, "groups/g/settlements"), orderBy("createdAt", "desc"), limit(50)));
+    await assertSucceeds(latest(anna));
+    await assertFails(latest(cili));
+  });
+  for (const [name, more] of Object.entries({
+    "extra fields": { extra: 1 },
+    "the server's fields": { frozen: {} },
+    "reactions": { reactions: { bela: "😂" } },
+    "the same person on both sides": { to: "bela" },
+    "a stranger receiving": { to: "cili" },
+    "a zero amount": { amountMinor: 0 },
+    "a fractional amount": { amountMinor: 1.5 },
+    "a huge amount": { amountMinor: 1000000000001 },
+    "another currency": { currency: "USD" },
+    "a date of the wrong shape": { date: "1 Dec" },
+    "someone else as its creator": { createdBy: "anna" },
+    "someone else as its editor": { updatedBy: "anna" },
+    "a creation in the past": { createdAt: joinedAt },
+    "already deleted": { deletedAt: serverTimestamp() },
+  })) {
+    test(`not with ${name}`, () => assertFails(create(more)));
+  }
+  test("not from outside", () => assertFails(create({ from: "cili", createdBy: "cili", updatedBy: "cili" }, cili)));
+  test("not once archived", () => assertFails(create({}, bela, "old")));
+
+  test("never edited", async () => {
+    await assertFails(change(anna, { amountMinor: 400, updatedBy: "anna", updatedAt: serverTimestamp() }));
+    await assertFails(change(bela, { amountMinor: 400, updatedBy: "bela", updatedAt: serverTimestamp() }));
+  });
+  test("any member deletes, leaving a trace", async () => {
+    await assertFails(change(anna, { deletedAt: serverTimestamp(), updatedBy: "bela", updatedAt: serverTimestamp() }));
+    await assertFails(change(anna, { deletedAt: joinedAt, updatedBy: "anna", updatedAt: serverTimestamp() }));
+    await assertFails(change(cili, { deletedAt: serverTimestamp(), updatedBy: "cili", updatedAt: serverTimestamp() }));
+    await assertFails(change(anna, { deletedAt: serverTimestamp(), updatedBy: "anna", updatedAt: serverTimestamp() }, "groups/old/settlements/s"));
+    await assertSucceeds(change(anna, { deletedAt: serverTimestamp(), updatedBy: "anna", updatedAt: serverTimestamp() }));
+    await assertFails(deleteDoc(doc(anna, "groups/g/settlements/s")));
+  });
+  test("a deleted settlement stays as it is", () =>
+    assertFails(change(anna, { deletedAt: deleteField(), updatedBy: "anna", updatedAt: serverTimestamp() }, "groups/g/settlements/gone")));
+  test("members react, each with their own", async () => {
+    await assertSucceeds(change(anna, { "reactions.anna": "🎉" }));
+    await assertSucceeds(change(anna, { "reactions.anna": deleteField() }));
+    await assertFails(change(anna, { "reactions.bela": "🎉" }));
+    await assertFails(change(anna, { "reactions.anna": "🎉", amountMinor: 1 }));
+    await assertFails(change(anna, { "reactions.anna": "🎉" }, "groups/g/settlements/gone"));
+  });
+});
+
 test("exchange rates are for reading, by members of the club", async () => {
   await seed(environment, { "rates/latest": { base: "EUR" } });
   await assertSucceeds(getDoc(doc(anna, "rates/latest")));
@@ -473,5 +553,5 @@ test("exchange rates are for reading, by members of the club", async () => {
 
 test("anything unlisted is closed", async () => {
   await assertFails(getDoc(doc(anna, "rates/2026-11-25")));
-  await assertFails(setDoc(doc(anna, "groups/g/settlements/s"), { amountMinor: 1 }));
+  await assertFails(setDoc(doc(anna, "groups/g/reminders/r"), { message: "Pay up" }));
 });

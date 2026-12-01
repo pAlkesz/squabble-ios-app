@@ -53,3 +53,43 @@ test("who's involved: payers and anyone with a share, in bills that count", () =
   assert.deepEqual(compute(bill("a", { deletedAt: 1 }), bill("b", { totalMinor: 5 })).involved, []);
   assert.deepEqual(compute(bill("a", { shares: { anna: 1000, cili: 0 } })).involved, ["anna"]);
 });
+
+const settlement = (id, more = {}) => ({ id, data: { from: "bela", to: "anna", amountMinor: 333, currency: "EUR", ...more } });
+const withSettlements = (bills, ...settlements) => computeBalances(bills, "EUR", members, settlements);
+
+test("a settlement moves the payer up and the receiver down", () => {
+  const result = withSettlements([bill("a")], settlement("s"));
+  assert.deepEqual(result.balances, { anna: 333, cili: -333 });
+  assert.deepEqual(result.involved, ["anna", "bela", "cili"]);
+});
+test("paying past zero turns the debt around", () => {
+  assert.deepEqual(withSettlements([bill("a")], settlement("s", { amountMinor: 500 })).balances, { anna: 166, bela: 167, cili: -333 });
+});
+test("settlements alone involve both sides", () => {
+  const result = withSettlements([], settlement("s"));
+  assert.deepEqual(result.balances, { bela: 333, anna: -333 });
+  assert.deepEqual(result.involved, ["anna", "bela"]);
+});
+test("a deleted settlement counts for nothing", () => {
+  assert.deepEqual(withSettlements([bill("a")], settlement("s", { deletedAt: {} })).balances, { anna: 666, bela: -333, cili: -333 });
+});
+test("a settlement in another currency waits, unconverted", () => {
+  const result = withSettlements([bill("a")], settlement("s", { currency: "HUF" }));
+  assert.deepEqual(result.balances, { anna: 666, bela: -333, cili: -333 });
+  assert.deepEqual(result.unconverted, ["s"]);
+});
+for (const [name, more] of Object.entries({
+  "the same person on both sides": { to: "bela" },
+  "a stranger": { to: "dora" },
+  "no amount": { amountMinor: 0 },
+  "a negative amount": { amountMinor: -5 },
+  "a fractional amount": { amountMinor: 1.5 },
+  "a huge amount": { amountMinor: 2e12 },
+  "a malformed currency": { currency: "eur" },
+})) {
+  test(`skips a settlement with ${name}`, () => {
+    const result = withSettlements([bill("a")], settlement("bad", more));
+    assert.deepEqual(result.balances, { anna: 666, bela: -333, cili: -333 });
+    assert.deepEqual(result.invalid, ["bad"]);
+  });
+}
