@@ -5,7 +5,8 @@ import SwiftUI
 /// written shows above it.
 struct ChatComposer: View {
     @Binding var text: String
-    let replyingTo: ChatMessage?
+    /// A message or a bill.
+    let replyingTo: ChatReply?
     /// The quoted message's author, or nil when it's the user's own.
     let replyAuthorName: String?
     var isFocused: FocusState<Bool>.Binding
@@ -70,7 +71,7 @@ struct ChatComposer: View {
             .animation(.snappy(duration: 0.2), value: canSend)
         }
         // Also set by the page, which animates the list with it; a tap on ✕ reached here unanimated.
-        .animation(.snappy(duration: 0.3), value: replyingTo?.id)
+        .animation(.snappy(duration: 0.3), value: replyingTo?.messageID)
         .foregroundStyle(.white)
         .padding(.horizontal, 16)
         .padding(.top, 8)
@@ -89,7 +90,7 @@ struct ChatComposer: View {
         }
     }
 
-    private func replyBanner(_ message: ChatMessage) -> some View {
+    private func replyBanner(_ reply: ChatReply) -> some View {
         HStack(spacing: 10) {
             Image(systemName: "arrowshape.turn.up.left.fill")
                 .font(.footnote)
@@ -97,7 +98,7 @@ struct ChatComposer: View {
             VStack(alignment: .leading, spacing: 1) {
                 replyTitle
                     .font(.caption.weight(.semibold))
-                Text(verbatim: message.text)
+                Text(verbatim: reply.preview)
                     .font(.caption)
                     .lineLimit(1)
                     .foregroundStyle(.white.opacity(0.7))

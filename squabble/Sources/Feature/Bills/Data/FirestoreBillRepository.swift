@@ -69,6 +69,14 @@ nonisolated final class FirestoreBillRepository: BillRepository {
         }
     }
 
+    func setReaction(_ emoji: String?, by uid: String, on billID: String, in groupID: String) throws {
+        guard let db else { throw GroupError.unavailable }
+        let field = FieldPath([Bill.Field.reactions, uid])
+        bills(db, groupID).document(billID).updateData([field: emoji ?? FieldValue.delete()]) { error in
+            if let error { AppLog.error(error, "Bill reaction failed") }
+        }
+    }
+
     private func write(
         in groupID: String,
         activity: SquabbleActivity,

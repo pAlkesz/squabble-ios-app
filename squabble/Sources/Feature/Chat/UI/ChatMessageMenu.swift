@@ -6,10 +6,15 @@ import UIKit
 /// message where it was, and its actions on glass below. The bar and the actions grow out of
 /// the message as they fade in, and shrink back into it before anything they lead to happens.
 /// The three move as a block only as far as it takes to fit on screen. Tapping outside closes it.
-/// A message the server refused gets no reactions, only Try again and Delete.
-struct ChatMessageMenu: View {
-    let message: ChatMessage
-    let bubble: ChatBubble
+/// A message the server refused gets no reactions, only Try again and Delete. A bill gets the
+/// reactions and Reply; the rest of what can be done with it is on its details.
+struct ChatMessageMenu<Lifted: View>: View {
+    let reactions: [String: String]
+    let isFailed: Bool
+    /// What Copy copies. Nil for a bill: no Copy, Delete or Report.
+    let copyText: String?
+    /// The message's bubble or the bill's card, exactly as in the list.
+    let lifted: Lifted
     /// The bubble's frame on screen when the menu opened.
     let anchor: CGRect
     /// Where the original is now: the list can move underneath (the keyboard going away).
@@ -42,8 +47,8 @@ struct ChatMessageMenu: View {
     @State private var reportReason: ChatReportReason?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static let spacing: CGFloat = 10
-    private static let margin: CGFloat = 12
+    private static var spacing: CGFloat { 10 }
+    private static var margin: CGFloat { 12 }
 
     var body: some View {
         GeometryReader { proxy in
@@ -101,7 +106,7 @@ struct ChatMessageMenu: View {
     /// than jumping.
     private func position(for frame: CGRect, in size: CGSize) -> CGSize {
         let x = isMine ? frame.maxX - contentSize.width : frame.minX
-        let y = message.isFailed ? frame.minY : frame.minY - barHeight - Self.spacing
+        let y = isFailed ? frame.minY : frame.minY - barHeight - Self.spacing
         guard isShown else { return CGSize(width: x, height: y) }
         let maxX = size.width - Self.margin - contentSize.width
         let maxY = size.height - Self.margin - contentSize.height
@@ -113,19 +118,19 @@ struct ChatMessageMenu: View {
 
     private func content(bubbleWidth: CGFloat, maxBubbleHeight: CGFloat) -> some View {
         VStack(alignment: isMine ? .trailing : .leading, spacing: Self.spacing) {
-            if !message.isFailed {
+            if !isFailed {
                 reactionBar
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0 }
                     .modifier(Emerge(isShown: isShown, anchor: isMine ? .bottomTrailing : .bottomLeading, reduceMotion: reduceMotion))
             }
             // The same bubble as in the list, never faded or scaled, so it reads as the message
             // itself staying put while the page dims around it.
-            bubble
+            lifted
                 .frame(width: bubbleWidth, alignment: isMine ? .trailing : .leading)
                 .frame(maxHeight: maxBubbleHeight, alignment: .top)
                 // A long message is cut off at the bottom; the tail still reaches past the side.
                 .mask { Rectangle().padding(.horizontal, -ChatBubbleShape.tailWidth) }
-                .reactionPill(for: message)
+                .reactionPill(reactions: reactions)
                 .opacity(showsCopy ? 1 : 0)
                 .allowsHitTesting(false)
             actions
@@ -168,7 +173,7 @@ struct ChatMessageMenu: View {
     /// Laid out like an iOS menu: the symbol first, then the title, and no dividers.
     @ViewBuilder
     private var actions: some View {
-        if message.isFailed {
+        if isFailed {
             actionList {
                 action(Text("Try again", comment: "Button that retries something that failed: loading, sending, making a link."), systemImage: "arrow.clockwise") {
                     close(then: onRetry)
@@ -194,12 +199,16 @@ struct ChatMessageMenu: View {
             action(Text("Reply", comment: "Chat: action that replies to a message, in the long-press menu and for VoiceOver."), systemImage: "arrowshape.turn.up.left") {
                 close(then: onReply)
             }
-            action(Text("Copy", comment: "Chat: long-press action that copies a message's text."), systemImage: "doc.on.doc") {
-                // SwiftUI has no pasteboard API of its own.
-                UIPasteboard.general.string = message.text
-                close(then: onCopy)
+            if let copyText {
+                action(Text("Copy", comment: "Chat: long-press action that copies a message's text."), systemImage: "doc.on.doc") {
+                    // SwiftUI has no pasteboard API of its own.
+                    UIPasteboard.general.string = copyText
+                    close(then: onCopy)
+                }
             }
-            if isMine {
+            if copyText == nil {
+                EmptyView()
+            } else if isMine {
                 action(Text("Delete", comment: "Deletes something: a message, a bill, or a message that was never sent."), systemImage: "trash", isDestructive: true) {
                     close(then: onDelete)
                 }

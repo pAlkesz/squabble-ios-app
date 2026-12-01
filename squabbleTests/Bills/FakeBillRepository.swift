@@ -23,4 +23,8 @@ final class FakeBillRepository: BillRepository, @unchecked Sendable {
     func add(_ bill: Bill, in groupID: String) throws { added.append(bill) }
     func update(_ bill: Bill, in groupID: String) throws { updated.append(bill) }
     func delete(_ bill: Bill, by uid: String, in groupID: String) throws { deleted.append(bill.id) }
+    private(set) var reactions: [(emoji: String?, uid: String, billID: String)] = []
+    func setReaction(_ emoji: String?, by uid: String, on billID: String, in groupID: String) throws {
+        reactions.append((emoji, uid, billID))
+    }
 }

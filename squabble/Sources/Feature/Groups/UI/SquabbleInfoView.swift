@@ -60,11 +60,7 @@ struct SquabbleInfoView: View {
 
     private func card(title: Text, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            title
-                .font(.footnote.weight(.semibold))
-                .textCase(.uppercase)
-                .foregroundStyle(.white.opacity(0.7))
-                .padding(.horizontal, 4)
+            SquabbleSectionHeader(title)
             content()
                 .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
         }

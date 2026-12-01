@@ -437,6 +437,24 @@ describe("bills", () => {
     await assertFails(deleteDoc(doc(anna, "groups/g/bills/b")));
   });
   test("a deleted bill stays as it is", () => assertFails(edit(anna, { deletedAt: deleteField(), updatedBy: "anna" }, "g/bills/gone")));
+  test("members react, each with their own", async () => {
+    const react = (db, fields, path = "groups/g/bills/b") => updateDoc(doc(db, path), fields);
+    await assertSucceeds(react(anna, { "reactions.anna": "😂" }));
+    await assertSucceeds(react(bela, { "reactions.bela": "🙄" }));
+    await assertSucceeds(react(anna, { "reactions.anna": deleteField() }));
+    await assertFails(react(anna, { "reactions.bela": "❤️" }));
+    await assertFails(react(anna, { "reactions.anna": "x".repeat(17) }));
+    await assertFails(react(cili, { "reactions.cili": "😂" }));
+    await assertFails(react(anna, { "reactions.anna": "😂", title: "Lunch" }));
+    await assertFails(react(anna, { "reactions.anna": "😂" }, "groups/g/bills/gone"));
+    await assertFails(react(anna, { "reactions.anna": "😂" }, "groups/old/bills/b"));
+  });
+  test("an edit leaves the reactions alone", async () => {
+    await seed(environment, { "groups/g/bills/b": bill({ reactions: { bela: "😂" } }) });
+    await assertSucceeds(edit(anna, { title: "Lunch", updatedBy: "anna" }));
+    await assertFails(edit(anna, { title: "Lunch", updatedBy: "anna", reactions: {} }));
+  });
+  test("a new bill has no reactions", () => assertFails(create({ reactions: { bela: "😂" } })));
   test("someone who left can still be on an old bill", async () => {
     await seed(environment, { "groups/g": group({ memberIds: ["anna"] }) });
     await assertSucceeds(edit(anna, { title: "Lunch", updatedBy: "anna" }));

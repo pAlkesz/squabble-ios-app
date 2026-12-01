@@ -28,7 +28,10 @@ newest at the bottom. The composer sits at the bottom.
   five circles: past five, four and a "+N" for the rest), and the time. Padded like a
   message bubble: 12 pt across, 8 pt top and bottom, as measured on Revolut's;
   the chip sits 8 pt from the corner, like theirs (`ChatBubble.contentInsets`).
-  A deleted bill is one quiet line saying who deleted it.
+  A deleted bill looks like a deleted message (Dec 1, 2026): a bubble on its adder's side with
+  "You deleted “Dinner”" in quiet italics and the time; no menu, swipe or details.
+- **A reply to a bill** quotes it as its title and total ("Dinner · 25,00 €"), by whoever added
+  it; tapping the quote scrolls to the bill.
 - **Settlement entries:** "Marked as paid" pill, the amount large, "To <name>".
 - **Empty:** the ready state ("Your squabble is ready", the invite link, next steps).
 - The bar shows the name and, under it, the user's standing ("You're settled up", "You
@@ -53,7 +56,9 @@ newest at the bottom. The composer sits at the bottom.
   **Report** (others' messages: opens `ChatReportSheet`, below). The bar and the actions are separate pieces of
   Liquid Glass, and grow out of the message's edge as they fade in, shrinking back into it
   before whatever was chosen happens (Reduce Motion: fades only). Tapping outside closes it; VoiceOver reaches it
-  through a "React or reply" action. Bills have no long press yet.
+  through a "React or reply" action. **On a bill** (Dec 1, 2026) the same menu lifts its card,
+  with the reactions and **Reply** only: deleting and editing are on its details. A tap still
+  opens the details.
   - **With the keyboard up** (Dec 2026): opening the menu puts the keyboard away, but the page
     holds its bottom where it was (ignoring the keyboard, padded by the room it took, measured
     against the inset last seen while not typing), so the pressed message doesn't move. Cancelling
@@ -73,7 +78,8 @@ newest at the bottom. The composer sits at the bottom.
   says. **Edit** pushes the bill form inside the sheet (refs `46`), with the pad up and a back
   button that asks before discarding changes; saving comes back to the details.
 - **Tap a message:** nothing.
-- **Reactions:** one emoji per person per entry; choosing your own again in the long-press
+- **Reactions:** on messages and bills alike (a bill's in its own `reactions` map, which an
+  edit never touches); one emoji per person per entry; choosing your own again in the long-press
   menu removes it, once the menu has closed (so the copy still matches the message). A pill
   coming or going pops in, and the rows around it make room smoothly; the animation sits on
   the scroll view, so the shift the bottom-pinned list makes above a growing row is animated too. Message times are `.caption`, bills' too. Shown as one dark pill (`ReactionChip`, opaque so it reads over the
@@ -94,8 +100,8 @@ newest at the bottom. The composer sits at the bottom.
   Messenger (others' to the right, your own to the left), slides the row with the finger and
   grows a reply arrow in the gap; past 60 pt the arrow fills and the phone ticks, beyond it the
   row drags with resistance, and letting go there starts a reply exactly like the menu's
-  **Reply** (keyboard up). Then, or short of it, the row springs back. Not on deleted messages
-  or bills (yet); also a "Reply" VoiceOver action. It's a UIKit pan
+  **Reply** (keyboard up). Then, or short of it, the row springs back. Bills too (Dec 1, 2026),
+  not deleted ones or deleted messages; also a "Reply" VoiceOver action. It's a UIKit pan
   (`ReplySwipeGesture`, a `UIGestureRecognizerRepresentable`) that only begins on a mostly
   sideways swipe the right way, and the scroll view and iOS 26's swipe back from anywhere wait
   for it to fail; a SwiftUI `DragGesture` would take vertical scrolls too. A swipe from the

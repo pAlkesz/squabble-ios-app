@@ -45,6 +45,8 @@ nonisolated struct Bill: Identifiable, Equatable, Sendable {
     var updatedAt: Date?
     /// Deleted bills stay, so the chat can say who deleted them.
     var deletedAt: Date?
+    /// One emoji per member, by uid, as on a message.
+    var reactions: [String: String] = [:]
     var isPending = false
 
     var total: Money { Money(minorUnits: totalMinor, currencyCode: currencyCode) }

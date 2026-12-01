@@ -53,6 +53,7 @@ final class ChatStore {
     var isLive: Bool { messageFeed.isLive && billFeed.isLive }
     var canLoadOlder: Bool { messageFeed.canLoadOlder || billFeed.canLoadOlder }
     var messages: [ChatMessage] { messageFeed.items }
+    var bills: [Bill] { billFeed.items }
 
     /// For as long as `isAwaitingServer`, a refusal only means the squabble hasn't got there yet:
     /// call again once it has. Offline, what's written meanwhile shows from the cache.
@@ -118,12 +119,18 @@ final class ChatStore {
         perform { try billRepository.delete(bill, by: uid, in: groupID) }
     }
 
+    /// As on a message: tapping the reaction you already have takes it back.
+    func toggleReaction(_ emoji: String, on bill: Bill, by uid: String) {
+        let next = bill.reactions[uid] == emoji ? nil : emoji
+        perform { try billRepository.setReaction(next, by: uid, on: bill.id, in: groupID) }
+    }
+
     /// A refused message too, though it's only on this phone.
     func message(id: String) -> ChatMessage? {
         messages.first { $0.id == id } ?? outbox.message(id: id, in: groupID)
     }
 
-    func send(_ text: String, replyingTo reply: ChatMessage?, as uid: String) {
+    func send(_ text: String, replyingTo reply: ChatReply?, as uid: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         let message = ChatMessage(
@@ -132,7 +139,7 @@ final class ChatStore {
             // Only for where it goes if the server refuses it; the server sets the real time.
             createdAt: .now,
             text: String(trimmed.prefix(ChatMessage.maxLength)),
-            replyTo: reply.map(ChatReply.init(quoting:))
+            replyTo: reply
         )
         outbox.send(message, in: groupID)
     }

@@ -1,6 +1,7 @@
 import { initializeApp } from "firebase-admin/app";
-import { FieldPath, FieldValue, getFirestore, Timestamp } from "firebase-admin/firestore";
+import { type DocumentData, FieldPath, FieldValue, getFirestore, Timestamp } from "firebase-admin/firestore";
 import { randomBytes } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import { getStorage } from "firebase-admin/storage";
 import * as functions from "firebase-functions/v1";
 import { type BillData, computeBalances, currentFrozen, freeze, refreshedFrozen, sameBalances, sameIDs } from "./balances";
@@ -22,6 +23,8 @@ export const updateBalances = functions
   .runWith({ failurePolicy: true, serviceAccount: "firebase-adminsdk-fbsvc@squabble-9c1df.iam.gserviceaccount.com" })
   .firestore.document("groups/{groupId}/bills/{billId}")
   .onWrite(async (change, context) => {
+    // A reaction changes nothing that counts: don't read the whole squabble's bills for it.
+    if (change.before.exists && change.after.exists && onlyReactionsChanged(change.before.data(), change.after.data())) return;
     const db = getFirestore();
     const group = db.doc(`groups/${context.params.groupId}`);
     const written = change.after.exists ? (change.after.data() as BillData) : undefined;
@@ -52,6 +55,12 @@ export const updateBalances = functions
       transaction.update(group, { balances, involvedIds: involved });
     });
   });
+
+function onlyReactionsChanged(before: DocumentData | undefined, after: DocumentData | undefined): boolean {
+  const { reactions: _before, ...restBefore } = before ?? {};
+  const { reactions: _after, ...restAfter } = after ?? {};
+  return isDeepStrictEqual(restBefore, restAfter);
+}
 
 /** A bill in another currency that has no conversion yet, nor one whose rate it can reuse. */
 function needsRates(bill: BillData, groupCurrency: unknown): boolean {

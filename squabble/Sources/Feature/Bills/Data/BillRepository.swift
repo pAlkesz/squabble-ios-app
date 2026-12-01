@@ -9,4 +9,6 @@ nonisolated protocol BillRepository: Sendable {
     func add(_ bill: Bill, in groupID: String) throws
     func update(_ bill: Bill, in groupID: String) throws
     func delete(_ bill: Bill, by uid: String, in groupID: String) throws
+    /// Sets the user's reaction, or clears it with nil. Not activity: the lists don't move.
+    func setReaction(_ emoji: String?, by uid: String, on billID: String, in groupID: String) throws
 }

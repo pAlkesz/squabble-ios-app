@@ -131,7 +131,7 @@ struct ChatStoreTests {
         let store = ChatStore(groupID: "g1")
         let original = ChatMessage(id: "m1", authorID: "anna", text: "Pizza?")
         store.send("   ", replyingTo: nil, as: "pal")
-        store.send("  Yes, obviously  ", replyingTo: original, as: "pal")
+        store.send("  Yes, obviously  ", replyingTo: ChatReply(quoting: original), as: "pal")
         await settle()
         #expect(repository.sent.count == 1)
         #expect(repository.sent.first?.text == "Yes, obviously")

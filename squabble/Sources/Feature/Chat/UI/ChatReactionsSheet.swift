@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// Who reacted to a message with what, opened from its reaction pill, as in Messenger. Your
+/// Who reacted to a message or bill with what, opened from its reaction pill, as in Messenger. Your
 /// own comes first and can be taken back from here; adding or changing one stays on the
 /// long-press menu.
 struct ChatReactionsSheet: View {
-    let message: ChatMessage
+    let reactions: [String: String]
     let group: SquabbleGroup
     let myUID: String?
     let onRemoveMine: () -> Void
@@ -42,8 +42,8 @@ struct ChatReactionsSheet: View {
 
     /// Yours first, then by how common the emoji is (as in the pill), then by name.
     private var reactors: [(uid: String, emoji: String)] {
-        let order = Dictionary(uniqueKeysWithValues: message.reactionCounts.enumerated().map { ($1.emoji, $0) })
-        return message.reactions
+        let order = Dictionary(uniqueKeysWithValues: ChatMessage.reactionCounts(of: reactions).enumerated().map { ($1.emoji, $0) })
+        return reactions
             .map { (uid: $0.key, emoji: $0.value) }
             .sorted { lhs, rhs in
                 if (lhs.uid == myUID) != (rhs.uid == myUID) { return lhs.uid == myUID }

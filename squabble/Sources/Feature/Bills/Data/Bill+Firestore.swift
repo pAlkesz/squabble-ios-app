@@ -18,6 +18,8 @@ nonisolated extension Bill {
         static let updatedBy = "updatedBy"
         static let updatedAt = "updatedAt"
         static let deletedAt = "deletedAt"
+        /// Never written with the rest: each member sets only their own, on its own.
+        static let reactions = "reactions"
     }
 
     init?(id: String, firestoreData data: [String: Any], isPending: Bool = false) {
@@ -46,6 +48,7 @@ nonisolated extension Bill {
             updatedBy: data[Field.updatedBy] as? String ?? createdBy,
             updatedAt: data[Field.updatedAt] as? Date,
             deletedAt: data[Field.deletedAt] as? Date,
+            reactions: (data[Field.reactions] as? [String: Any] ?? [:]).compactMapValues { $0 as? String },
             isPending: isPending
         )
     }

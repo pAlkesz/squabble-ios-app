@@ -34,7 +34,10 @@ nonisolated struct ChatMessage: Identifiable, Equatable, Sendable {
 
     /// Reactions grouped for the chips under the message: most used first, then in the
     /// order of the quick reactions, so the chips don't jump around.
-    var reactionCounts: [(emoji: String, count: Int)] {
+    var reactionCounts: [(emoji: String, count: Int)] { Self.reactionCounts(of: reactions) }
+
+    /// Any entry's reactions (a message's or a bill's), grouped as above.
+    static func reactionCounts(of reactions: [String: String]) -> [(emoji: String, count: Int)] {
         let counts = Dictionary(grouping: reactions.values, by: { $0 }).mapValues(\.count)
         return counts.sorted { lhs, rhs in
             if lhs.value != rhs.value { return lhs.value > rhs.value }

@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// Every reaction on a message in one pill, as in Messenger: the most common few, then how many
+/// Every reaction on a message or bill in one pill, as in Messenger: the most common few, then how many
 /// in all. It sits on the bubble's bottom-right corner, overlapping only its bottom padding.
 struct ChatReactionPill: View {
-    let message: ChatMessage
+    let reactions: [String: String]
     /// Tapping shows who reacted; nil where the pill is only shown, as in the menu.
     var onTap: (() -> Void)?
 
@@ -13,13 +13,17 @@ struct ChatReactionPill: View {
     private static let emojiCount = 3
 
     /// Room to leave below a bubble for its pill.
+    static func space(for reactions: [String: String]) -> CGFloat {
+        reactions.isEmpty ? 0 : overhang + 2
+    }
+
     static func space(for message: ChatMessage) -> CGFloat {
-        message.reactions.isEmpty ? 0 : overhang + 2
+        space(for: message.reactions)
     }
 
     var body: some View {
-        let counts = message.reactionCounts
-        let total = message.reactions.count
+        let counts = ChatMessage.reactionCounts(of: reactions)
+        let total = reactions.count
         Button {
             onTap?()
         } label: {
@@ -55,13 +59,17 @@ extension View {
     /// `reservesSpace`, it also makes room for it below; without, the caller does, so things
     /// aligned to the bubble's bottom (the author's avatar) stay level with the bubble.
     func reactionPill(for message: ChatMessage, reservesSpace: Bool = true, onTap: (() -> Void)? = nil) -> some View {
+        reactionPill(reactions: message.reactions, reservesSpace: reservesSpace, onTap: onTap)
+    }
+
+    func reactionPill(reactions: [String: String], reservesSpace: Bool = true, onTap: (() -> Void)? = nil) -> some View {
         overlay(alignment: .bottomTrailing) {
-            if !message.reactions.isEmpty {
-                ChatReactionPill(message: message, onTap: onTap)
+            if !reactions.isEmpty {
+                ChatReactionPill(reactions: reactions, onTap: onTap)
                     .offset(x: -10, y: ChatReactionPill.overhang)
                     .transition(.scale(scale: 0.4).combined(with: .opacity))
             }
         }
-        .padding(.bottom, reservesSpace ? ChatReactionPill.space(for: message) : 0)
+        .padding(.bottom, reservesSpace ? ChatReactionPill.space(for: reactions) : 0)
     }
 }

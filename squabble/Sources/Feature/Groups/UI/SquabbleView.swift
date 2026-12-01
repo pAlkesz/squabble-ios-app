@@ -13,7 +13,8 @@ struct SquabbleView: View {
     @State private var isNearTop = false
     @State private var isSettled = true
     @State private var draft = ""
-    @State private var replyingTo: ChatMessage?
+    /// A message or a bill.
+    @State private var replyingTo: ChatReply?
     @State private var deleting: ChatMessage?
     /// Bumped to listen to the chat again after it failed.
     @State private var loadAttempt = 0
@@ -100,7 +101,10 @@ struct SquabbleView: View {
 
     /// Each message's number of reactions, for animating the room their pills take.
     private var reactionCounts: ReactionCounts {
-        ReactionCounts(Dictionary(chat.messages.map { ($0.id, $0.reactions.count) }, uniquingKeysWith: { first, _ in first }))
+        ReactionCounts(Dictionary(
+            chat.messages.map { ($0.id, $0.reactions.count) } + chat.bills.map { ($0.id, $0.reactions.count) },
+            uniquingKeysWith: { first, _ in first }
+        ))
     }
 
     /// Equal unless a message on both sides has a different number of reactions: messages coming
@@ -150,11 +154,8 @@ struct SquabbleView: View {
                                 messageRow(message, startsRun: startsRun, endsRun: endsRun, showsName: showsName, in: group, proxy: proxy)
                                     .id(message.id)
                             case .bill(let bill, let startsRun, let endsRun):
-                                BillCard(bill: bill, group: group, myUID: session.user?.id, startsRun: startsRun, endsRun: endsRun) {
-                                    isComposing = false
-                                    openBill = OpenBill(id: bill.id)
-                                }
-                                .id(bill.id)
+                                billRow(bill, startsRun: startsRun, endsRun: endsRun, in: group)
+                                    .id(bill.id)
                             }
                         }
                     }
@@ -272,25 +273,16 @@ struct SquabbleView: View {
         .sheet(item: $reactionsOf) { open in
             // By id, so a reaction coming or going shows while it's open.
             if let message = chat.message(id: open.id) {
-                ChatReactionsSheet(message: message, group: group, myUID: session.user?.id) {
+                ChatReactionsSheet(reactions: message.reactions, group: group, myUID: session.user?.id) {
                     guard let uid = session.user?.id, let emoji = message.reactions[uid] else { return }
                     chat.toggleReaction(emoji, on: message, by: uid)
                 }
+            } else if let bill = chat.bill(id: open.id) {
+                ChatReactionsSheet(reactions: bill.reactions, group: group, myUID: session.user?.id) {
+                    guard let uid = session.user?.id, let emoji = bill.reactions[uid] else { return }
+                    chat.toggleReaction(emoji, on: bill, by: uid)
+                }
             }
-        }
-        .confirmationDialog(
-            Text("Delete this message?", comment: "Chat: title of the delete confirmation."),
-            isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
-            titleVisibility: .visible,
-            presenting: deleting
-        ) { message in
-            Button(role: .destructive) {
-                chat.delete(message, lastActivity: group.lastActivity)
-            } label: {
-                Text("Delete for everyone", comment: "Chat: confirms deleting a message.")
-            }
-        } message: { _ in
-            Text("Everyone will see that a message was deleted, just not what it said.", comment: "Chat: explanation in the delete confirmation.")
         }
     }
 
@@ -300,8 +292,8 @@ struct SquabbleView: View {
             ChatComposer(
                 text: $draft,
                 replyingTo: replyingTo,
-                replyAuthorName: replyingTo.flatMap { message in
-                    message.authorID == session.user?.id ? nil : ChatMessageRow.name(of: group.members[message.authorID])
+                replyAuthorName: replyingTo.flatMap { reply in
+                    reply.authorID == session.user?.id ? nil : ChatMessageRow.name(of: group.members[reply.authorID])
                 },
                 isFocused: $isComposing,
                 onCancelReply: { reply(to: nil) },
@@ -363,31 +355,31 @@ struct SquabbleView: View {
             isLifted: liftedMessageID == message.id,
             myUID: uid,
             onOpenMenu: { frame in
-                let tap = keyboardAtLastTap.flatMap { Date.now.timeIntervalSince($0.at) < 0.6 ? $0 : nil }
-                keyboardAtLastTap = nil
-                refocusesAfterMenu = isComposing || tap != nil
-                if refocusesAfterMenu {
-                    heldBottomInset = isComposing ? bottomInset : tap?.inset ?? bottomInset
-                    // Put away here rather than by the menu covering the field: UIKit would
-                    // hand focus back as the menu goes, even after an action.
-                    isComposing = false
-                }
-                // Without the cover's slide: the menu fades in over the message itself.
-                var transaction = Transaction()
-                transaction.disablesAnimations = true
-                withTransaction(transaction) {
-                    menu = MessageMenu(id: message.id, frame: frame, showsName: showsName, endsRun: endsRun)
-                }
+                openMenu(MessageMenu(id: message.id, frame: frame, showsName: showsName, endsRun: endsRun))
             },
             onShowReactions: { reactionsOf = OpenMessage(id: message.id) },
             onShowQuoted: { id in
-                guard chat.message(id: id) != nil else { return }
+                guard chat.message(id: id) != nil || chat.bill(id: id) != nil else { return }
                 withAnimation(.snappy) { proxy.scrollTo(id, anchor: .center) }
             }
         )
         .swipeToReply(isMine: message.authorID == uid, isEnabled: !message.isDeleted && !message.wasRefused) {
-            reply(to: message)
+            reply(to: ChatReply(quoting: message))
             isComposing = true
+        }
+        // On the message, so on a wide screen it points at it rather than the whole list.
+        .confirmationDialog(
+            Text("Delete this message?", comment: "Chat: title of the delete confirmation."),
+            isPresented: Binding(get: { deleting?.id == message.id }, set: { if !$0 { deleting = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button(role: .destructive) {
+                chat.delete(message, lastActivity: group.lastActivity)
+            } label: {
+                Text("Delete for everyone", comment: "Chat: confirms deleting a message.")
+            }
+        } message: {
+            Text("Everyone will see that a message was deleted, just not what it said.", comment: "Chat: explanation in the delete confirmation.")
         }
     }
 
@@ -397,8 +389,49 @@ struct SquabbleView: View {
 
     /// Animated here rather than in the composer, so the list above, which the composer's
     /// height insets, moves with the banner instead of jumping.
-    private func reply(to message: ChatMessage?) {
-        withAnimation(.snappy(duration: 0.3)) { replyingTo = message }
+    private func reply(to reply: ChatReply?) {
+        withAnimation(.snappy(duration: 0.3)) { replyingTo = reply }
+    }
+
+    private func billRow(_ bill: Bill, startsRun: Bool, endsRun: Bool, in group: SquabbleGroup) -> some View {
+        let uid = session.user?.id
+        return BillCard(
+            bill: bill,
+            group: group,
+            myUID: uid,
+            startsRun: startsRun,
+            endsRun: endsRun,
+            isLifted: liftedMessageID == bill.id,
+            onOpen: {
+                isComposing = false
+                openBill = OpenBill(id: bill.id)
+            },
+            onOpenMenu: { frame in
+                openMenu(MessageMenu(id: bill.id, frame: frame, showsName: false, endsRun: endsRun, isBill: true))
+            },
+            onShowReactions: { reactionsOf = OpenMessage(id: bill.id) }
+        )
+        .swipeToReply(isMine: bill.createdBy == uid, isEnabled: !bill.isDeleted && !group.isArchived) {
+            reply(to: ChatReply(quoting: bill))
+            isComposing = true
+        }
+    }
+
+    /// Over a message or a bill, holding the keyboard's room if it was up.
+    private func openMenu(_ open: MessageMenu) {
+        let tap = keyboardAtLastTap.flatMap { Date.now.timeIntervalSince($0.at) < 0.6 ? $0 : nil }
+        keyboardAtLastTap = nil
+        refocusesAfterMenu = isComposing || tap != nil
+        if refocusesAfterMenu {
+            heldBottomInset = isComposing ? bottomInset : tap?.inset ?? bottomInset
+            // Put away here rather than by the menu covering the field: UIKit would
+            // hand focus back as the menu goes, even after an action.
+            isComposing = false
+        }
+        // Without the cover's slide: the menu fades in over the message itself.
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { menu = open }
     }
 
     private func standing(_ group: SquabbleGroup) -> Text {
@@ -427,6 +460,7 @@ struct SquabbleView: View {
         /// As the row shows it, so the menu's copy is the same bubble.
         let showsName: Bool
         let endsRun: Bool
+        var isBill = false
     }
 
     private func openBillForm(_ draft: BillDraft) {
@@ -480,11 +514,43 @@ struct SquabbleView: View {
     @ViewBuilder
     private func messageMenu(_ open: MessageMenu, in group: SquabbleGroup) -> some View {
         let uid = session.user?.id
-        if let message = chat.message(id: open.id), !message.isDeleted {
+        if open.isBill, let bill = chat.bill(id: open.id), !bill.isDeleted {
+            ChatMessageMenu(
+                reactions: bill.reactions,
+                isFailed: false,
+                copyText: nil,
+                lifted: BillBubble(bill: bill, group: group, myUID: uid, hasTail: open.endsRun),
+                anchor: open.frame.rect,
+                currentAnchor: { open.frame.rect },
+                isMine: bill.createdBy == uid,
+                myReaction: uid.flatMap { bill.reactions[$0] },
+                showsCopy: liftedMessageID == open.id,
+                onReact: { emoji in
+                    closeMenu {
+                        if let uid { chat.toggleReaction(emoji, on: bill, by: uid) }
+                    }
+                },
+                onReply: {
+                    closeMenu(refocusing: true) {
+                        reply(to: ChatReply(quoting: bill))
+                        isComposing = true
+                    }
+                },
+                onCopy: {},
+                onDelete: {},
+                onReport: { _ in },
+                onRetry: {},
+                onShown: { liftedMessageID = bill.id },
+                onClose: { closeMenu(refocusing: true) }
+            )
+            .presentationBackground(.clear)
+        } else if let message = chat.message(id: open.id), !message.isDeleted {
             let isMine = message.authorID == uid
             ChatMessageMenu(
-                message: message,
-                bubble: ChatBubble(
+                reactions: message.reactions,
+                isFailed: message.isFailed,
+                copyText: message.text,
+                lifted: ChatBubble(
                     message: message,
                     authorName: ChatMessageRow.showsNameInBubble(message, isMine: isMine, showsName: open.showsName)
                         ? ChatMessageRow.name(of: group.members[message.authorID]) : nil,
@@ -505,7 +571,7 @@ struct SquabbleView: View {
                 },
                 onReply: {
                     closeMenu(refocusing: true) {
-                        reply(to: message)
+                        reply(to: ChatReply(quoting: message))
                         isComposing = true
                     }
                 },

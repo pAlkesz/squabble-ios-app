@@ -45,6 +45,13 @@ in the same form.
   See "Exchange rates" below.
 - **Either side can record a settlement**, payer or receiver, and it counts right away,
   with no confirmation step (Nov 2026). Like bills, any member can delete a wrong one.
+- **Bills stay editable after settling up, with a warning** (Dec 1, 2026). A settlement is its
+  own record of money that changed hands; balances come from every bill and settlement, so
+  fixing a wrong bill afterwards reopens a small balance, which is right. Freezing would make
+  honest mistakes unfixable. Editing or deleting a bill dated before a settlement between any
+  two people on it first asks, in the usual confirmation dialog: "Already settled up" — "Anna
+  and Béla settled up after this bill. Changing it means someone owes again." with **Change it
+  anyway** / Cancel (delete: **Delete anyway**). To build with settlements.
 - **HUF is split in whole forints** (Nov 2026). See "Currency precision" below.
 - **A bill is dated the day it's added** (Nov 30, 2026): the form has no date. An edit keeps
   the bill's day.
@@ -60,6 +67,9 @@ groups/{gid}/bills/{billId}
   weights?: { uid: int }   ← percent (hundredths of a percent, adding up to 10,000) or shares,
                              as entered, so an edit opens as it was
   createdBy, createdAt, updatedBy, updatedAt, deletedAt?
+  reactions?: { uid: emoji }                              ← each member writes only their own,
+                                                            and never with an edit; the balance
+                                                            function ignores a reaction-only change
   items: [ { id, name, amountMinor, sharedBy: [uid] } ]   ← optional, itemized bills
   shares: { uid: amountMinor }                            ← the result; sums to totalMinor
   frozen?: { currency, forDate, rateDate, perEuro: { code: text }, totalMinor, shares }

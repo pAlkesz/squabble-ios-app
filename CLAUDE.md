@@ -163,7 +163,8 @@ groups/{groupId}                 name, currency, createdBy, createdAt,
                                    Full plan: docs/specs/groups.md
 groups/{gid}/bills/{billId}      title, currency, totalMinor, paidBy, items (embedded),
                                  shares: { memberId: amountMinor }, date,
-                                 frozen? (converted copy) + chapter? ← functions only
+                                 frozen? (converted copy) + chapter? ← functions only,
+                                 reactions? { uid: emoji } (each member their own)
 groups/{gid}/settlements/{id}    from, to, amountMinor, currency, createdAt
 groups/{gid}/reminders/{id}
 ```

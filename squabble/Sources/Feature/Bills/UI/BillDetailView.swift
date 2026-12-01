@@ -151,12 +151,7 @@ struct BillDetailView: View {
 
     private var people: some View {
         VStack(alignment: .leading, spacing: 10) {
-            // Styled like the squabble info page's section titles.
-            Text("People in split · \(sharers.count)", comment: "Bill details: heading over everyone's part; how many share the bill.")
-                .font(.footnote.weight(.semibold))
-                .textCase(.uppercase)
-                .foregroundStyle(.white.opacity(0.7))
-                .padding(.horizontal, 4)
+            SquabbleSectionHeader(Text("People in split · \(sharers.count)", comment: "Bill details: heading over everyone's part; how many share the bill."))
             VStack(spacing: 0) {
                 ForEach(sharers, id: \.self) { person in
                     row(person)

@@ -17,4 +17,10 @@ nonisolated struct ChatReply: Equatable, Sendable {
     init(quoting message: ChatMessage) {
         self.init(messageID: message.id, authorID: message.authorID, preview: message.text)
     }
+
+    /// A bill quoted by whoever added it, as what it was for and its total ("Dinner · 25,00 €").
+    /// `messageID` is then the bill's id: the chat scrolls to either.
+    init(quoting bill: Bill) {
+        self.init(messageID: bill.id, authorID: bill.createdBy, preview: "\(bill.title) · \(bill.total.formatted())")
+    }
 }
