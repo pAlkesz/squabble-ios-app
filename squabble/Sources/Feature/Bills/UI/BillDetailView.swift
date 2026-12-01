@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// Opened from a bill in the chat, laid out like Revolut's: the total, what it was for and
-/// when, chips to delete or edit it (any member may), and everyone's part with what it means
-/// for them. Edit pushes the bill form inside this sheet and comes back here once saved.
+/// when, chips to delete or edit it (any member may, at any time), and everyone's part with
+/// what it means for them. Edit pushes the bill form inside this sheet and comes back here once saved.
 struct BillDetailView: View {
     let bill: Bill
     let group: SquabbleGroup
@@ -13,8 +13,6 @@ struct BillDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var isConfirmingDelete = false
     @State private var isEditing = false
-    /// A guess until the first layout.
-    @State private var contentHeight: CGFloat = 360
 
     var body: some View {
         NavigationStack {
@@ -23,12 +21,10 @@ struct BillDetailView: View {
                     header
                     if !group.isArchived { actions }
                     people
-                    footer
                 }
                 .padding(16)
                 .frame(maxWidth: 560)
                 .frame(maxWidth: .infinity)
-                .onGeometryChange(for: CGFloat.self, of: \.size.height) { contentHeight = $0 }
             }
             .scrollBounceBehavior(.basedOnSize)
             // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it.
@@ -47,13 +43,10 @@ struct BillDetailView: View {
             }
         }
         .tint(.white)
-        // As tall as the bill needs (a big squabble's scrolls at full height); the form needs
-        // the whole sheet for its pad and keyboard.
-        .presentationDetents(isEditing ? [.large] : [.height(contentHeight + Self.chromeHeight), .large])
+        // Full height from the start: Edit's form needs the whole sheet for its pad and
+        // keyboard, and growing it mid-push left the pad's bottom row below the sheet.
+        .presentationDetents([.large])
     }
-
-    /// The bar above the bill.
-    private static let chromeHeight: CGFloat = 70
 
     // MARK: - Header
 
@@ -65,8 +58,8 @@ struct BillDetailView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                 Text(verbatim: bill.title)
-                    .font(.title3.weight(.medium))
                 Text(verbatim: when)
+                    .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.6))
                 if let conversion {
                     Text(verbatim: conversion)
@@ -95,8 +88,6 @@ struct BillDetailView: View {
             .background(Color.accent.opacity(0.18), in: .circle)
             .overlay(alignment: .bottomTrailing) {
                 AvatarView(BillText.avatar(of: bill.paidBy, in: group), size: 22)
-                    .padding(2)
-                    .background(Color.backdropDeep, in: .circle)
                     .offset(x: 4, y: 4)
             }
             .accessibilityElement()
@@ -142,24 +133,30 @@ struct BillDetailView: View {
         }
     }
 
+    /// White, like the app's primary buttons, chip-sized.
     private func chip(_ title: Text, systemImage: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label { title } icon: { Image(systemName: systemImage) }
                 .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.black)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
+                .background(.white, in: .capsule)
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .capsule)
     }
 
     // MARK: - People
 
     private var people: some View {
         VStack(alignment: .leading, spacing: 10) {
+            // Styled like the squabble info page's section titles.
             Text("People in split · \(sharers.count)", comment: "Bill details: heading over everyone's part; how many share the bill.")
-                .font(.title3.weight(.semibold))
+                .font(.footnote.weight(.semibold))
+                .textCase(.uppercase)
+                .foregroundStyle(.white.opacity(0.7))
+                .padding(.horizontal, 4)
             VStack(spacing: 0) {
                 ForEach(sharers, id: \.self) { person in
                     row(person)
@@ -214,36 +211,13 @@ struct BillDetailView: View {
             return (String(localized: "Paid \(bill.total.formatted())", comment: "Bill split: under the person who paid; the total."), quiet)
         }
         if bill.paidBy == uid {
-            return (String(localized: "Owes you", comment: "Bill split: under someone who owes the user for this bill."), Color.backdropTop)
+            // Revolut's wording here, where the split page has "Owes you".
+            return (String(localized: "You're owed", comment: "Bill details: under someone who owes the user their part of this bill."), Color.backdropTop)
         }
         let payer = BillText.name(of: bill.paidBy, in: group, me: uid)
         if person == uid {
             return (String(localized: "You owe \(payer)", comment: "Bill split: under the user, who owes the payer; the payer's name."), Color.balanceRedTop)
         }
         return (String(localized: "Owes \(payer)", comment: "Bill split: under someone who owes the payer; the payer's name."), quiet)
-    }
-
-    // MARK: - Footer
-
-    private var footer: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(
-                "Added by \(BillText.nameInPhrase(of: bill.createdBy, in: group, me: uid)), \(Self.time(bill.createdAt))",
-                comment: "Bill details: who added it, then the date and time."
-            )
-            if bill.isEdited {
-                Text(
-                    "Edited by \(BillText.nameInPhrase(of: bill.updatedBy, in: group, me: uid)), \(Self.time(bill.updatedAt))",
-                    comment: "Bill details: who last edited it, then the date and time."
-                )
-            }
-        }
-        .font(.footnote)
-        .foregroundStyle(.white.opacity(0.6))
-        .padding(.horizontal, 4)
-    }
-
-    private static func time(_ date: Date?) -> String {
-        (date ?? .now).formatted(date: .abbreviated, time: .shortened)
     }
 }

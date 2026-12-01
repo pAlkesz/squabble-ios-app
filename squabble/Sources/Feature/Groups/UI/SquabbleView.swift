@@ -261,7 +261,8 @@ struct SquabbleView: View {
                     onSave: { chat.save($0, isNew: false) },
                     onDelete: { chat.delete(bill, by: uid) }
                 )
-                .presentationBackground { ProfileBackdrop() }
+                // The bill form's own background, which Edit pushes inside it.
+                .presentationBackground(Color.backdropDeep)
             }
         }
         .fullScreenCover(item: $menu) { open in

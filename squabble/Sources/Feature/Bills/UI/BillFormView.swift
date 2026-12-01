@@ -1,4 +1,6 @@
 import SwiftUI
+// The keyboard notification's name only.
+import UIKit
 
 /// Adds or edits a bill, in two pages like a payment: how much and what for, worked out on the
 /// calculator pad, then who paid and how it's split (`BillSplitView`). A new bill is its own
@@ -25,6 +27,7 @@ struct BillFormView: View {
     @State private var padHeight: CGFloat = 0
     /// The page's height with no keyboard up, to tell how far the keyboard reaches.
     @State private var fullPageSize: CGSize = .zero
+    @State private var isKeyboardUp = false
     @FocusState private var isTitleFocused: Bool
 
     init(draft: BillDraft, group: SquabbleGroup, uid: String, isPushed: Bool = false, onSave: @escaping (Bill, _ isNew: Bool) -> Void) {
@@ -81,9 +84,16 @@ struct BillFormView: View {
                 : 0)
         }
         .onGeometryChange(for: CGSize.self, of: \.size) { size in
-            if size.width != fullPageSize.width || size.height > fullPageSize.height {
+            // With no keyboard anywhere near, the page is as tall as it gets: take it as it is,
+            // smaller too. A first size measured mid-push (as an edit inside the bill's details)
+            // came out taller than the page and pushed the pad's bottom row off the sheet.
+            if !isKeyboardUp || size.width != fullPageSize.width || size.height > fullPageSize.height {
                 fullPageSize = size
             }
+        }
+        // Only to know when the page's height can be trusted again, never to move anything.
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidHideNotification)) { _ in
+            isKeyboardUp = false
         }
         .navigationTitle(draft.isNew
             ? Text("Add a bill", comment: "Squabble page: button at the bottom that adds a bill.")
@@ -178,16 +188,22 @@ struct BillFormView: View {
     }
 
     private var titleField: some View {
-        // The hint is drawn here rather than as the field's prompt: UIKit lays its placeholder
-        // out again inside the keyboard's animation as the field lets go, and it dropped to the
-        // bottom of the sheet and slid back up.
+        // The hint, and the title while the field isn't being edited, are drawn here and
+        // UIKit's own are hidden: as the field lets go, UIKit lays its text out again inside
+        // the keyboard's animation, and it dropped to the bottom of the sheet and slid back up.
         TextField(text: Binding(get: { draft.title }, set: { draft.setTitle($0) })) { EmptyView() }
+        .foregroundStyle(isTitleFocused ? .white : .clear)
         .background(alignment: .leading) {
-            if draft.title.isEmpty {
-                Text("What was it for?", comment: "Bill form: placeholder in the title field.")
-                    .foregroundStyle(.white.opacity(0.5))
-                    .accessibilityHidden(true)
+            Group {
+                if draft.title.isEmpty {
+                    Text("What was it for?", comment: "Bill form: placeholder in the title field.")
+                        .foregroundStyle(.white.opacity(0.5))
+                } else if !isTitleFocused {
+                    Text(verbatim: draft.title)
+                        .lineLimit(1)
+                }
             }
+            .accessibilityHidden(true)
         }
         .accessibilityLabel(Text("What was it for?", comment: "Bill form: placeholder in the title field."))
         .focused($isTitleFocused)
@@ -222,6 +238,8 @@ struct BillFormView: View {
 
     /// The keyboard slides up over the pad, which goes once it's covered.
     private func editTitle() {
+        // Before the keyboard moves anything: its notice arrives after the page has shrunk.
+        isKeyboardUp = true
         isTitleFocused = true
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(250))

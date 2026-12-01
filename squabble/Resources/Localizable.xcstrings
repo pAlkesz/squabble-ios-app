@@ -949,6 +949,17 @@
         }
       }
     },
+    "You're owed" : {
+      "comment" : "Bill details: under someone who owes the user their part of this bill.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neked jár"
+          }
+        }
+      }
+    },
     "You: %@" : {
       "comment" : "Squabble row: the user's own latest message.",
       "localizations" : {
@@ -3739,28 +3750,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fizette: %1$@ · %2$@"
-          }
-        }
-      }
-    },
-    "Added by %@, %@" : {
-      "comment" : "Bill details: who added it, then the date and time.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hozzáadta: %1$@, %2$@"
-          }
-        }
-      }
-    },
-    "Edited by %@, %@" : {
-      "comment" : "Bill details: who last edited it, then the date and time.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Szerkesztette: %1$@, %2$@"
           }
         }
       }

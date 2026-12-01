@@ -63,14 +63,15 @@ newest at the bottom. The composer sits at the bottom.
     menu closes. A tap that opens a refused message's menu comes only once it's sure it isn't a
     long press, after the page's tap-to-dismiss has already sent the keyboard off, so the page
     remembers the keyboard as it was at that tap. Without the keyboard nothing is held.
-- **Tap a bill or settlement:** a sheet with its details, laid out like Revolut's (Dec 1,
-  2026; refs `design/local/revolut/47`–`49`): the total large, the title, the day and time, the
-  bill icon with the payer's avatar on its corner; **Delete** and **Edit** chips (any member,
-  per [Bills](bills.md)); "People in split · N", the payer first, then you, each with their part
-  and what it means for you ("Owes you" in green, "You owe Anna" in red, others' quiet); then
-  who added and last edited it. **Edit** pushes the bill form inside the sheet (refs `46`),
-  with the pad up and a back button that asks before discarding changes; saving comes back to
-  the details.
+- **Tap a bill or settlement:** a full-height sheet with its details, laid out like Revolut's
+  (Dec 1, 2026; refs `design/local/revolut/47`–`49`), on the bill form's dark background: the
+  total large, the title and the day and time smaller, the bill icon with the payer's avatar
+  on its corner; white **Delete** and **Edit** chips (any member, any time, per
+  [Bills](bills.md)); a "People in split · N" section title like the info page's, then the payer
+  first, then you, each with their part and what it means for you ("You're owed" in green,
+  "You owe Anna" in red, others' quiet). No "added by"/"edited by" lines: the chat already
+  says. **Edit** pushes the bill form inside the sheet (refs `46`), with the pad up and a back
+  button that asks before discarding changes; saving comes back to the details.
 - **Tap a message:** nothing.
 - **Reactions:** one emoji per person per entry; choosing your own again in the long-press
   menu removes it, once the menu has closed (so the copy still matches the message). A pill
