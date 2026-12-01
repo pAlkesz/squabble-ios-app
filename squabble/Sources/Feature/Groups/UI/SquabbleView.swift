@@ -348,6 +348,8 @@ struct SquabbleView: View {
             message: message,
             author: group.members[message.authorID],
             replyAuthorName: message.replyTo.map { ChatMessageRow.name(of: group.members[$0.authorID]) },
+            quotedBill: message.replyTo.flatMap { chat.bill(id: $0.messageID) },
+            group: group,
             isMine: message.authorID == uid,
             startsRun: startsRun,
             endsRun: endsRun,
@@ -361,26 +363,15 @@ struct SquabbleView: View {
             onShowQuoted: { id in
                 guard chat.message(id: id) != nil || chat.bill(id: id) != nil else { return }
                 withAnimation(.snappy) { proxy.scrollTo(id, anchor: .center) }
-            }
+            },
+            isConfirmingDelete: Binding(get: { deleting?.id == message.id }, set: { if !$0 { deleting = nil } }),
+            onConfirmDelete: { chat.delete(message, lastActivity: group.lastActivity) }
         )
         .swipeToReply(isMine: message.authorID == uid, isEnabled: !message.isDeleted && !message.wasRefused) {
             reply(to: ChatReply(quoting: message))
             isComposing = true
         }
-        // On the message, so on a wide screen it points at it rather than the whole list.
-        .confirmationDialog(
-            Text("Delete this message?", comment: "Chat: title of the delete confirmation."),
-            isPresented: Binding(get: { deleting?.id == message.id }, set: { if !$0 { deleting = nil } }),
-            titleVisibility: .visible
-        ) {
-            Button(role: .destructive) {
-                chat.delete(message, lastActivity: group.lastActivity)
-            } label: {
-                Text("Delete for everyone", comment: "Chat: confirms deleting a message.")
-            }
-        } message: {
-            Text("Everyone will see that a message was deleted, just not what it said.", comment: "Chat: explanation in the delete confirmation.")
-        }
+
     }
 
     private func retryLoading() {

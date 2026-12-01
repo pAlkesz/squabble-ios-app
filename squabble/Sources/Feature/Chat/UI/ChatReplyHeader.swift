@@ -11,6 +11,10 @@ struct ChatReplyHeader: View {
     let quotedName: String
     let myUID: String?
     let isMine: Bool
+    /// When it answers a bill that's loaded: the whole bill, faded, rather than its one-line
+    /// preview, so it reads as that bill.
+    var quotedBill: Bill?
+    var group: SquabbleGroup?
     let onShowQuoted: (String) -> Void
 
     /// How far the reply's bubble covers the quote.
@@ -32,15 +36,21 @@ struct ChatReplyHeader: View {
             Button {
                 onShowQuoted(reply.messageID)
             } label: {
-                Text(verbatim: preview)
-                    .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.55))
-                    .lineLimit(3)
-                    .multilineTextAlignment(.leading)
-                    .padding(.horizontal, 14)
-                    .padding(.top, 9)
-                    .padding(.bottom, 9 + Self.overlap)
-                    .background(.white.opacity(0.06), in: .rect(cornerRadius: SquabbleMetrics.bubbleCornerRadius))
+                if let quotedBill, let group, !quotedBill.isDeleted {
+                    BillBubble(bill: quotedBill, group: group, myUID: myUID, hasTail: false)
+                        .padding(.bottom, Self.overlap)
+                        .opacity(0.45)
+                } else {
+                    Text(verbatim: preview)
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.55))
+                        .lineLimit(3)
+                        .multilineTextAlignment(.leading)
+                        .padding(.horizontal, 14)
+                        .padding(.top, 9)
+                        .padding(.bottom, 9 + Self.overlap)
+                        .background(.white.opacity(0.06), in: .rect(cornerRadius: SquabbleMetrics.bubbleCornerRadius))
+                }
             }
             .buttonStyle(.plain)
             .accessibilityHint(Text("Shows the message it answers", comment: "Chat: VoiceOver hint on the quoted message above a reply."))

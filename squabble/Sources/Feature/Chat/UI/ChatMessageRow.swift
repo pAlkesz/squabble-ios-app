@@ -7,6 +7,9 @@ struct ChatMessageRow: View {
     let message: ChatMessage
     let author: GroupMember?
     let replyAuthorName: String?
+    /// The bill a reply answers, when it answers a loaded one; see `ChatReplyHeader`.
+    var quotedBill: Bill?
+    var group: SquabbleGroup?
     let isMine: Bool
     let startsRun: Bool
     let endsRun: Bool
@@ -19,6 +22,9 @@ struct ChatMessageRow: View {
     let onOpenMenu: (FrameBox) -> Void
     let onShowReactions: () -> Void
     let onShowQuoted: (String) -> Void
+    /// The delete confirmation, which points at the bubble itself.
+    var isConfirmingDelete: Binding<Bool> = .constant(false)
+    var onConfirmDelete: () -> Void = {}
 
     /// The bubble's latest frame, kept out of SwiftUI state: it changes on every scroll, and
     /// only matters at the moment of a long press.
@@ -47,6 +53,8 @@ struct ChatMessageRow: View {
                         quotedName: replyAuthorName ?? Self.name(of: nil),
                         myUID: myUID,
                         isMine: isMine,
+                        quotedBill: quotedBill,
+                        group: group,
                         onShowQuoted: onShowQuoted
                     )
                 }
@@ -99,6 +107,18 @@ struct ChatMessageRow: View {
             erasesBehind: message.replyTo != nil
         )
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { bubbleFrame.rect = $0 }
+        // On the bubble, so it points at it rather than the whole row with its reply above.
+        .confirmationDialog(
+            Text("Delete this message?", comment: "Chat: title of the delete confirmation."),
+            isPresented: isConfirmingDelete,
+            titleVisibility: .visible
+        ) {
+            Button(role: .destructive, action: onConfirmDelete) {
+                Text("Delete for everyone", comment: "Chat: confirms deleting a message.")
+            }
+        } message: {
+            Text("Everyone will see that a message was deleted, just not what it said.", comment: "Chat: explanation in the delete confirmation.")
+        }
         .onLongPressGesture(minimumDuration: 0.3) {
             guard !message.isDeleted else { return }
             onOpenMenu(bubbleFrame)

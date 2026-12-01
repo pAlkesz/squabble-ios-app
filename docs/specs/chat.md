@@ -30,8 +30,12 @@ newest at the bottom. The composer sits at the bottom.
   the chip sits 8 pt from the corner, like theirs (`ChatBubble.contentInsets`).
   A deleted bill looks like a deleted message (Dec 1, 2026): a bubble on its adder's side with
   "You deleted “Dinner”" in quiet italics and the time; no menu, swipe or details.
-- **A reply to a bill** quotes it as its title and total ("Dinner · 25,00 €"), by whoever added
-  it; tapping the quote scrolls to the bill.
+- **A reply to a bill** shows the whole bill bubble, faded, as its quote (while the bill is
+  loaded; otherwise, and in the composer's banner, its title and total, "Dinner · 25,00 €"), by
+  whoever added it; tapping the quote scrolls to the bill. A bill card takes taps through a
+  button, with the long press alongside: a tap gesture there made the scroll view wait on it
+  through the reply swipe, and scrolls that began on a bill stalled (Dec 1, 2026).
+- **Delete confirmation** points at the message's bubble: the dialog sits on the bubble itself.
 - **Settlement entries:** "Marked as paid" pill, the amount large, "To <name>".
 - **Empty:** the ready state ("Your squabble is ready", the invite link, next steps).
 - The bar shows the name and, under it, the user's standing ("You're settled up", "You
