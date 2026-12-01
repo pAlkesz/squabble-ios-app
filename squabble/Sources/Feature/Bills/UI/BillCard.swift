@@ -58,6 +58,8 @@ struct BillCard: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
             .background(.white.opacity(0.12), in: .capsule)
+            // Revolut's chip sits closer to the corner than the text: 8 pt in, not 12.
+            .padding(.leading, -4)
             Text(verbatim: side.amount.formatted())
                 .font(.system(.title, design: .rounded, weight: .bold))
                 .lineLimit(1)

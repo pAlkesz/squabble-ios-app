@@ -14,8 +14,8 @@ struct ChatBubble: View {
     /// elsewhere it would cut a hole through to whatever is behind.
     var erasesBehind = false
 
-    /// Inside every bubble in the chat, bills' too.
-    static let contentInsets = EdgeInsets(top: 8, leading: 10, bottom: 8, trailing: 10)
+    /// Inside every bubble in the chat, bills' too: Revolut's, measured from its screenshots.
+    static let contentInsets = EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {

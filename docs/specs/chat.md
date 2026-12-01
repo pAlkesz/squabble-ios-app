@@ -26,7 +26,8 @@ newest at the bottom. The composer sits at the bottom.
   the user's side of it ("You owe Anna", "You lent", "You're not in this one"), that amount
   large, "<payer> paid <total> · <title>", the avatars of everyone sharing it (24 pt, at most
   five circles: past five, four and a "+N" for the rest), and the time. Padded like a
-  message bubble: 10 pt across, 8 pt top and bottom (`ChatBubble.contentInsets`).
+  message bubble: 12 pt across, 8 pt top and bottom, as measured on Revolut's;
+  the chip sits 8 pt from the corner, like theirs (`ChatBubble.contentInsets`).
   A deleted bill is one quiet line saying who deleted it.
 - **Settlement entries:** "Marked as paid" pill, the amount large, "To <name>".
 - **Empty:** the ready state ("Your squabble is ready", the invite link, next steps).
