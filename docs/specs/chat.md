@@ -181,8 +181,10 @@ groups/{gid}/messages/{messageId}
   list stays on the message it was on, as in Messenger, where only the scroll indicator moves:
   the scroll view keeps its offset from the top, so whenever the content grows or shrinks the
   view keeps its distance from the bottom instead: when the page lands, even mid-scroll, and
-  while at rest as the lazy stack swaps the new rows' estimated heights for measured ones over
-  the next frames (that second step, missing at first, still moved the list ~5 cm on a phone).
+  while at rest for 1.5 s after, as the lazy stack swaps the new rows' estimated heights for
+  measured ones (that second step, missing at first, still moved the list ~5 cm on a phone).
+  Only then (Dec 1, 2026): correcting any change at rest also caught rows measured below the
+  screen, where nothing needs keeping, and the list jumped as a fast scroll came to rest.
   Not when a message arrives at the bottom (it scrolls there) or a reaction pill changes
   (Nov 2026; scrolling to the old first entry afterwards, and animating the reaction pills'
   room on any change of the message set, both made the list swing). While there may be older

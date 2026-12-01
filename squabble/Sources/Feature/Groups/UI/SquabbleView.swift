@@ -34,6 +34,8 @@ struct SquabbleView: View {
     /// What the timeline held the last time the scroll view laid out, to tell what made its
     /// content grow or shrink.
     @State private var laidOut: TimelineLayout?
+    /// When the last older page landed, for `keepReadingPosition`.
+    @State private var olderPageLandedAt: Date?
     @FocusState private var isComposing: Bool
     /// The page's bottom safe area: the home indicator, plus the keyboard when it's up.
     @State private var bottomInset: CGFloat = 0
@@ -612,8 +614,14 @@ struct SquabbleView: View {
         }
         laidOut = layout
         let isOlderPage = layout.firstID != previous.firstID
+        if isOlderPage { olderPageLandedAt = .now }
+        // Only for an older page: as it lands, and at rest while the lazy stack swaps its rows'
+        // estimated heights for measured ones over the next moments. Not for any change at rest,
+        // which mostly meant rows measured below the screen, where nothing needs keeping, and
+        // made the list jump as a scroll came to rest.
+        let isOlderPageSettling = isSettled && olderPageLandedAt.map { Date.now.timeIntervalSince($0) < Self.olderPageSettleTime } == true
         guard layout.lastID == previous.lastID, layout.reactions == previous.reactions,
-              isOlderPage || isSettled else { return }
+              isOlderPage || isOlderPageSettling else { return }
         // Never under the message menu, nor as it opens: the lazy stack measures a row it had
         // only estimated just then, often one below the screen, and keeping the distance from the
         // bottom moved what the menu had just lifted (and made the cover slide in from below).
@@ -625,6 +633,9 @@ struct SquabbleView: View {
         // Its y is measured from the content's top edge; the offset includes the bar's inset.
         scrollPosition.scrollTo(y: target + new.contentInsets.top)
     }
+
+    /// Long enough for the lazy stack to measure a landed page's rows near the screen.
+    private static let olderPageSettleTime: TimeInterval = 1.5
 
     private struct TimelineLayout: Equatable {
         let firstID: String?
