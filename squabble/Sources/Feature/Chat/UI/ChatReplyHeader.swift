@@ -38,8 +38,8 @@ struct ChatReplyHeader: View {
             } label: {
                 if let quotedBill, let group, !quotedBill.isDeleted {
                     // Taller by the overlap, like the text quote, so the reply covers its
-                    // background rather than its time.
-                    BillBubble(bill: quotedBill, group: group, myUID: myUID, hasTail: false, extraBottom: Self.overlap)
+                    // background rather than its avatars.
+                    BillBubble(bill: quotedBill, group: group, myUID: myUID, hasTail: false, extraBottom: Self.overlap, showsTime: false)
                         .opacity(0.45)
                 } else {
                     Text(verbatim: preview)

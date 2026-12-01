@@ -10,6 +10,8 @@ struct BillBubble: View {
     let hasTail: Bool
     /// Room added under the content, for a quote that a reply's bubble overlaps.
     var extraBottom: CGFloat = 0
+    /// Off in a reply's quote, which shows no time, like a quoted message.
+    var showsTime = true
 
     /// Circles at most, as on Revolut: past that the last one counts the rest ("+3").
     private static let maxAvatars = 5
@@ -63,7 +65,7 @@ struct BillBubble: View {
             HStack(alignment: .bottom) {
                 avatars
                 Spacer(minLength: 24)
-                time
+                if showsTime { time }
             }
         }
     }

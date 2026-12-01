@@ -31,7 +31,7 @@ newest at the bottom. The composer sits at the bottom.
   A deleted bill looks like a deleted message (Dec 1, 2026): a bubble on its adder's side with
   "You deleted “Dinner”" in quiet italics and the time; no menu, swipe or details.
 - **A reply to a bill** shows the whole bill bubble, faded, as its quote, overlapped by the reply exactly like a
-  text quote (while the bill is
+  text quote and, like one, without its time (while the bill is
   loaded; otherwise, and in the composer's banner, its title and total, "Dinner · 25,00 €"), by
   whoever added it; tapping the quote scrolls to the bill. A bill card takes taps through a
   button, with the long press alongside: a tap gesture there made the scroll view wait on it
