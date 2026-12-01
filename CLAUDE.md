@@ -74,7 +74,7 @@ ObjC-based SDK, NoSQL modeling, `Sendable` friction under Swift 6.
 - **Cloud Functions** live in `functions/` (TypeScript, Node 22, `firebase-functions` +
   `firebase-admin`; `node_modules/` and the compiled `lib/` are gitignored). Deploy with
   `firebase deploy --only functions` — Claude deploys them itself, like the rules. Functions:
-  `updateBalances` and `createInviteForNewGroup` (Firestore triggers, retries on), `updateRates` (scheduled), the invite callables (`createInvite`, `resetInvite`, `previewInvite`, `joinGroup`, also
+  `updateBalances`, `updateBalancesForSettlement` and `createInviteForNewGroup` (Firestore triggers, retries on), `updateRates` (scheduled), the invite callables (`createInvite`, `resetInvite`, `previewInvite`, `joinGroup`, also
   first-generation, as the same service account) and `deleteUserData`, a first-generation `auth.user().onDelete` trigger (the
   newer API has no Auth delete trigger) with retries on, running as the Firebase Admin SDK
   service account (the project has no default Compute Engine account), which wipes `users/{uid}` and its
@@ -165,7 +165,9 @@ groups/{gid}/bills/{billId}      title, currency, totalMinor, paidBy, items (emb
                                  shares: { memberId: amountMinor }, date,
                                  frozen? (converted copy) + chapter? ← functions only,
                                  reactions? { uid: emoji } (each member their own)
-groups/{gid}/settlements/{id}    from, to, amountMinor, currency, createdAt
+groups/{gid}/settlements/{id}    from, to, amountMinor, currency, date, createdBy, createdAt,
+                                 deletedAt?, reactions? — recorded by payer or receiver, never
+                                 edited (docs/specs/settlements.md)
 groups/{gid}/reminders/{id}
 ```
 
@@ -501,13 +503,17 @@ stutters on a device even when the simulator looks smooth.
   scrolling page.
 - **Placeholder:** search on home has no destination.
 - **Bills, in progress** (`Feature/Bills`, spec `docs/specs/bills.md`): added from the chat's
-  composer in a sheet (`BillFormView`, split page pushed), shown in the timeline (`BillCard`,
+  composer in a sheet (`BillFormView`, split page pushed), shown in the timeline (`ChatCardRow`,
   details sheet), in any ECB currency. `updateBalances` keeps `groups/{id}.balances`; home
   converts them into one total (`HomeTotal`).
   Amounts are typed on the form's own `CalculatorPad` (an `AmountExpression`), never a
   `TextField`; bills in another currency are converted by `updateBalances` (`frozen`).
-- **Not started:** bills — capture, AI parsing, settlements,
-  reminders.
+- **Settling up** (`Feature/Settlements`, spec `docs/specs/settlements.md`, Dec 2026): Settle up
+  at the composer's right while the user owes or is owed, a sheet with their side of the
+  fewest-payments plan (`SettleUpPlan`), a pay page on the `CalculatorPad` with the receiver's
+  payment details, payments in the chat (`SettlementBubble`), and a "SETTLED" stamp at zero.
+  `updateBalancesForSettlement` counts them.
+- **Not started:** bills — capture, AI parsing, reminders.
 
 ### Screen conventions worth knowing
 

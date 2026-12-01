@@ -117,6 +117,7 @@ struct SettleUpSheet: View {
             ? Text("Who did you pay?", comment: "Settle up: title of the member list when the user records a payment they made.")
             : Text("Who paid you?", comment: "Settle up: title of the member list when the user records money they got."))
         .navigationBarTitleDisplayMode(.inline)
+        .containerBackground(.clear, for: .navigation)
     }
 
     private func section(_ title: Text, _ transfers: [SettleUpPlan.Transfer], step: @escaping (SettleUpPlan.Transfer) -> Step) -> some View {

@@ -12,6 +12,17 @@
         }
       }
     },
+    "%@ and %@ settled up after this bill. Changing it means someone owes again." : {
+      "comment" : "Bill details: warning before changing a bill that two people settled up after; the two names.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ és %2$@ e számla után rendezték a tartozást. Ha módosítod, valaki megint tartozni fog."
+          }
+        }
+      }
+    },
     "%@ deleted a message" : {
       "comment" : "Squabble row: the latest message was deleted by its author.",
       "localizations" : {
@@ -19,6 +30,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ törölt egy üzenetet"
+          }
+        }
+      }
+    },
+    "%@ deleted a payment" : {
+      "comment" : "Squabble row: someone deleted a recorded payment; their name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ törölt egy fizetést"
+          }
+        }
+      }
+    },
+    "%@ deleted a payment of %@" : {
+      "comment" : "Chat: line in place of a deleted payment; who deleted it, then its amount.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ törölt egy %2$@ összegű fizetést"
           }
         }
       }
@@ -52,6 +85,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@-kal több, mint 100%%. Nagyvonalú, de nem."
+          }
+        }
+      }
+    },
+    "%@ paid %@" : {
+      "comment" : "Payment: one member paid another back; the payer's name, then the receiver's.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ fizetett neki: %2$@"
+          }
+        }
+      }
+    },
+    "%@ paid you" : {
+      "comment" : "Payment: someone paid the user back; their name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ fizetett neked"
+          }
+        }
+      }
+    },
+    "%@ pays you" : {
+      "comment" : "Settle up: above the amount, when someone pays the user; their name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ fizet neked"
+          }
+        }
+      }
+    },
+    "%@ recorded a payment" : {
+      "comment" : "Squabble row: someone recorded money paid back; their name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ rögzített egy fizetést"
           }
         }
       }
@@ -155,6 +232,28 @@
         }
       }
     },
+    "After this, someone owes the other one instead. Generous, or a typo?" : {
+      "comment" : "Settle up: explanation in the warning when the amount is more than settles it.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ezután a másik fél lesz adós. Nagyvonalúság, vagy elírás?"
+          }
+        }
+      }
+    },
+    "Already settled up" : {
+      "comment" : "Bill details: title of the warning before changing a bill that people settled up after.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Már elszámoltak"
+          }
+        }
+      }
+    },
     "Animals & nature" : {
       "comment" : "Emoji picker: group heading.",
       "localizations" : {
@@ -173,6 +272,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nem érjük el a szervert. Az üzenetek megjönnek, amint válaszol."
+          }
+        }
+      }
+    },
+    "Change it anyway" : {
+      "comment" : "Bill details: edits a bill that people settled up after.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akkor is módosítom"
           }
         }
       }
@@ -199,6 +309,17 @@
         }
       }
     },
+    "Coming your way" : {
+      "comment" : "Settle up: heading over the payments the user should get.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Úton feléd"
+          }
+        }
+      }
+    },
     "Converting to %@…" : {
       "comment" : "Bill details: a bill in another currency the server hasn't converted yet; the squabble's currency.",
       "localizations" : {
@@ -206,6 +327,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Átváltás folyamatban: %@…"
+          }
+        }
+      }
+    },
+    "Copies the account number" : {
+      "comment" : "Settle up: VoiceOver hint on a bank account.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kimásolja a számlaszámot"
           }
         }
       }
@@ -239,6 +371,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tizedesjel"
+          }
+        }
+      }
+    },
+    "Delete anyway" : {
+      "comment" : "Bill details: deletes a bill that people settled up after.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akkor is törlöm"
+          }
+        }
+      }
+    },
+    "Delete this payment?" : {
+      "comment" : "Payment details: title of the delete confirmation.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Töröljük ezt a fizetést?"
           }
         }
       }
@@ -298,6 +452,17 @@
         }
       }
     },
+    "Got paid" : {
+      "comment" : "Settle up: title of the page recording money the user got.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megkaptad"
+          }
+        }
+      }
+    },
     "Harassment or bullying" : {
       "comment" : "Report sheet: reason for reporting a message.",
       "localizations" : {
@@ -353,6 +518,39 @@
         }
       }
     },
+    "Mark as paid" : {
+      "comment" : "Settle up: button that records the user's payment.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kifizettem"
+          }
+        }
+      }
+    },
+    "Mark as received" : {
+      "comment" : "Settle up: button that records money the user got.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megkaptam"
+          }
+        }
+      }
+    },
+    "Marked as paid" : {
+      "comment" : "Payment in the chat: the pill on a recorded payment.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kifizetve"
+          }
+        }
+      }
+    },
     "Minus" : {
       "comment" : "Calculator pad: the − key, for VoiceOver.",
       "localizations" : {
@@ -397,6 +595,17 @@
         }
       }
     },
+    "No payment details. Ask them, or pay in cash and hope for a receipt." : {
+      "comment" : "Settle up: the receiver has no payment details.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs megadva fizetési mód. Kérdezd meg, vagy fizess készpénzben, és reménykedj egy nyugtában."
+          }
+        }
+      }
+    },
     "Not sent" : {
       "comment" : "Chat: title of the options for a message the server refused.",
       "extractionState" : "stale",
@@ -427,6 +636,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tárgyak"
+          }
+        }
+      }
+    },
+    "Opens the payment link" : {
+      "comment" : "Settle up: VoiceOver hint on a payment link.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megnyitja a fizetési linket"
           }
         }
       }
@@ -471,6 +691,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fizette: %@"
+          }
+        }
+      }
+    },
+    "Pay back" : {
+      "comment" : "Settle up: title of the page recording a payment the user made.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visszafizetés"
           }
         }
       }
@@ -552,6 +783,28 @@
         }
       }
     },
+    "Received %@" : {
+      "comment" : "Payment details: under the person who was paid back; the amount.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapott: %@"
+          }
+        }
+      }
+    },
+    "Record it anyway" : {
+      "comment" : "Settle up: records an amount that's more than settles it.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akkor is rögzítem"
+          }
+        }
+      }
+    },
     "Report message" : {
       "comment" : "Report sheet: title.",
       "localizations" : {
@@ -618,6 +871,17 @@
         }
       }
     },
+    "Send it to" : {
+      "comment" : "Settle up: heading over the receiver's payment details.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ide küldd"
+          }
+        }
+      }
+    },
     "Send report" : {
       "comment" : "Report sheet: button that sends the report.",
       "localizations" : {
@@ -636,6 +900,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Újra próbáljuk…"
+          }
+        }
+      }
+    },
+    "Settle up" : {
+      "comment" : "Settle up: the composer's button and the title of its sheet.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rendezzük"
+          }
+        }
+      }
+    },
+    "SETTLED" : {
+      "comment" : "Settle up: the rubber stamp shown when a payment brings the user to zero.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RENDEZVE"
           }
         }
       }
@@ -691,6 +977,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Smiley-k és érzelmek"
+          }
+        }
+      }
+    },
+    "Someone else" : {
+      "comment" : "Settle up: row for recording a payment to or from someone outside the suggestions.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valaki más"
           }
         }
       }
@@ -772,6 +1069,17 @@
         }
       }
     },
+    "That's more than it takes" : {
+      "comment" : "Settle up: title of the warning when the amount is more than settles it.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez több, mint amennyi kell"
+          }
+        }
+      }
+    },
     "The chat stopped updating" : {
       "comment" : "Chat: notice at the top when new messages stopped arriving because of an error.",
       "localizations" : {
@@ -790,6 +1098,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A chat nem hajlandó betölteni"
+          }
+        }
+      }
+    },
+    "The debt comes back, and everyone will see it was you." : {
+      "comment" : "Payment details: explanation in the delete confirmation.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A tartozás visszatér, és mindenki látni fogja, hogy te voltál."
           }
         }
       }
@@ -872,6 +1191,28 @@
         }
       }
     },
+    "Who did you pay?" : {
+      "comment" : "Settle up: title of the member list when the user records a payment they made.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kinek fizettél?"
+          }
+        }
+      }
+    },
+    "Who paid you?" : {
+      "comment" : "Settle up: title of the member list when the user records money they got.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ki fizetett neked?"
+          }
+        }
+      }
+    },
     "Who paid?" : {
       "comment" : "Bill split: title of the page that picks who paid the bill.",
       "localizations" : {
@@ -905,6 +1246,28 @@
         }
       }
     },
+    "You deleted a payment" : {
+      "comment" : "Squabble row: the user deleted a recorded payment.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Töröltél egy fizetést"
+          }
+        }
+      }
+    },
+    "You deleted a payment of %@" : {
+      "comment" : "Chat: line in place of a payment the user deleted; its amount.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Töröltél egy %@ összegű fizetést"
+          }
+        }
+      }
+    },
     "You edited “%@”" : {
       "comment" : "Squabble row: the user edited a bill.",
       "localizations" : {
@@ -912,6 +1275,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Szerkesztetted ezt: „%@”"
+          }
+        }
+      }
+    },
+    "You paid %@" : {
+      "comment" : "Payment: the user paid someone back; their name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fizettél neki: %@"
+          }
+        }
+      }
+    },
+    "You pay" : {
+      "comment" : "Settle up: heading over the payments the user should make.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te fizetsz"
+          }
+        }
+      }
+    },
+    "You pay %@" : {
+      "comment" : "Settle up: above the amount, when the user pays someone; their name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te fizetsz neki: %@"
+          }
+        }
+      }
+    },
+    "You recorded a payment" : {
+      "comment" : "Squabble row: the user recorded money paid back.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rögzítettél egy fizetést"
           }
         }
       }

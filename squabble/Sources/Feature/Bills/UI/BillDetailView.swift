@@ -7,12 +7,16 @@ struct BillDetailView: View {
     let bill: Bill
     let group: SquabbleGroup
     let uid: String
+    /// A payment between two people on this bill, recorded after it: changing the bill now
+    /// means someone owes again, so Edit and Delete ask first (docs/specs/bills.md).
+    var settledAfter: Settlement?
     let onSave: (Bill) -> Void
     let onDelete: () -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var isConfirmingDelete = false
     @State private var isEditing = false
+    @State private var isConfirmingEdit = false
 
     var body: some View {
         NavigationStack {
@@ -114,7 +118,9 @@ struct BillDetailView: View {
                 isConfirmingDelete = true
             }
             .confirmationDialog(
-                Text("Delete this bill?", comment: "Bill details: title of the delete confirmation."),
+                settledAfter == nil
+                    ? Text("Delete this bill?", comment: "Bill details: title of the delete confirmation.")
+                    : alreadySettledTitle,
                 isPresented: $isConfirmingDelete,
                 titleVisibility: .visible
             ) {
@@ -122,15 +128,47 @@ struct BillDetailView: View {
                     dismiss()
                     onDelete()
                 } label: {
-                    Text("Delete for everyone", comment: "Chat: confirms deleting a message.")
+                    settledAfter == nil
+                        ? Text("Delete for everyone", comment: "Chat: confirms deleting a message.")
+                        : Text("Delete anyway", comment: "Bill details: deletes a bill that people settled up after.")
                 }
             } message: {
-                Text("Everyone's balance changes, and everyone will see it was you.", comment: "Bill details: explanation in the delete confirmation.")
+                if let settledAfter {
+                    alreadySettledMessage(settledAfter)
+                } else {
+                    Text("Everyone's balance changes, and everyone will see it was you.", comment: "Bill details: explanation in the delete confirmation.")
+                }
             }
             chip(Text("Edit", comment: "Bill details: button that opens the form."), systemImage: "pencil") {
-                isEditing = true
+                if settledAfter == nil {
+                    isEditing = true
+                } else {
+                    isConfirmingEdit = true
+                }
+            }
+            .confirmationDialog(alreadySettledTitle, isPresented: $isConfirmingEdit, titleVisibility: .visible) {
+                Button {
+                    isEditing = true
+                } label: {
+                    Text("Change it anyway", comment: "Bill details: edits a bill that people settled up after.")
+                }
+            } message: {
+                if let settledAfter { alreadySettledMessage(settledAfter) }
             }
         }
+    }
+
+    private var alreadySettledTitle: Text {
+        Text("Already settled up", comment: "Bill details: title of the warning before changing a bill that people settled up after.")
+    }
+
+    private func alreadySettledMessage(_ settlement: Settlement) -> Text {
+        let payer = BillText.name(of: settlement.from, in: group, me: uid)
+        let receiver = BillText.nameInPhrase(of: settlement.to, in: group, me: uid)
+        return Text(
+            "\(payer) and \(receiver) settled up after this bill. Changing it means someone owes again.",
+            comment: "Bill details: warning before changing a bill that two people settled up after; the two names."
+        )
     }
 
     /// White, like the app's primary buttons, chip-sized.

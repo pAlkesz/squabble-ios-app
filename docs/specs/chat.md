@@ -2,8 +2,8 @@
 
 **Status:** Partly built (Nov 2026). Built: text messages, day headers, runs, replies,
 reactions, copy, delete, report, the composer, paging, rules and account-deletion cleanup.
-Bill entries, their details sheet, Add a bill, and the standing in the bar.
-Not built: settlement entries, system lines, and reactions and replies on bills.
+Bill and payment entries, their details sheets, reactions and replies on them, Add a bill,
+Settle up ([Settling up](settlements.md)), and the standing in the bar. Not built: system lines.
 
 ## Summary
 
@@ -17,12 +17,12 @@ newest at the bottom. The composer sits at the bottom.
   lines ("Anna joined", "Pál started the squabble"). Day separators ("Today", "Tue",
   "Sep 30") break it up.
 - **Own messages on the right**, others on the left with the author's avatar; consecutive
-  entries from one author (messages and the bills they added, same day, at most 5 minutes
+  entries from one author (messages and the bills and payments they added, same day, at most 5 minutes
   apart) group together into a run: the avatar and a curled tail (`ChatBubbleShape`, as in
   Revolut's chat) on the last bubble only, the name on the first message, and again on a
-  message right after a bill, since the card doesn't say who added it. A deleted bill
-  breaks a run (Nov 2026).
-- **Bill entries** are cards (`BillCard`), on the right when the user added them: a pill with
+  message right after a bill, since the card doesn't say who added it. A deleted bill or
+  payment breaks a run (Nov 2026).
+- **Bill entries** are cards (`BillBubble` in a `ChatCardRow`), on the right when the user added them: a pill with
   the user's side of it ("You owe Anna", "You lent", "You're not in this one"), that amount
   large, "<payer> paid <total> · <title>", the avatars of everyone sharing it (24 pt, at most
   five circles: past five, four and a "+N" for the rest), and the time. Padded like a
@@ -37,7 +37,9 @@ newest at the bottom. The composer sits at the bottom.
   button, with the long press alongside: a tap gesture there made the scroll view wait on it
   through the reply swipe, and scrolls that began on a bill stalled (Dec 1, 2026).
 - **Delete confirmation** points at the message's bubble: the dialog sits on the bubble itself.
-- **Settlement entries:** "Marked as paid" pill, the amount large, "To <name>".
+- **Settlement entries** (Dec 2, 2026): a "Marked as paid" pill with a green tick, the amount
+  large, "You paid Béla" / "Anna paid you" / "Anna paid Béla", and the time; in runs with
+  messages and bills, like a bill card. Details in [Settling up](settlements.md).
 - **Empty:** the ready state ("Your squabble is ready", the invite link, next steps).
 - The bar shows the name and, under it, the user's standing ("You're settled up", "You
   owe 12 €", "You're owed 30 €").

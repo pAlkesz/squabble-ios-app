@@ -68,6 +68,8 @@ struct SettlePaymentView: View {
             : Text("Got paid", comment: "Settle up: title of the page recording money the user got."))
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaBar(edge: .bottom) { bottomBar }
+        // The sheet's own background, not the stack's default grey.
+        .containerBackground(.clear, for: .navigation)
         .sensoryFeedback(.success, trigger: copiedID) { _, new in new != nil }
     }
 

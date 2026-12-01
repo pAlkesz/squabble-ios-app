@@ -271,6 +271,11 @@ struct SquabbleView: View {
                     bill: bill,
                     group: group,
                     uid: uid,
+                    settledAfter: chat.settlements.last { settlement in
+                        !settlement.isDeleted
+                            && (settlement.createdAt ?? .now) > (bill.createdAt ?? .now)
+                            && bill.involves(settlement.from) && bill.involves(settlement.to)
+                    },
                     onSave: { chat.save($0, isNew: false) },
                     onDelete: { chat.delete(bill, by: uid) }
                 )

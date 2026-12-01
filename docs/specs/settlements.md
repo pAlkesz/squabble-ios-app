@@ -1,6 +1,8 @@
 # Settling up
 
-**Status:** Draft (Dec 1, 2026). Depends on [Bills](bills.md) and [Chat](chat.md).
+**Status:** Built (Dec 2, 2026). Depends on [Bills](bills.md) and [Chat](chat.md). Not yet:
+converting a settlement left behind by a currency change (that comes with changing the
+currency, [Groups](groups.md#currency)).
 
 ## Summary
 
@@ -38,19 +40,26 @@ As planned in [Bills](bills.md#data-model-planned):
 ```
 groups/{gid}/settlements/{id}
   from: uid, to: uid, amountMinor, currency, date, createdBy, createdAt,
-  updatedBy?, deletedAt?, reactions?: { uid: emoji }
-  frozen?, chapter?                       ← written only by the function
+  updatedBy, updatedAt, deletedAt?, reactions?: { uid: emoji }
+  chapter?                                ← written only by the function, once chapters exist
 ```
 
 - `from` paid `to`; they're different members, and the person recording it is one of them.
-- `currency` is the squabble's; `amountMinor` is above zero and at most 10^12.
+- `currency` is the squabble's, which the rules check against the group; `amountMinor` is
+  above zero and at most 10^12. The function counts one in another currency (which only a
+  currency change could leave behind) as nothing, and logs it, until conversion is built.
 - `date` is the day it's recorded, like a bill's.
 - Deleting keeps the document, marked `deletedAt`, like a bill: the chat says who deleted it.
-- `updateBalances` also triggers on settlements: a balance is what someone paid − their
-  shares + settlements paid − settlements received. The app bumps the group's `updatedAt`
+- `updateBalancesForSettlement` triggers on settlements and recounts like `updateBalances`
+  (which now reads settlements too): a balance is what someone paid − their shares +
+  settlements paid − settlements received. Someone who paid or got a settlement counts as
+  involved (`involvedIds`), like someone on a bill. A reaction-only change recounts nothing. The app bumps the group's `updatedAt`
   and `lastActivity` in the same batch, as for bills.
-- Rules: the same shape checks as bills, reactions as for bills, and nothing in a closed
-  chapter or an archived squabble.
+- Rules: the shape above, only current members on either side, the recorder one of them,
+  never edited (only deleted, by any member, or reacted to, each member their own), and
+  nothing in an archived squabble. Tested in `emulator/rules/firestore.test.mjs`.
+- Activity for the lists: `settlementAdded` / `settlementDeleted`, with no text, since an
+  amount reads differently in every language: "Anna recorded a payment".
 - Settlements involve real people's money, so `deleteUserData` keeps them: they belong to
   the squabble, like bills.
 
@@ -85,6 +94,32 @@ groups/{gid}/settlements/{id}
   "Marked as paid" / "Kifizetve" pill, the amount large, then "You paid Béla" or
   "Anna paid Béla". Money records stay plain; the jokes live in empty states and prompts.
 
+## The plan and the screens
+
+- `SettleUpPlan` turns the stored balances into payments: the one who owes the most pays the
+  one owed the most, ties by uid, so every phone agrees. `SettleUpPlan.overshoots` is the
+  "past zero" check: the payer would end up owed, or the receiver owing.
+- The composer's **Settle up** (`ChatComposer`) shows while the user's balance isn't zero and
+  they aren't typing. `SettleUpSheet` lists their side of the plan and **Someone else**
+  (any other current member: paying them while the user owes, else money in);
+  `SettlePaymentView` is the pay page; `SettledStamp` is the celebration.
+- Payment details on the pay page: tapping a bank account copies its number (a tick for a
+  moment, a success haptic); tapping a link opens it, with the amount filled in where the
+  provider takes one: PayPal.me in the path ("…/12.50EUR"), Wise as `?currency=&amount=` as
+  its Quick Pay links do. Revolut.me has no documented way (checked Dec 2026), so it opens
+  plain. Amounts in links are written "12.50" whatever the locale (`Money.plainDecimal`).
+- In the chat a payment is a `SettlementBubble` in a `ChatCardRow` (shared with bills): runs,
+  tail, long-press menu (reactions, Reply), swipe to reply, its own reaction pill. A reply
+  quotes it as the faded bubble; elsewhere as "Marked as paid · 62,50 €". Deleted, it's a line
+  like a deleted bill's: "You deleted a payment of 62,50 €". Tapping opens
+  `SettlementDetailView`: the amount, who paid whom and when, Delete (confirmed: "The debt
+  comes back"), then the two people.
+- **Editing or deleting a bill** that two of its people settled after (a payment recorded
+  later between two people on it, among those loaded) asks first, as decided in
+  [Bills](bills.md#decisions).
+- The celebration plays when recording takes the user's balance from non-zero to exactly zero,
+  judged from the balance at that moment, without waiting for the server.
+
 ## Flow
 
 1. **Settle up** in the composer opens a sheet: "Settle up" with the user's standing.
@@ -100,5 +135,4 @@ groups/{gid}/settlements/{id}
 
 ## Open questions
 
-None at the product level. Whether Revolut and Wise links can carry an amount is checked
-when building.
+None.

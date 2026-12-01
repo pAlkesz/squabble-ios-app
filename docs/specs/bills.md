@@ -6,8 +6,10 @@
   form"), split by amount, percent or shares, in any currency the ECB publishes, converted at
   the rate of the bill's day (`frozen`); their chat cards and details, balances kept by
   `updateBalances`, the rules, and balances on home, the squabbles list and the squabble page.
-- **Not built yet:** `chapter` and changing a squabble's currency, items, settlements,
-  settle-up suggestions, reactions and replies on bills, reminders, AI parsing.
+- **Built since:** reactions and replies on bills; settlements and settle-up suggestions,
+  with the "Already settled up" warning ([Settling up](settlements.md), Dec 2, 2026).
+- **Not built yet:** `chapter` and changing a squabble's currency, items, reminders,
+  AI parsing.
 
 ## Summary
 
@@ -51,12 +53,12 @@ in the same form.
   honest mistakes unfixable. Editing or deleting a bill dated before a settlement between any
   two people on it first asks, in the usual confirmation dialog: "Already settled up" — "Anna
   and Béla settled up after this bill. Changing it means someone owes again." with **Change it
-  anyway** / Cancel (delete: **Delete anyway**). To build with settlements.
+  anyway** / Cancel (delete: **Delete anyway**). Built Dec 2, 2026.
 - **HUF is split in whole forints** (Nov 2026). See "Currency precision" below.
 - **A bill is dated the day it's added** (Nov 30, 2026): the form has no date. An edit keeps
   the bill's day.
-- Order of building: manual bills and the split algorithm → AI parsing → settlements →
-  reminders.
+- Order of building: manual bills and the split algorithm → settlements (moved ahead of AI
+  parsing, Dec 2026) → AI parsing → reminders.
 
 ## Data model (planned)
 

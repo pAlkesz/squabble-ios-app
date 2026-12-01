@@ -142,11 +142,19 @@ const bill = (groupId, id, currency, title, paidBy, shares, createdAt, more = {}
     paidBy, split: "equally", shares, createdBy: paidBy, createdAt, updatedBy: paidBy, updatedAt: createdAt, ...more,
   });
 const exactly = { split: "exactly" };
+// Payments back; the `updateBalancesForSettlement` function counts them in.
+const settlement = (groupId, id, from, to, amountMinor, createdBy, createdAt, more = {}) =>
+  db.doc(`groups/${groupId}/settlements/${id}`).set({
+    from, to, amountMinor, currency: "EUR", date: createdAt.toDate().toISOString().slice(0, 10),
+    createdBy, createdAt, updatedBy: createdBy, updatedAt: createdAt, ...more,
+  });
 
 await bill("vienna", "hotel", "EUR", "Hotel", "anna", { anna: 12000, bela: 12000, cili: 12000, emma: 12000 }, ago(2 * day));
 await bill("vienna", "opera", "EUR", "Opera, standing", "emma", { anna: 3000, bela: 3000, cili: 3000, emma: 3000 }, ago(1 * day));
 await bill("vienna", "lobster", "EUR", "The lobster", "cili", { anna: 3334, bela: 3333, cili: 3333 }, ago(5 * hour));
 await bill("vienna", "coffee", "EUR", "Coffee", "bela", { anna: 370, bela: 370 }, ago(3));
+// Between two others, recorded by the one who got it.
+await settlement("vienna", "bela-hotel", "bela", "anna", 5000, "anna", ago(4 * hour), { reactions: { bela: "🙏" } });
 // Cili is deep in debt: someone has to be. The deleted member still owes their share.
 await bill("ghost", "wine", "EUR", "Wine, all of it", "anna", { cili: 92000 }, ago(10 * day + 5), exactly);
 await bill("ghost", "dinner", "EUR", "Dinner", "emma", { cili: 2500, emma: 2500, gone: 2500 }, ago(12 * day));
@@ -175,6 +183,9 @@ await squabble("red", {
 });
 await bill("red", "chalet", "EUR", "Chalet", "anna", { anna: 30000, bela: 30000, emma: 30000 }, ago(5 * day));
 await bill("red", "passes", "EUR", "Ski passes", "bela", { anna: 11450, bela: 11450, emma: 11450 }, ago(4 * day));
+// Emma paid part of it back; a typo'd one was deleted.
+await settlement("red", "typo", "emma", "anna", 1000000, "emma", ago(1 * day + 10), { updatedBy: "emma", updatedAt: ago(1 * day + 5), deletedAt: ago(1 * day + 5) });
+await settlement("red", "partial", "emma", "anna", 10000, "emma", ago(1 * day), { reactions: { anna: "🎉" } });
 await message("red", "r1", "anna", "Emma, the mountain sends its regards. So does my bank.", ago(2 * hour));
 
 await squabble("small", {
@@ -282,6 +293,10 @@ for (const group of (await db.collection("groups").get()).docs) {
     const data = b.data();
     const kind = data.deletedAt ? "billDeleted" : data.updatedAt.isEqual(data.createdAt) ? "billAdded" : "billEdited";
     events.push({ at: data.updatedAt.toMillis(), activity: { kind, by: data.updatedBy, id: b.id, text: data.title } });
+  }
+  for (const p of (await group.ref.collection("settlements").get()).docs) {
+    const data = p.data();
+    events.push({ at: data.updatedAt.toMillis(), activity: { kind: data.deletedAt ? "settlementDeleted" : "settlementAdded", by: data.updatedBy, id: p.id } });
   }
   const latest = events.sort((a, b) => b.at - a.at)[0];
   if (latest) await group.ref.update({ lastActivity: latest.activity });
