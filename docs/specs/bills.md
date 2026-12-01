@@ -12,7 +12,7 @@
 ## Summary
 
 A **bill** records that someone paid for something and how it's split among the members
-of a squabble. Balances, settle-up suggestions and reminders are all computed from bills
+of a squabble. Settling up has its own spec, [Settling up](settlements.md). Balances, settle-up suggestions and reminders are all computed from bills
 and settlements. Bills are first entered by hand; AI receipt parsing comes later and fills
 in the same form.
 

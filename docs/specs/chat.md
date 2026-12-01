@@ -121,7 +121,7 @@ newest at the bottom. The composer sits at the bottom.
 
 - **Settle up goes at the right of the composer** (Nov 2026, planned with settlements): a
   small labelled button, shown only when there's something to settle and hidden while
-  typing, so Send has the space.
+  typing, so Send has the space. The flow is in [Settling up](settlements.md).
 - **Add a bill lives in the composer** (Nov 2026; on the left, leaving the right free for a
   future Settle up shortcut): a button at the left of the message
   field, like iMessage's `+`. Revolut stacks a full-width button above the field, which
