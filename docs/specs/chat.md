@@ -30,7 +30,8 @@ newest at the bottom. The composer sits at the bottom.
   the chip sits 8 pt from the corner, like theirs (`ChatBubble.contentInsets`).
   A deleted bill looks like a deleted message (Dec 1, 2026): a bubble on its adder's side with
   "You deleted “Dinner”" in quiet italics and the time; no menu, swipe or details.
-- **A reply to a bill** shows the whole bill bubble, faded, as its quote (while the bill is
+- **A reply to a bill** shows the whole bill bubble, faded, as its quote, overlapped by the reply exactly like a
+  text quote (while the bill is
   loaded; otherwise, and in the composer's banner, its title and total, "Dinner · 25,00 €"), by
   whoever added it; tapping the quote scrolls to the bill. A bill card takes taps through a
   button, with the long press alongside: a tap gesture there made the scroll view wait on it
@@ -93,8 +94,8 @@ newest at the bottom. The composer sits at the bottom.
   the scroll view, so the shift the bottom-pinned list makes above a growing row is animated too. Message times are `.caption`, bills' too. Shown as one dark pill (`ReactionChip`, opaque so it reads over the
   bubble) on the bubble's bottom-right corner whoever wrote it, as in Messenger: the three
   most common emoji, then the total when there's more than one, overlapping only the
-  bubble's bottom padding, with the same faint ring whoever reacted. The room it needs is left
-  below the row, so the author's avatar stays level with the bubble. Tapping the pill opens
+  bubble's bottom padding, with the same faint ring whoever reacted. The room it needs (just its overhang, so the gap
+  under a pill matches the gap between bubbles) is left below the row, so the author's avatar stays level with the bubble. Tapping the pill opens
   `ChatReactionsSheet`: who reacted with what, yours first, and tapping yours takes it back
   (Nov 2026).
 - **Replies** quote the original (author and up to 120 characters), laid out like Messenger's

@@ -37,8 +37,9 @@ struct ChatReplyHeader: View {
                 onShowQuoted(reply.messageID)
             } label: {
                 if let quotedBill, let group, !quotedBill.isDeleted {
-                    BillBubble(bill: quotedBill, group: group, myUID: myUID, hasTail: false)
-                        .padding(.bottom, Self.overlap)
+                    // Taller by the overlap, like the text quote, so the reply covers its
+                    // background rather than its time.
+                    BillBubble(bill: quotedBill, group: group, myUID: myUID, hasTail: false, extraBottom: Self.overlap)
                         .opacity(0.45)
                 } else {
                     Text(verbatim: preview)

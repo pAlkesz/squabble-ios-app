@@ -12,9 +12,10 @@ struct ChatReactionPill: View {
 
     private static let emojiCount = 3
 
-    /// Room to leave below a bubble for its pill.
+    /// Room to leave below a bubble for its pill: exactly its overhang, so the pill sits as far
+    /// from the next bubble as two bubbles sit from each other.
     static func space(for reactions: [String: String]) -> CGFloat {
-        reactions.isEmpty ? 0 : overhang + 2
+        reactions.isEmpty ? 0 : overhang
     }
 
     static func space(for message: ChatMessage) -> CGFloat {

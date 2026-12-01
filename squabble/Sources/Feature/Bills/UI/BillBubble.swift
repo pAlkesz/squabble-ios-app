@@ -8,6 +8,8 @@ struct BillBubble: View {
     let group: SquabbleGroup
     let myUID: String?
     let hasTail: Bool
+    /// Room added under the content, for a quote that a reply's bubble overlaps.
+    var extraBottom: CGFloat = 0
 
     /// Circles at most, as on Revolut: past that the last one counts the rest ("+3").
     private static let maxAvatars = 5
@@ -23,6 +25,7 @@ struct BillBubble: View {
         }
         .foregroundStyle(.white)
         .padding(ChatBubble.contentInsets)
+        .padding(.bottom, extraBottom)
         .background(.white.opacity(isMine ? 0.2 : 0.1), in: shape)
         .contentShape(shape)
         .accessibilityElement(children: .combine)
