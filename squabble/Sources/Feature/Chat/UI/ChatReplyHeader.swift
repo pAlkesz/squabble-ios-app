@@ -42,13 +42,13 @@ struct ChatReplyHeader: View {
                 if let quotedBill, let group, !quotedBill.isDeleted {
                     // Taller by the overlap, like the text quote, so the reply covers its
                     // background rather than its avatars.
-                    BillBubble(bill: quotedBill, group: group, myUID: myUID, hasTail: false, extraBottom: Self.overlap, showsTime: false)
+                    BillBubble(bill: quotedBill, group: group, myUID: myUID, hasTail: false, extraBottom: Self.overlap, showsTime: false, isQuote: true)
                         .opacity(ChatBubble.quoteOpacity)
                 } else if let quotedSettlement, let group, !quotedSettlement.isDeleted {
-                    SettlementBubble(settlement: quotedSettlement, group: group, myUID: myUID, hasTail: false, extraBottom: Self.overlap, showsTime: false)
+                    SettlementBubble(settlement: quotedSettlement, group: group, myUID: myUID, hasTail: false, extraBottom: Self.overlap, showsTime: false, isQuote: true)
                         .opacity(ChatBubble.quoteOpacity)
                 } else if let quotedReminder, let group {
-                    ReminderBubble(reminder: quotedReminder, group: group, myUID: myUID, hasTail: false, extraBottom: Self.overlap, showsTime: false)
+                    ReminderBubble(reminder: quotedReminder, group: group, myUID: myUID, hasTail: false, extraBottom: Self.overlap, showsTime: false, isQuote: true)
                         .opacity(ChatBubble.quoteOpacity)
                 } else {
                     Text(verbatim: preview)
@@ -59,7 +59,10 @@ struct ChatReplyHeader: View {
                         .padding(.horizontal, 14)
                         .padding(.top, 9)
                         .padding(.bottom, 9 + Self.overlap)
-                        .background(.white.opacity(ChatBubble.quoteFill), in: .rect(cornerRadius: SquabbleMetrics.bubbleCornerRadius))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: SquabbleMetrics.bubbleCornerRadius)
+                                .stroke(.white.opacity(ChatBubble.quoteStroke), lineWidth: 1)
+                        }
                 }
             }
             .buttonStyle(.plain)

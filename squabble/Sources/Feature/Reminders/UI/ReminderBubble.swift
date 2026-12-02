@@ -13,6 +13,8 @@ struct ReminderBubble: View {
     var extraBottom: CGFloat = 0
     /// Off in a reply's quote, which shows no time, like a quoted message.
     var showsTime = true
+    /// As a reply's quote: an outline, no fill.
+    var isQuote = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -47,7 +49,10 @@ struct ReminderBubble: View {
         .foregroundStyle(.white)
         .padding(ChatBubble.contentInsets)
         .padding(.bottom, extraBottom)
-        .background(.white.opacity(ChatBubble.fill(isMine: isMine)), in: shape)
+        .background(.white.opacity(isQuote ? 0 : ChatBubble.fill(isMine: isMine)), in: shape)
+        .overlay {
+            if isQuote { shape.stroke(.white.opacity(ChatBubble.quoteStroke), lineWidth: 1) }
+        }
         .contentShape(shape)
         .accessibilityElement(children: .combine)
     }
