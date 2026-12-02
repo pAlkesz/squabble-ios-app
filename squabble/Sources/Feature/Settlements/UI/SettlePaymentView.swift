@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// One payment being recorded: who, how much (prefilled with the plan's amount, typed on the
-/// bill form's pad for a partial payment), and, when the user is the one paying, the receiver's
-/// payment details to send it with. Then Mark as paid (or as received). An amount that would
-/// take either of them past zero asks first.
+/// One payment being recorded: who, how much (the plan's amount, or one of the user's own typed
+/// on the bill form's pad, which first asks the sheet to grow), and, when the user is the one
+/// paying, the receiver's payment details to send it with. Then Mark as paid (or as received).
+/// An amount that would take either of them past zero asks first.
 struct SettlePaymentView: View {
     struct Payment: Hashable {
         /// The member on the other side.
@@ -16,18 +16,29 @@ struct SettlePaymentView: View {
     let payment: Payment
     let group: SquabbleGroup
     let uid: String
+    /// The pad is coming up: the sheet needs its full height.
+    let onTypeAmount: () -> Void
     let onRecord: (_ from: String, _ to: String, _ amount: Money) -> Void
 
     @Environment(\.openURL) private var openURL
     @State private var amount: AmountExpression
     @State private var isConfirmingOvershoot = false
     @State private var copiedID: String?
+    @State private var isTypingAmount: Bool
 
-    init(payment: Payment, group: SquabbleGroup, uid: String, onRecord: @escaping (String, String, Money) -> Void) {
+    init(
+        payment: Payment,
+        group: SquabbleGroup,
+        uid: String,
+        onTypeAmount: @escaping () -> Void,
+        onRecord: @escaping (String, String, Money) -> Void
+    ) {
         self.payment = payment
         self.group = group
         self.uid = uid
+        self.onTypeAmount = onTypeAmount
         self.onRecord = onRecord
+        _isTypingAmount = State(initialValue: payment.suggestedMinor == nil)
         let digits = CurrencyPrecision.fractionDigits(for: group.currencyCode)
         _amount = State(initialValue: payment.suggestedMinor.map {
             AmountExpression(value: Money(minorUnits: $0, currencyCode: group.currencyCode).amount, fractionDigits: digits)
@@ -36,22 +47,49 @@ struct SettlePaymentView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 24) {
-                VStack(spacing: 10) {
-                    AvatarView(BillText.avatar(of: payment.other, in: group), size: 64)
+            // Compact enough for half height, payment details included.
+            VStack(spacing: 18) {
+                HStack(spacing: 10) {
+                    AvatarView(BillText.avatar(of: payment.other, in: group), size: 36)
                     Text(verbatim: title)
                         .font(.headline)
-                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
                 }
-                CalculatorReadout(
-                    expression: amount,
-                    placeholder: "0",
-                    suffix: CurrencySymbol.suffix(for: group.currencyCode),
-                    isActive: true
-                )
-                .font(.system(size: 52, weight: .bold, design: .rounded))
-                .minimumScaleFactor(0.35)
-                .frame(maxWidth: .infinity)
+                VStack(spacing: 10) {
+                    Group {
+                        if isTypingAmount {
+                            CalculatorReadout(
+                                expression: amount,
+                                placeholder: "0",
+                                suffix: CurrencySymbol.suffix(for: group.currencyCode),
+                                isActive: true
+                            )
+                        } else {
+                            // The suggestion as money, "25,00 €": the pad's readout drops the zeros.
+                            Text(verbatim: money?.formatted() ?? "")
+                        }
+                    }
+                    .font(.system(size: 52, weight: .bold, design: .rounded))
+                    .minimumScaleFactor(0.35)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity)
+                    if !isTypingAmount {
+                        Button(action: typeAmount) {
+                            Label {
+                                Text("Another amount", comment: "Settle up: button that lets the user type an amount of their own instead of the suggested one.")
+                            } icon: {
+                                Image(systemName: "pencil")
+                            }
+                            .font(.subheadline.weight(.semibold))
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .background(.white.opacity(0.1), in: .capsule)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .contentShape(.rect)
+                .onTapGesture { if !isTypingAmount { typeAmount() } }
                 if payment.isPaying {
                     paymentDetails
                 }
@@ -67,6 +105,8 @@ struct SettlePaymentView: View {
             ? Text("Pay back", comment: "Settle up: title of the page recording a payment the user made.")
             : Text("Got paid", comment: "Settle up: title of the page recording money the user got."))
         .navigationBarTitleDisplayMode(.inline)
+        // Someone outside the plan has no amount to suggest: straight to the pad, at full height.
+        .onAppear { if isTypingAmount { onTypeAmount() } }
         .safeAreaBar(edge: .bottom) { bottomBar }
         // The sheet's own background, not the stack's default grey.
         .containerBackground(.clear, for: .navigation)
@@ -113,8 +153,11 @@ struct SettlePaymentView: View {
             } message: {
                 Text("After this, someone owes the other one instead. Generous, or a typo?", comment: "Settle up: explanation in the warning when the amount is more than settles it.")
             }
-            CalculatorPad(showsSeparator: CurrencyPrecision.fractionDigits(for: group.currencyCode) > 0) { key in
-                amount.press(key)
+            if isTypingAmount {
+                CalculatorPad(showsSeparator: CurrencyPrecision.fractionDigits(for: group.currencyCode) > 0) { key in
+                    amount.press(key)
+                }
+                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         .padding(.top, 8)
@@ -122,7 +165,8 @@ struct SettlePaymentView: View {
         .frame(maxWidth: 560)
     }
 
-    /// Every way the receiver takes money: bank accounts to copy, links to open.
+    /// Every way the receiver takes money, as a row of chips: a bank account copies its number,
+    /// a link opens with the amount where it can.
     @ViewBuilder
     private var paymentDetails: some View {
         let methods = group.members[payment.other]?.paymentMethods ?? []
@@ -134,25 +178,60 @@ struct SettlePaymentView: View {
                     .foregroundStyle(.white.opacity(0.6))
                     .padding(.horizontal, 16)
             } else {
-                VStack(spacing: 8) {
-                    ForEach(methods) { method in
-                        Button {
-                            use(method)
-                        } label: {
-                            PaymentMethodRow(method: method)
-                                .overlay(alignment: .trailing) {
-                                    Image(systemName: icon(for: method))
-                                        .font(.body.weight(.semibold))
-                                        .foregroundStyle(.white.opacity(0.8))
-                                        .padding(.trailing, 18)
-                                        .contentTransition(.symbolEffect(.replace))
-                                }
+                ScrollView(.horizontal) {
+                    HStack(spacing: 8) {
+                        ForEach(methods) { method in
+                            Button {
+                                use(method)
+                            } label: {
+                                chip(for: method)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text(verbatim: "\(chipTitle(for: method)), \(method.displayValue)"))
+                            .accessibilityHint(hint(for: method))
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityHint(hint(for: method))
                     }
+                    .padding(.horizontal, 16)
                 }
+                .scrollIndicators(.hidden)
+                // Edge to edge, so a chip that doesn't fit runs off the sheet rather than the padding.
+                .padding(.horizontal, -16)
             }
+        }
+    }
+
+    private func chip(for method: PaymentMethod) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: symbol(for: method))
+                .font(.subheadline)
+            Text(verbatim: chipTitle(for: method))
+                .font(.subheadline.weight(.semibold))
+            Image(systemName: icon(for: method))
+                .font(.caption.weight(.bold))
+                .foregroundStyle(.white.opacity(0.7))
+                .contentTransition(.symbolEffect(.replace))
+        }
+        .lineLimit(1)
+        .padding(.horizontal, 14)
+        .frame(height: 44)
+        .background(.white.opacity(0.1), in: .capsule)
+        .contentShape(.capsule)
+    }
+
+    private func symbol(for method: PaymentMethod) -> String {
+        switch method.kind {
+        case .bankAccount: "building.columns"
+        case .link: "link"
+        }
+    }
+
+    /// The provider, or the account's last four characters: "PayPal", "··3000".
+    private func chipTitle(for method: PaymentMethod) -> String {
+        switch method.kind {
+        case .bankAccount(let iban, _):
+            "··" + String(iban.preferredFormat().filter { $0.isLetter || $0.isNumber }.suffix(4))
+        case .link(let link):
+            link.provider.name
         }
     }
 
@@ -182,6 +261,13 @@ struct SettlePaymentView: View {
         case .link(let link):
             if let url = link.url(paying: money) { openURL(url) }
         }
+    }
+
+    /// From an empty amount: it's the user's own, not an edit of the suggestion.
+    private func typeAmount() {
+        onTypeAmount()
+        amount = AmountExpression(fractionDigits: CurrencyPrecision.fractionDigits(for: group.currencyCode))
+        withAnimation(.snappy) { isTypingAmount = true }
     }
 
     private func record() {

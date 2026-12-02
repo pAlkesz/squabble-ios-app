@@ -265,6 +265,17 @@
         }
       }
     },
+    "Another amount" : {
+      "comment" : "Settle up: button that lets the user type an amount of their own instead of the suggested one.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Másik összeg"
+          }
+        }
+      }
+    },
     "Can't reach the server. The messages will turn up as soon as it answers." : {
       "comment" : "Chat: under the loading bird when the messages still haven't arrived after a long wait, most likely with no connection.",
       "localizations" : {

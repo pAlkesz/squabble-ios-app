@@ -61,6 +61,13 @@ Emma's squabbles, one per state a screen can be in:
 | Ghosted dinner | A deleted member; Cili deep in debt |
 | Second thoughts | An edited bill, a deleted one, a deleted message |
 | Old festival | Archived with an open debt |
+| Concert tickets | Emma paid part back; the list's last line is her payment |
+| Groceries | Dóra paid Emma back in full and recorded it; settled |
+| Road trip | Payments both ways, a reply to one, and a deleted one as the last thing; Emma is owed a little |
+
+Anna takes every kind of payment (a bank account, Revolut, PayPal, Wise) and Dóra two links,
+for the pay page's list; Béla has none, for its empty line. Vienna weekend and Ski trip also
+have a payment each (Ski trip a deleted one too).
 
 ## Rules
 

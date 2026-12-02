@@ -14,12 +14,13 @@ struct ChatComposer: View {
     let onCancelReply: () -> Void
     let onSend: () -> Void
     let onAddBill: () -> Void
-    /// Where the bill form zooms out of: the + button.
+    /// Where the bill form zooms out of (the + button), and the settle-up sheet (its button).
     let addBillTransition: Namespace.ID
     var showsSettleUp = false
     var onSettleUp: () -> Void = {}
 
     static let addBillSource = "addBill"
+    static let settleUpSource = "settleUp"
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -82,6 +83,9 @@ struct ChatComposer: View {
                     }
                     .buttonStyle(.plain)
                     .glassEffect(.regular.interactive(), in: .capsule)
+                    .matchedTransitionSource(id: ChatComposer.settleUpSource, in: addBillTransition) { source in
+                        source.clipShape(RoundedRectangle(cornerRadius: 22))
+                    }
                     .transition(.scale(0.8, anchor: .trailing).combined(with: .opacity))
                 }
             }

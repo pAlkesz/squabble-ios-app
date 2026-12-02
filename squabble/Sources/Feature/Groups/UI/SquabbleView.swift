@@ -297,6 +297,8 @@ struct SquabbleView: View {
                     record(from: from, to: to, amount: amount, in: group, by: uid)
                 }
                 .presentationBackground(Color.backdropDeep)
+                // Out of the composer's Settle up, as the bill form comes out of its +.
+                .navigationTransition(.zoom(sourceID: ChatComposer.settleUpSource, in: billFormTransition))
             }
         }
         .overlay {

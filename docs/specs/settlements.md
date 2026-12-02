@@ -103,8 +103,18 @@ groups/{gid}/settlements/{id}
   they aren't typing. `SettleUpSheet` lists their side of the plan and **Someone else**
   (any other current member: paying them while the user owes, else money in);
   `SettlePaymentView` is the pay page; `SettledStamp` is the celebration.
-- Payment details on the pay page: tapping a bank account copies its number (a tick for a
-  moment, a success haptic); tapping a link opens it, with the amount filled in where the
+- **Half height first** (Dec 2, 2026): the sheet zooms out of the Settle up button and opens
+  at half height, which holds the plan and a suggested payment (the amount, its details, Mark as
+  paid). It grows to full only for an amount of the user's own: **Another amount** clears the
+  suggestion and brings up the pad, and Someone else opens straight on the pad. Back at the
+  list, it settles to half height again.
+- **The button stays a word** (Dec 2, 2026): "Settle up" / "Rendezzük", not an icon. No symbol
+  says "record a payment" without a guess (a checkmark reads as done, arrows as transfer), it
+  sits beside the + icon and needs to read as the other action, and it only shows when there's
+  something to settle, so it doesn't crowd the field for long.
+- Payment details on the pay page are a row of chips, one per method, scrolling sideways:
+  a bank account shows its last four ("··3000") and copies its number when tapped (a tick for a
+  moment, a success haptic); a link shows its provider and opens, with the amount filled in where the
   provider takes one: PayPal.me in the path ("…/12.50EUR"), Wise as `?currency=&amount=` as
   its Quick Pay links do. Revolut.me has no documented way (checked Dec 2026), so it opens
   plain. Amounts in links are written "12.50" whatever the locale (`Money.plainDecimal`).

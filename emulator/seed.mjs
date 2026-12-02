@@ -31,10 +31,19 @@ const password = "squabble-local";
 const bank = (id, holderName) => ({ id, kind: "bankAccount", iban: "DE89370400440532013000", holderName });
 const people = {
   emma: { name: "Emma Example", persona: "tricklingIn", color: "rose", payment: [bank("e1", "Emma Example")] },
-  anna: { name: "Anna Example", persona: "bigSpender", color: "coral", payment: [bank("a1", "Anna Example")] },
+  // Every way to get paid, so the pay page has a list to show.
+  anna: { name: "Anna Example", persona: "bigSpender", color: "coral", payment: [
+    bank("a1", "Anna Example"),
+    { id: "a2", kind: "link", provider: "revolut", username: "annaexample" },
+    { id: "a3", kind: "link", provider: "paypal", username: "annaexample" },
+    { id: "a4", kind: "link", provider: "wise", username: "annae" },
+  ] },
   bela: { name: "Béla Example", persona: "afterPayday", color: "lagoon", payment: [] },
   cili: { name: "Cili Example", persona: "artExpert", color: "plum", payment: [{ id: "c1", kind: "link", provider: "revolut", username: "ciliexample" }] },
-  dora: { name: "Dóra Example", persona: "debtSpiral", color: "olive", payment: [] },
+  dora: { name: "Dóra Example", persona: "debtSpiral", color: "olive", payment: [
+    { id: "d1", kind: "link", provider: "paypal", username: "doraexample" },
+    { id: "d2", kind: "link", provider: "wise", username: "dorae" },
+  ] },
 };
 
 // Only there to fill the big squabble: nobody signs in as them.
@@ -280,6 +289,38 @@ await squabble("archived", {
 });
 await bill("archived", "camping", "EUR", "Camping", "bela", { bela: 2200, emma: 2200 }, ago(125 * day));
 
+// Payments, for the chat and for the squabble lists, where each one's last thing is a payment.
+// Emma paid part back: she still owes, and the list says she recorded it.
+await squabble("paidback", {
+  name: "Concert tickets", currency: "EUR", artwork: "trio", background: "lilac",
+  members: ["anna", "emma"], createdAt: ago(5 * day), updatedAt: ago(20),
+});
+await bill("paidback", "tickets", "EUR", "Concert tickets", "anna", { anna: 6500, emma: 6500 }, ago(5 * day));
+await message("paidback", "p1", "anna", "Tickets are in! Pay me whenever. Soon.", ago(5 * day - 2));
+await settlement("paidback", "first", "emma", "anna", 4000, "emma", ago(20));
+// Dóra paid Emma back in full and recorded it herself: settled, and the list says so.
+await squabble("gotpaid", {
+  name: "Groceries", currency: "EUR", artwork: "suits", background: "mint",
+  members: ["emma", "dora"], createdAt: ago(7 * day), updatedAt: ago(45),
+});
+await bill("gotpaid", "shop", "EUR", "Big shop", "emma", { emma: 3150, dora: 3150 }, ago(7 * day));
+await message("gotpaid", "q1", "emma", "Groceries were 63 €, half is yours", ago(7 * day - 3));
+await settlement("gotpaid", "back", "dora", "emma", 3150, "dora", ago(45), { reactions: { emma: "🎉" } });
+// Money both ways: Emma paid Anna, Béla paid Emma, Cili paid Anna; the last thing is Cili
+// deleting a payment she typed wrong. Emma is still owed a little.
+await squabble("bothways", {
+  name: "Road trip", currency: "EUR", artwork: "trio", background: "sunrise",
+  members: ["emma", "anna", "bela", "cili"], createdAt: ago(10 * day), updatedAt: ago(70),
+});
+await bill("bothways", "fuel", "EUR", "Fuel", "emma", { emma: 3000, anna: 3000, bela: 3000, cili: 3000 }, ago(10 * day));
+await bill("bothways", "hostel", "EUR", "Hostel", "anna", { emma: 4500, anna: 4500, bela: 4500, cili: 4500 }, ago(9 * day));
+await message("bothways", "w1", "bela", "Sending you my part, Emma", ago(3 * day));
+await settlement("bothways", "bela-emma", "bela", "emma", 3000, "bela", ago(3 * day - 1));
+await settlement("bothways", "emma-anna", "emma", "anna", 1500, "emma", ago(2 * day), { reactions: { anna: "👍" } });
+await message("bothways", "w2", "anna", "Got it, thanks!", ago(2 * day - 4), { replyTo: { id: "emma-anna", authorId: "emma", preview: "Marked as paid · 15,00 €" } });
+await settlement("bothways", "cili-anna", "cili", "anna", 4500, "cili", ago(2 * hour));
+await settlement("bothways", "cili-typo", "cili", "anna", 45000, "cili", ago(80), { updatedBy: "cili", updatedAt: ago(70), deletedAt: ago(70) });
+
 // What the app writes with each message and bill: the newest one, for the squabble lists.
 for (const group of (await db.collection("groups").get()).docs) {
   const events = [];
@@ -302,4 +343,4 @@ for (const group of (await db.collection("groups").get()).docs) {
   if (latest) await group.ref.update({ lastActivity: latest.activity });
 }
 
-console.log(`Seeded ${Object.keys(people).length} people and 14 squabbles. Sign in as Emma to see them all.`);
+console.log(`Seeded ${Object.keys(people).length} people and 17 squabbles. Sign in as Emma to see them all.`);

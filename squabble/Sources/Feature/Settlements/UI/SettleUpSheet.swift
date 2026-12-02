@@ -2,7 +2,9 @@ import SwiftUI
 
 /// What Settle up opens (docs/specs/settlements.md): the payments the plan has for the user,
 /// "Pay Béla 62,50 €" when they owe and "Anna pays you 30 €" when they're owed, then "Someone
-/// else" for anyone outside it. A row pushes `SettlePaymentView`, which records it.
+/// else" for anyone outside it. A row pushes `SettlePaymentView`, which records it. Half height
+/// is enough for all that; the sheet grows to full only for an amount of the user's own, which
+/// needs the pad, and settles back once they're back at the list.
 struct SettleUpSheet: View {
     let group: SquabbleGroup
     let uid: String
@@ -10,6 +12,7 @@ struct SettleUpSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var path: [Step] = []
+    @State private var detent: PresentationDetent = .medium
 
     enum Step: Hashable {
         case payment(SettlePaymentView.Payment)
@@ -70,7 +73,12 @@ struct SettleUpSheet: View {
             .navigationDestination(for: Step.self) { step in
                 switch step {
                 case .payment(let payment):
-                    SettlePaymentView(payment: payment, group: group, uid: uid) { from, to, amount in
+                    SettlePaymentView(
+                        payment: payment,
+                        group: group,
+                        uid: uid,
+                        onTypeAmount: { withAnimation(.snappy) { detent = .large } }
+                    ) { from, to, amount in
                         onRecord(from, to, amount)
                         dismiss()
                     }
@@ -80,6 +88,10 @@ struct SettleUpSheet: View {
             }
         }
         .tint(.white)
+        .presentationDetents([.medium, .large], selection: $detent)
+        .onChange(of: path) {
+            if path.isEmpty { withAnimation(.snappy) { detent = .medium } }
+        }
     }
 
     private var plan: (paying: [SettleUpPlan.Transfer], receiving: [SettleUpPlan.Transfer]) {
