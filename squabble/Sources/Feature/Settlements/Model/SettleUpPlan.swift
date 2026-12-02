@@ -39,10 +39,4 @@ nonisolated struct SettleUpPlan: Equatable, Sendable {
     func transfers(involving uid: String) -> (paying: [Transfer], receiving: [Transfer]) {
         (transfers.filter { $0.from == uid }, transfers.filter { $0.to == uid })
     }
-
-    /// Recording this payment would leave the payer owed or the receiver owing: more than
-    /// settles it. Allowed, but worth a word first.
-    static func overshoots(paying amountMinor: Int64, from payer: String, to receiver: String, balances: [String: Int64]) -> Bool {
-        (balances[payer] ?? 0) + amountMinor > 0 || (balances[receiver] ?? 0) - amountMinor < 0
-    }
 }

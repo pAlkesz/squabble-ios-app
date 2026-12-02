@@ -35,3 +35,11 @@ feature isn't built yet; the spec holds the current plan and its open questions.
 - **Keep it to rules, not code.** Name the type that owns a rule so it can be found
   (e.g. `Handle`, `BalanceMood`), but don't copy implementations.
 - This is a public repo: no secrets, no real people's details.
+
+## Later
+
+Ideas the user wants kept, not yet specced:
+
+- **Sound effects:** a funny sound when a squabble is created, and maybe when settling up.
+- **Funnier reminders:** reminder lines with pop-culture references (`ReminderText`); keep
+  them kind, and mind that quotes and names are someone's copyright.

@@ -155,17 +155,6 @@
         }
       }
     },
-    "%@ pays you" : {
-      "comment" : "Settle up: above the amount, when someone pays the user; their name.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ fizet neked"
-          }
-        }
-      }
-    },
     "%@ recorded a payment" : {
       "comment" : "Squabble row: someone recorded money paid back; their name.",
       "localizations" : {
@@ -342,17 +331,6 @@
         }
       }
     },
-    "After this, someone owes the other one instead. Generous, or a typo?" : {
-      "comment" : "Settle up: explanation in the warning when the amount is more than settles it.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ezután a másik fél lesz adós. Nagyvonalúság, vagy elírás?"
-          }
-        }
-      }
-    },
     "Already settled up" : {
       "comment" : "Bill details: title of the warning before changing a bill that people settled up after.",
       "localizations" : {
@@ -371,17 +349,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Állatok és természet"
-          }
-        }
-      }
-    },
-    "Another amount" : {
-      "comment" : "Settle up: button that lets the user type an amount of their own instead of the suggested one.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Másik összeg"
           }
         }
       }
@@ -426,17 +393,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bezárás"
-          }
-        }
-      }
-    },
-    "Coming your way" : {
-      "comment" : "Settle up: heading over the payments the user should get.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Úton feléd"
           }
         }
       }
@@ -602,17 +558,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Baráti emlékeztető"
-          }
-        }
-      }
-    },
-    "Got paid" : {
-      "comment" : "Settle up: title of the page recording money the user got.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Megkaptad"
           }
         }
       }
@@ -794,6 +739,17 @@
         }
       }
     },
+    "Nothing to settle right now. Suspicious." : {
+      "comment" : "Settle up: the plan has no payments for the user, e.g. while balances are still being worked out.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Most épp nincs mit rendezni. Gyanús."
+          }
+        }
+      }
+    },
     "Objects" : {
       "comment" : "Emoji picker: group heading.",
       "localizations" : {
@@ -860,13 +816,13 @@
         }
       }
     },
-    "Pay back" : {
-      "comment" : "Settle up: title of the page recording a payment the user made.",
+    "Pays you" : {
+      "comment" : "Settle up: under someone who should pay the user.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Visszafizetés"
+            "value" : "Ő fizet neked"
           }
         }
       }
@@ -915,17 +871,6 @@
         }
       }
     },
-    "Picks someone else" : {
-      "comment" : "Settle up: VoiceOver hint on the person a payment is with.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Másik személyt választ"
-          }
-        }
-      }
-    },
     "Plus" : {
       "comment" : "Calculator pad: the + key, for VoiceOver.",
       "localizations" : {
@@ -966,17 +911,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kapott: %@"
-          }
-        }
-      }
-    },
-    "Record it anyway" : {
-      "comment" : "Settle up: records an amount that's more than settles it.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Akkor is rögzítem"
           }
         }
       }
@@ -1065,17 +999,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Második emlékeztető"
-          }
-        }
-      }
-    },
-    "Selected" : {
-      "comment" : "Settle up: VoiceOver label on the person the payment is with now.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kiválasztva"
           }
         }
       }
@@ -1201,17 +1124,6 @@
         }
       }
     },
-    "Someone else" : {
-      "comment" : "Settle up: heading over members outside the suggested payments.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valaki más"
-          }
-        }
-      }
-    },
     "Something else" : {
       "comment" : "Report sheet: reason for reporting a message that fits none of the others.",
       "localizations" : {
@@ -1296,17 +1208,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Koppints, ha mégis visszavonnád"
-          }
-        }
-      }
-    },
-    "That's more than it takes" : {
-      "comment" : "Settle up: title of the warning when the amount is more than settles it.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ez több, mint amennyi kell"
           }
         }
       }
@@ -1433,17 +1334,6 @@
         }
       }
     },
-    "Who's it with?" : {
-      "comment" : "Settle up: title of the list for picking who a payment is with.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kivel rendezed?"
-          }
-        }
-      }
-    },
     "You added “%@”" : {
       "comment" : "Squabble row: the user added a bill; the bill's title follows.",
       "localizations" : {
@@ -1521,24 +1411,13 @@
         }
       }
     },
-    "You pay" : {
-      "comment" : "Settle up: heading over the payments the user should make.",
+    "You pay them" : {
+      "comment" : "Settle up: under someone the user should pay.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Te fizetsz"
-          }
-        }
-      }
-    },
-    "You pay %@" : {
-      "comment" : "Settle up: above the amount, when the user pays someone; their name.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Te fizetsz neki: %@"
+            "value" : "Te fizetsz neki"
           }
         }
       }

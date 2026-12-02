@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// What Settle up opens (docs/specs/settlements.md): straight onto the user's first payment in the
-/// plan, "You pay Béla 62,50 €" or "Anna pays you 30 €", so settling is one tap. Changing the
-/// person pushes a picker (the plan's other payments, then everyone else); changing the amount
-/// brings up the pad, which grows the sheet to full height. Half height holds everything else.
+/// What Settle up opens (docs/specs/settlements.md): the user's side of the plan as a list, "You
+/// pay Anna 150 €", "Béla pays you 14 €", with the first one picked, so settling is one tap on
+/// Mark as paid (or Mark as received, or Remind). Tapping another row picks that one. Only the
+/// plan's payments, at the plan's amounts: no amounts of the user's own, no one outside it.
 struct SettleUpSheet: View {
     let group: SquabbleGroup
     let uid: String
@@ -12,151 +12,150 @@ struct SettleUpSheet: View {
     let onRecord: (_ from: String, _ to: String, _ amount: Money) -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var path: [Step] = []
-    @State private var detent: PresentationDetent = .medium
-    @State private var payment: SettlePaymentView.Payment?
+    @State private var selectedID: String?
 
-    enum Step: Hashable {
-        case pickPerson
+    struct Payment: Identifiable, Hashable {
+        /// The member on the other side.
+        let other: String
+        /// The user pays them; otherwise they pay the user.
+        let isPaying: Bool
+        let amount: Money
+
+        var id: String { other }
     }
 
     var body: some View {
-        NavigationStack(path: $path) {
-            Group {
-                if let current = payment ?? firstPayment {
-                    SettlePaymentView(
-                        payment: current,
-                        group: group,
-                        uid: uid,
-                        canChangePerson: others.count > 1,
-                        onChangePerson: { path.append(.pickPerson) },
-                        // Only someone the plan says owes the user: a nudge needs a debt.
-                        onRemind: current.isPaying || current.suggestedMinor == nil ? nil : { amount in
-                            onRemind(current.other, amount)
-                            dismiss()
-                        },
-                        onTypeAmount: { withAnimation(.snappy) { detent = .large } }
-                    ) { from, to, amount in
-                        onRecord(from, to, amount)
-                        dismiss()
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    if payments.isEmpty {
+                        Text("Nothing to settle right now. Suspicious.", comment: "Settle up: the plan has no payments for the user, e.g. while balances are still being worked out.")
+                            .foregroundStyle(.white.opacity(0.7))
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 24)
+                    } else {
+                        list
+                        if let selected, selected.isPaying {
+                            SettlePaymentDetails(receiver: selected.other, amount: selected.amount, group: group)
+                                .id(selected.id)
+                        }
                     }
-                    // A new person starts the page over: their amount, their details.
-                    .id(current)
-                } else {
-                    picker
                 }
+                .padding(16)
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity)
             }
+            .scrollBounceBehavior(.basedOnSize)
+            // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it.
+            .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
+            .foregroundStyle(.white)
+            .navigationTitle(Text("Settle up", comment: "Settle up: the composer's button and the title of its sheet."))
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(role: .close) { dismiss() }
                 }
             }
-            .navigationDestination(for: Step.self) { _ in picker }
+            .safeAreaBar(edge: .bottom) {
+                if let selected { actions(for: selected) }
+            }
         }
         .tint(.white)
-        .presentationDetents([.medium, .large], selection: $detent)
+        .presentationDetents([.medium, .large])
+        .sensoryFeedback(.selection, trigger: selectedID)
     }
 
-    private var plan: (paying: [SettleUpPlan.Transfer], receiving: [SettleUpPlan.Transfer]) {
-        SettleUpPlan(balances: group.balances ?? [:]).transfers(involving: uid)
+    /// The plan's payments for the user: the ones they make first.
+    private var payments: [Payment] {
+        let plan = SettleUpPlan(balances: group.balances ?? [:]).transfers(involving: uid)
+        let money = { (minor: Int64) in Money(minorUnits: minor, currencyCode: group.currencyCode) }
+        return plan.paying.map { Payment(other: $0.to, isPaying: true, amount: money($0.amountMinor)) }
+            + plan.receiving.map { Payment(other: $0.from, isPaying: false, amount: money($0.amountMinor)) }
     }
 
-    /// The plan's payments for the user, as pages: the ones they make first.
-    private var plannedPayments: [SettlePaymentView.Payment] {
-        plan.paying.map { .init(other: $0.to, isPaying: true, suggestedMinor: $0.amountMinor) }
-            + plan.receiving.map { .init(other: $0.from, isPaying: false, suggestedMinor: $0.amountMinor) }
+    private var selected: Payment? {
+        payments.first { $0.id == selectedID } ?? payments.first
     }
 
-    private var firstPayment: SettlePaymentView.Payment? { plannedPayments.first }
-
-    private var others: [GroupMember] {
-        group.currentMembers.filter { $0.id != uid }
-    }
-
-    /// Members outside the plan: the user pays them while the user owes, and records money
-    /// coming in while they're owed.
-    private var unplanned: [SettlePaymentView.Payment] {
-        let planned = Set(plannedPayments.map(\.other))
-        let paying = group.balance(of: uid).minorUnits <= 0
-        return others.filter { !planned.contains($0.id) }
-            .map { .init(other: $0.id, isPaying: paying, suggestedMinor: nil) }
-    }
-
-    private var picker: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                let paying = plannedPayments.filter(\.isPaying)
-                let receiving = plannedPayments.filter { !$0.isPaying }
-                if !paying.isEmpty {
-                    section(Text("You pay", comment: "Settle up: heading over the payments the user should make."), paying)
+    private var list: some View {
+        VStack(spacing: 0) {
+            ForEach(payments) { payment in
+                Button {
+                    selectedID = payment.id
+                } label: {
+                    row(payment, isSelected: payment.id == selected?.id)
                 }
-                if !receiving.isEmpty {
-                    section(Text("Coming your way", comment: "Settle up: heading over the payments the user should get."), receiving)
-                }
-                if !unplanned.isEmpty {
-                    section(Text("Someone else", comment: "Settle up: heading over members outside the suggested payments."), unplanned)
-                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(payment.id == selected?.id ? .isSelected : [])
             }
-            .padding(16)
-            .frame(maxWidth: 560)
-            .frame(maxWidth: .infinity)
         }
-        .scrollBounceBehavior(.basedOnSize)
-        // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it.
-        .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
-        .foregroundStyle(.white)
-        .navigationTitle(Text("Who's it with?", comment: "Settle up: title of the list for picking who a payment is with."))
-        .navigationBarTitleDisplayMode(.inline)
-        // The sheet's own background, not the stack's default grey.
-        .containerBackground(.clear, for: .navigation)
+        .padding(.vertical, 6)
+        .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
     }
 
-    private func section(_ title: Text, _ payments: [SettlePaymentView.Payment]) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SquabbleSectionHeader(title)
-            VStack(spacing: 0) {
-                ForEach(payments, id: \.self) { option in
-                    Button {
-                        choose(option)
-                    } label: {
-                        personRow(option)
-                    }
-                    .buttonStyle(.plain)
-                }
+    private func row(_ payment: Payment, isSelected: Bool) -> some View {
+        let name = BillText.name(of: payment.other, in: group)
+        return HStack(spacing: 14) {
+            AvatarView(BillText.avatar(of: payment.other, in: group), size: 44)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: name)
+                    .lineLimit(1)
+                Text(verbatim: payment.isPaying
+                    ? String(localized: "You pay them", comment: "Settle up: under someone the user should pay.")
+                    : String(localized: "Pays you", comment: "Settle up: under someone who should pay the user."))
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.6))
             }
-            .padding(.vertical, 6)
-            .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
-        }
-    }
-
-    private func personRow(_ option: SettlePaymentView.Payment) -> some View {
-        HStack(spacing: 14) {
-            AvatarView(BillText.avatar(of: option.other, in: group), size: 44)
-            Text(verbatim: BillText.name(of: option.other, in: group))
-                .lineLimit(1)
             Spacer(minLength: 8)
-            if let minor = option.suggestedMinor {
-                Text(verbatim: Money(minorUnits: minor, currencyCode: group.currencyCode).formatted())
-                    .monospacedDigit()
-            }
-            if option.other == (payment ?? firstPayment)?.other {
-                Image(systemName: "checkmark")
-                    .font(.body.weight(.semibold))
-                    .accessibilityLabel(Text("Selected", comment: "Settle up: VoiceOver label on the person the payment is with now."))
-            }
+            Text(verbatim: payment.amount.formatted())
+                .font(.body.weight(.semibold))
+                .monospacedDigit()
+            Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                .font(.title3)
+                .foregroundStyle(isSelected ? .white : .white.opacity(0.35))
+                .contentTransition(.symbolEffect(.replace))
+                .accessibilityHidden(true)
         }
         .padding(.horizontal, 16)
         .frame(minHeight: 64)
         .contentShape(.rect)
     }
 
-    /// Back to the payment page with them on it: half height for a suggested amount, while one
-    /// outside the plan opens on the pad, which grows the sheet itself.
-    private func choose(_ option: SettlePaymentView.Payment) {
-        payment = option
-        if option.suggestedMinor != nil {
-            withAnimation(.snappy) { detent = .medium }
+    private func actions(for payment: Payment) -> some View {
+        HStack(spacing: 12) {
+            if !payment.isPaying {
+                // Beside the primary, not instead of it: recording money in is still one tap.
+                Button {
+                    onRemind(payment.other, payment.amount)
+                    dismiss()
+                } label: {
+                    Label {
+                        Text("Remind", comment: "Settle up: button that sends the person who owes a cheeky reminder in the chat.")
+                    } icon: {
+                        Image(systemName: "bell.fill")
+                    }
+                    .font(.headline)
+                    .padding(.horizontal, 20)
+                    .frame(minHeight: 50)
+                    .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.regular.interactive(), in: .capsule)
+                .accessibilityHint(Text("Sends them a nudge in the chat", comment: "Settle up: VoiceOver hint on Remind."))
+            }
+            Button {
+                onRecord(payment.isPaying ? uid : payment.other, payment.isPaying ? payment.other : uid, payment.amount)
+                dismiss()
+            } label: {
+                payment.isPaying
+                    ? Text("Mark as paid", comment: "Settle up: button that records the user's payment.")
+                    : Text("Mark as received", comment: "Settle up: button that records money the user got.")
+            }
+            .buttonStyle(.squabblePrimary)
         }
-        path.removeAll()
+        .padding(.horizontal, 24)
+        .padding(.top, 8)
+        .padding(.bottom, 12)
+        .frame(maxWidth: 560)
     }
 }

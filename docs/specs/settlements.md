@@ -73,16 +73,16 @@ groups/{gid}/settlements/{id}
   the natural source; it may tell someone to pay a member they never shared a bill with.
   Rejected: Revolut's per-group "Smart settle" switch (ref `21`), which would need pairwise
   debts the app doesn't keep.
-- **Any amount, to anyone, with a warning.** The suggested amount can be lowered for a
-  partial payment, and a "Someone else" row records a payment to a member outside the
-  suggestions. When an amount would take either person past zero, the app says so before
-  saving, but allows it.
+- **Only the plan's payments, at the plan's amounts** (Dec 2, 2026, replacing "any amount, to
+  anyone, with a warning" from Dec 1): no partial payments, no amounts of the user's own, no
+  "Someone else". Settle up is for clearing debts; anything else can wait until there's a need.
+  So no amount can take anyone past zero, and there's no warning for it.
 - **Only the payer or the receiver records a payment.** Nobody changes two other people's
   balances.
 - **No editing:** a wrong settlement is deleted (leaving a trace, like a deleted bill) and
   recorded again. It's one amount between two people, so an edit adds little and would need
   a history of its own.
-- **All of the receiver's payment details** show on the pay page: each IBAN with a copy
+- **All of the receiver's payment details** show on the sheet: each IBAN with a copy
   button, each link opening its provider, with the amount filled in where the provider's
   link supports it (PayPal.me does; Revolut and Wise are checked when building).
 - **Reaching zero gets a small celebration:** a one-off moment, like a "SETTLED" stamp with
@@ -97,27 +97,22 @@ groups/{gid}/settlements/{id}
 ## The plan and the screens
 
 - `SettleUpPlan` turns the stored balances into payments: the one who owes the most pays the
-  one owed the most, ties by uid, so every phone agrees. `SettleUpPlan.overshoots` is the
-  "past zero" check: the payer would end up owed, or the receiver owing.
+  one owed the most, ties by uid, so every phone agrees.
 - The composer's **Settle up** (`ChatComposer`) shows while the user's balance isn't zero and
-  they aren't typing. `SettleUpSheet` opens on `SettlePaymentView`, the pay page; `SettledStamp`
-  is the celebration.
-- **One tap to settle** (Dec 2, 2026): the sheet zooms out of the Settle up button straight onto
-  the user's first payment in the plan (the ones they make before the ones coming in), at half
-  height: who, the amount, the receiver's details, and **Mark as paid** (or **Mark as
-  received**) as the only prominent button. Earlier the sheet opened on a list of the plan's
-  payments; with one payment the usual case, that was a tap for nothing.
-- Changing either is rare, so both are quiet: the person line ("You pay Anna ⌃⌄") pushes
-  **Who's it with?**, the plan's payments with their amounts, then **Someone else** (any other
-  current member: paying them while the user owes, else money in); **Another amount**, a small
-  text button under the amount, clears it and brings up the pad, growing the sheet to full.
-  Someone outside the plan has no amount to suggest, so picking them opens on the pad; picking
-  one of the plan's goes back to half height.
+  they aren't typing. `SettleUpSheet` is the whole of it; `SettledStamp` is the celebration.
+- **A list with the first one picked** (Dec 2, 2026): the sheet zooms out of the Settle up button
+  at half height (dragging gives full height when the list is long) and lists the user's side of
+  the plan, the payments they make first: each person, "You pay them" or "Pays you", the amount,
+  and a selection circle. The first is selected, so settling is one tap; tapping another row
+  selects it. Under the list, when the selection is a payment the user makes, the receiver's
+  details (`SettlePaymentDetails`). At the bottom **Mark as paid**, or **Mark as received**
+  with **Remind** beside it. Tried and dropped the same day: opening straight onto one payment
+  with the person and amount as quiet edits, and before that a list that pushed a pay page.
 - **The button stays a word** (Dec 2, 2026): "Settle up" / "Rendezzük", not an icon. No symbol
   says "record a payment" without a guess (a checkmark reads as done, arrows as transfer), it
   sits beside the + icon and needs to read as the other action, and it only shows when there's
   something to settle, so it doesn't crowd the field for long.
-- Payment details on the pay page are a row of chips, one per method, scrolling sideways:
+- Payment details on the sheet are a row of chips, one per method, scrolling sideways:
   a bank account shows its last four ("··3000") and copies its number when tapped (a tick for a
   moment, a success haptic); a link shows its provider and opens, with the amount filled in where the
   provider takes one: PayPal.me in the path ("…/12.50EUR"), Wise as `?currency=&amount=` as
@@ -139,9 +134,8 @@ groups/{gid}/settlements/{id}
 
 Built Dec 2, 2026; decided with the user the same day.
 
-- **Remind sits beside Mark as received** on the pay page, as a glass button, when the plan says
-  the other person owes the user: nudging and recording money in are both one tap. Not shown
-  for someone outside the plan, who doesn't owe the user anything to nudge about.
+- **Remind sits beside Mark as received**, as a glass button, when the selected person owes the
+  user: nudging and recording money in are both one tap.
 - **Its own card in the chat**, not a text message: a `ReminderBubble` laid out like a payment,
   with a pill that escalates ("Friendly reminder", "Second reminder", "Final notice", "Final
   final notice"), the amount, a cheeky line addressed to whoever owes, and who owes whom. Stored
@@ -164,13 +158,12 @@ groups/{gid}/reminders/{id}
 
 ## Flow
 
-1. **Settle up** in the composer opens a sheet on the user's first payment in the plan:
-   "You pay Béla 62,50 €" when they owe, "Anna pays you 30 €" when they're owed.
-2. Tapping the person picks another (the plan's other payments, then anyone else); Another
-   amount types one of their own.
-3. The page shows the other person, the amount (prefilled, editable on the bill form's
-   `CalculatorPad`), and for a payment, the receiver's payment details from
-   their `members` entry. Then **Mark as paid** (or **Mark as received**).
+1. **Settle up** in the composer opens the sheet on the user's side of the plan, the first payment
+   selected: "Anna · You pay them · 62,50 €", or "Béla · Pays you · 30 €".
+2. Tapping another row selects it. For a payment the user makes, the receiver's details show under
+   the list, from their `members` entry.
+3. **Mark as paid** (or **Mark as received**) records the selected one at the plan's amount;
+   **Remind** nudges the selected person instead.
 4. The sheet closes; a settlement entry appears in the chat (pending until synced, like a
    bill) and the balances update once the function has run. If the user's balance is now
    zero, the celebration plays.

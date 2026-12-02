@@ -67,7 +67,7 @@ Emma's squabbles, one per state a screen can be in:
 | Pizza night | Emma is owed; she has nudged Béla twice, the last thing ("You nudged Béla"), for trying Remind |
 
 Anna takes every kind of payment (a bank account, Revolut, PayPal, Wise) and Dóra two links,
-for the pay page's list; Béla has none, for its empty line. Vienna weekend and Ski trip also
+for the settle-up sheet's chips; Béla has none, for its empty line. Vienna weekend and Ski trip also
 have a payment each (Ski trip a deleted one too).
 
 ## Rules

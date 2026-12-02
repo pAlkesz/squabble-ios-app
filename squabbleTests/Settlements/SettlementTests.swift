@@ -51,16 +51,6 @@ struct SettleUpPlanTests {
         #expect(plan.transfers(involving: "anna").receiving.count == 2)
         #expect(plan.transfers(involving: "cili").paying.isEmpty)
     }
-
-    @Test func payingMoreThanSettlesItIsFlagged() {
-        let balances: [String: Int64] = ["anna": 3000, "pal": -2000, "bela": -1000]
-        #expect(!SettleUpPlan.overshoots(paying: 2000, from: "pal", to: "anna", balances: balances))
-        #expect(!SettleUpPlan.overshoots(paying: 500, from: "pal", to: "anna", balances: balances))
-        // Pal would be owed.
-        #expect(SettleUpPlan.overshoots(paying: 2500, from: "pal", to: "anna", balances: balances))
-        // Bela would owe: he isn't owed anything.
-        #expect(SettleUpPlan.overshoots(paying: 100, from: "pal", to: "bela", balances: balances))
-    }
 }
 
 struct SettlementMappingTests {
