@@ -486,8 +486,18 @@ describe("settlements", () => {
   test("recording as the app does, with the activity bump", () => {
     const batch = writeBatch(bela);
     batch.set(doc(bela, "groups/g/settlements/new"), settlement({ createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
-    batch.update(doc(bela, "groups/g"), { updatedAt: serverTimestamp(), lastActivity: { kind: "settlementAdded", by: "bela", id: "new" } });
+    batch.update(doc(bela, "groups/g"), { updatedAt: serverTimestamp(), lastActivity: {
+      kind: "settlementAdded", by: "bela", id: "new", amountMinor: 500, currency: "EUR", from: "bela", to: "anna",
+    } });
     return assertSucceeds(batch.commit());
+  });
+  test("the activity's money is numbers, not text", async () => {
+    const bump = (more) => updateDoc(doc(bela, "groups/g"), { updatedAt: serverTimestamp(), lastActivity: { kind: "billAdded", by: "bela", id: "b", text: "Dinner", ...more } });
+    await assertSucceeds(bump({ amountMinor: 2000, currency: "EUR", from: "bela", shares: { bela: 1000, anna: 1000 } }));
+    await assertFails(bump({ amountMinor: "20,00 €" }));
+    await assertFails(bump({ currency: "euro" }));
+    await assertFails(bump({ shares: "everyone" }));
+    await assertFails(bump({ note: "extra" }));
   });
   test("the receiver records it too", () =>
     assertSucceeds(create({ createdBy: "anna", updatedBy: "anna" }, anna)));

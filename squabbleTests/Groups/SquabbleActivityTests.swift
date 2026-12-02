@@ -28,6 +28,25 @@ struct SquabbleActivityTests {
         #expect(SquabbleRowSummary.text(for: group(members: ["pal"], activity: deleted), me: "pal") == "You deleted a message")
     }
 
+    @Test func billsAndPaymentsSayTheMoney() {
+        let members = ["pal", "anna", "bela"]
+        let shares: [String: Int64] = ["pal": 1000, "anna": 1000, "bela": 1000]
+        let paidByMe = SquabbleActivity(kind: .billAdded, by: "pal", id: "b1", text: "Dinner",
+            money: .init(amountMinor: 3000, currencyCode: "EUR", from: "pal", shares: shares))
+        #expect(SquabbleRowSummary.text(for: group(members: members, activity: paidByMe), me: "pal")
+            == "You lent \(Money(minorUnits: 2000, currencyCode: "EUR").formatted()) for “Dinner”")
+        let paidByAnna = SquabbleActivity(kind: .billEdited, by: "anna", id: "b1", text: "Dinner",
+            money: .init(amountMinor: 3000, currencyCode: "EUR", from: "anna", shares: shares))
+        #expect(SquabbleRowSummary.text(for: group(members: members, activity: paidByAnna), me: "pal")
+            == "You owe \(Money(minorUnits: 1000, currencyCode: "EUR").formatted()) for “Dinner”")
+        let payment = SquabbleActivity(kind: .settlementAdded, by: "anna", id: "s1",
+            money: .init(amountMinor: 1000, currencyCode: "EUR", from: "anna", to: "pal"))
+        #expect(SquabbleRowSummary.text(for: group(members: members, activity: payment), me: "pal")
+            == "You got \(Money(minorUnits: 1000, currencyCode: "EUR").formatted()) from Anna")
+        #expect(SquabbleActivity(firestoreData: payment.firestoreData) == payment)
+        #expect(SquabbleActivity(firestoreData: paidByMe.firestoreData) == paidByMe)
+    }
+
     @Test func roundTripsAndCapsTheText() {
         let activity = SquabbleActivity(kind: .billEdited, by: "pal", id: "b1", text: String(repeating: "x", count: 500))
         #expect(activity.text?.count == SquabbleActivity.maxTextLength)

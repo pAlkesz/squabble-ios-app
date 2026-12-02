@@ -17,7 +17,7 @@ struct ChatBubble: View {
     /// Inside every bubble in the chat, bills' too: Revolut's, measured from its screenshots.
     static let contentInsets = EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12)
     /// White over the backdrop: the user's own bubbles brighter than everyone else's.
-    static func fill(isMine: Bool) -> Double { isMine ? 0.2 : 0.1 }
+    static func fill(isMine: Bool) -> Double { isMine ? 0.3 : 0.1 }
     /// A quote above a reply has no fill, only an outline, so it can't pass for a message.
     static let quoteStroke = 0.3
     /// A quoted bill, payment or reminder is the whole card, faded this far, outline included.

@@ -159,11 +159,16 @@ Laid out like Revolut's group pages (Nov 2026):
 - **Last activity** is written by whoever acts, in the same batch as the message or bill and
   the `updatedAt` bump, so it shows offline at once and costs no extra read. It stores what
   happened (kind, uid, message or bill id, text or title capped at 120 characters), never a
-  sentence, so each reader sees it in their own language. Deleting the message it quotes
-  rewrites it to "deleted a message" without bumping `updatedAt`; account deletion does the
+  sentence, so each reader sees it in their own language. Bills and payments also carry their
+  money as numbers (Dec 2, 2026: amount, currency, payer, and a bill's shares or a payment's
+  receiver), so the row reads "You owe 12,00 € for “Dinner”", "You lent 15,00 € for “Taxi”",
+  "You got 10,00 € from Anna" or "You paid 40,00 € to Anna", money first so a cut-off line still
+  shows it; a bill the user isn't on says who paid how much ("Béla paid 7,40 € for “Coffee”").
+  Older activity without money reads as before. Deleting the message it quotes rewrites it to "deleted a message" without bumping `updatedAt`; account deletion does the
   same for the user's. Reactions and joins don't count. Squabbles from before it existed
   show the placeholder until their next message or bill. Rules: only `updatedAt` (to now)
-  and `lastActivity` (`by` = the caller, a known kind, these keys only, text ≤ 400).
+  and `lastActivity` (`by` = the caller, a known kind, these keys only, text ≤ 400, the money
+  fields as numbers and a currency code).
 - **Squabble** (`SquabbleView`): the name in the bar with the user's standing under it, the
   picture on the right of the bar, and the chat with its composer below (see [Chat](chat.md)).
   Before any message, the middle says "Your squabble is ready", with the invite link under

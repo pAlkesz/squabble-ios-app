@@ -412,11 +412,15 @@ for (const group of (await db.collection("groups").get()).docs) {
   for (const b of (await group.ref.collection("bills").get()).docs) {
     const data = b.data();
     const kind = data.deletedAt ? "billDeleted" : data.updatedAt.isEqual(data.createdAt) ? "billAdded" : "billEdited";
-    events.push({ at: data.updatedAt.toMillis(), activity: { kind, by: data.updatedBy, id: b.id, text: data.title } });
+    const money = data.deletedAt ? {} : { amountMinor: data.totalMinor, currency: data.currency, from: data.paidBy, shares: data.shares };
+    events.push({ at: data.updatedAt.toMillis(), activity: { kind, by: data.updatedBy, id: b.id, text: data.title, ...money } });
   }
   for (const p of (await group.ref.collection("settlements").get()).docs) {
     const data = p.data();
-    events.push({ at: data.updatedAt.toMillis(), activity: { kind: data.deletedAt ? "settlementDeleted" : "settlementAdded", by: data.updatedBy, id: p.id } });
+    events.push({ at: data.updatedAt.toMillis(), activity: {
+      kind: data.deletedAt ? "settlementDeleted" : "settlementAdded", by: data.updatedBy, id: p.id,
+      amountMinor: data.amountMinor, currency: data.currency, from: data.from, to: data.to,
+    } });
   }
   for (const r of (await group.ref.collection("reminders").get()).docs) {
     const data = r.data();

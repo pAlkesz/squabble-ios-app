@@ -176,11 +176,17 @@ service cloud.firestore {
       function isValidActivity(activity) {
         return activity is map
           && activity.keys().hasAll(['kind', 'by', 'id'])
-          && activity.keys().hasOnly(['kind', 'by', 'id', 'text'])
+          && activity.keys().hasOnly(['kind', 'by', 'id', 'text', 'amountMinor', 'currency', 'from', 'to', 'shares'])
           && activity.kind in ['message', 'messageDeleted', 'billAdded', 'billEdited', 'billDeleted', 'settlementAdded', 'settlementDeleted', 'reminderSent']
           && activity.id is string
           && activity.by == request.auth.uid
-          && (!('text' in activity) || (activity.text is string && activity.text.size() <= 400));
+          && (!('text' in activity) || (activity.text is string && activity.text.size() <= 400))
+          // A bill's or payment's money, as numbers each reader formats in their own language.
+          && (!('amountMinor' in activity) || activity.amountMinor is int)
+          && (!('currency' in activity) || (activity.currency is string && activity.currency.matches('[A-Z]{3}')))
+          && (!('from' in activity) || activity.from is string)
+          && (!('to' in activity) || activity.to is string)
+          && (!('shares' in activity) || (activity.shares is map && activity.shares.size() <= 60));
       }
 
       // One get() of the group per request, shared by every message in a query.
