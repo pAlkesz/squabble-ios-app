@@ -104,7 +104,7 @@ groups/{gid}/settlements/{id}
   exactly as tall as what's in it (measured, so one payment isn't a half-empty sheet, and it
   grows or shrinks as details come and go; a long list can be dragged to full height), and lists the user's side of
   the plan, the payments they make first: each person, "You pay them" or "Pays you", the amount,
-  and a selection circle. The first is selected, so settling is one tap; tapping another row
+  and a selection circle (none when there's only one, with nothing to choose between). The first is selected, so settling is one tap; tapping another row
   selects it. Under the list, when the selection is a payment the user makes, the receiver's
   details (`SettlePaymentDetails`). At the bottom **Mark as paid**, or **Mark as received**
   with **Remind** beside it. Tried and dropped the same day: opening straight onto one payment

@@ -97,13 +97,12 @@ struct SettleUpSheet: View {
     private var list: some View {
         VStack(spacing: 0) {
             ForEach(payments) { payment in
-                Button {
-                    selectedID = payment.id
-                } label: {
-                    row(payment, isSelected: payment.id == selected?.id)
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(payment.id == selected?.id ? .isSelected : [])
+                // A tap rather than a Button: a plain button dims the row while it's pressed,
+                // which reads as a flash, not as picking it.
+                row(payment, isSelected: payment.id == selected?.id)
+                    .onTapGesture { selectedID = payment.id }
+                    .accessibilityAddTraits(payments.count > 1 ? .isButton : [])
+                    .accessibilityAddTraits(payments.count > 1 && payment.id == selected?.id ? .isSelected : [])
             }
         }
         .padding(.vertical, 6)
@@ -127,11 +126,13 @@ struct SettleUpSheet: View {
             Text(verbatim: payment.amount.formatted())
                 .font(.body.weight(.semibold))
                 .monospacedDigit()
-            Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                .font(.title3)
-                .foregroundStyle(isSelected ? .white : .white.opacity(0.35))
-                .contentTransition(.symbolEffect(.replace))
-                .accessibilityHidden(true)
+            // Nothing to choose between with one.
+            if payments.count > 1 {
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(isSelected ? .white : .white.opacity(0.35))
+                    .accessibilityHidden(true)
+            }
         }
         .padding(.horizontal, 16)
         .frame(minHeight: 64)
