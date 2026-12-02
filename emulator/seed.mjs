@@ -359,6 +359,25 @@ await squabble("nodetails", {
 });
 await bill("nodetails", "books", "EUR", "Books", "bela", { bela: 1200, emma: 1200 }, ago(1 * hour));
 
+// Every way a payment and a reminder can go, in one chat: Emma pays Anna (recorded once by Emma,
+// once by Anna), Béla pays Emma (once by Emma, once by Béla), Anna nudges Emma and Emma nudges
+// Béla. Emma still owes Anna 20 € and Béla still owes Emma 15 €.
+await squabble("everyway", {
+  name: "Every which way", currency: "EUR", artwork: "trio", background: "bubblegum",
+  members: ["emma", "anna", "bela"], createdAt: ago(5 * day), updatedAt: ago(10),
+});
+await bill("everyway", "dinner", "EUR", "Dinner", "anna", { anna: 5000, emma: 5000 }, ago(5 * day));
+await bill("everyway", "shop", "EUR", "Groceries", "emma", { emma: 4000, bela: 4000 }, ago(5 * day - 10));
+await reminder("everyway", "anna-emma", "emma", 5000, 0, "anna", ago(4 * day));
+await reminder("everyway", "emma-bela", "bela", 4000, 0, "emma", ago(4 * day - 30));
+await settlement("everyway", "emma-anna-mine", "emma", "anna", 2000, "emma", ago(3 * day));
+await settlement("everyway", "emma-anna-hers", "emma", "anna", 1000, "anna", ago(2 * day), { reactions: { emma: "🙏" } });
+await settlement("everyway", "bela-emma-mine", "bela", "emma", 1500, "emma", ago(1 * day));
+await settlement("everyway", "bela-emma-his", "bela", "emma", 1000, "bela", ago(3 * hour));
+await message("everyway", "e1", "bela", "There, half of it. The rest after payday", ago(3 * hour - 2));
+await reminder("everyway", "anna-emma-2", "emma", 2000, 0, "anna", ago(40));
+await reminder("everyway", "emma-bela-2", "bela", 1500, 0, "emma", ago(10), { reactions: { bela: "🙄" } });
+
 // What the app writes with each message and bill: the newest one, for the squabble lists.
 for (const group of (await db.collection("groups").get()).docs) {
   const events = [];
@@ -385,4 +404,4 @@ for (const group of (await db.collection("groups").get()).docs) {
   if (latest) await group.ref.update({ lastActivity: latest.activity });
 }
 
-console.log(`Seeded ${Object.keys(people).length} people and 21 squabbles. Sign in as Emma to see them all.`);
+console.log(`Seeded ${Object.keys(people).length} people and 22 squabbles. Sign in as Emma to see them all.`);

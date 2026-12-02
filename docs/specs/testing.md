@@ -68,6 +68,7 @@ Emma's squabbles, one per state a screen can be in:
 | Festival | Emma owes two people: Anna (every kind of payment detail) and Béla (none) |
 | Cabin weekend | Three people owe Emma different amounts: Anna 30 €, Cili and Dóra 35 € each |
 | Book club | Emma owes only Béla, who has no payment details |
+| Every which way | Payments both ways, each recorded once by the payer and once by the receiver, and reminders both ways; Emma owes Anna 20 € and Béla owes Emma 15 € |
 
 Anna takes every kind of payment (a bank account, Revolut, PayPal, Wise) and Dóra two links,
 for the settle-up sheet's chips; Béla has none, for its empty line. Vienna weekend and Ski trip also
