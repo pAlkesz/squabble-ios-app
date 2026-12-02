@@ -542,6 +542,62 @@ describe("settlements", () => {
   });
 });
 
+describe("reminders", () => {
+  const reminder = (more = {}) => ({
+    to: "bela", amountMinor: 500, currency: "EUR", level: 0, createdBy: "anna", createdAt: joinedAt, ...more,
+  });
+  beforeEach(() => seed(environment, {
+    "groups/g": group(),
+    "groups/old": group({ archivedAt: joinedAt }),
+    "groups/g/reminders/r": reminder(),
+  }));
+  const create = (more = {}, db = anna, id = "g") =>
+    setDoc(doc(db, `groups/${id}/reminders/new`), reminder({ createdAt: serverTimestamp(), ...more }));
+  const change = (db, fields) => updateDoc(doc(db, "groups/g/reminders/r"), fields);
+
+  test("sending as the app does, with the activity bump", () => {
+    const batch = writeBatch(anna);
+    batch.set(doc(anna, "groups/g/reminders/new"), reminder({ createdAt: serverTimestamp() }));
+    batch.update(doc(anna, "groups/g"), { updatedAt: serverTimestamp(), lastActivity: { kind: "reminderSent", by: "anna", id: "new", text: "bela" } });
+    return assertSucceeds(batch.commit());
+  });
+  test("as often as you like", async () => {
+    await assertSucceeds(create({ level: 3 }));
+    await assertSucceeds(setDoc(doc(anna, "groups/g/reminders/again"), reminder({ createdAt: serverTimestamp(), level: 3 })));
+  });
+  test("reading is for members", async () => {
+    await assertSucceeds(getDocs(query(collection(anna, "groups/g/reminders"), orderBy("createdAt", "desc"), limit(50))));
+    await assertFails(getDocs(query(collection(cili, "groups/g/reminders"), orderBy("createdAt", "desc"), limit(50))));
+  });
+  for (const [name, more] of Object.entries({
+    "extra fields": { message: "Pay up" },
+    "reactions": { reactions: { anna: "😂" } },
+    "yourself": { to: "anna" },
+    "a stranger": { to: "cili" },
+    "a zero amount": { amountMinor: 0 },
+    "a huge amount": { amountMinor: 1000000000001 },
+    "another currency": { currency: "USD" },
+    "a level past the pettiest": { level: 4 },
+    "a fractional level": { level: 1.5 },
+    "someone else as its sender": { createdBy: "bela" },
+    "a time in the past": { createdAt: joinedAt },
+  })) {
+    test(`not with ${name}`, () => assertFails(create(more)));
+  }
+  test("not from outside", () => assertFails(create({ to: "anna", createdBy: "cili" }, cili)));
+  test("not once archived", () => assertFails(create({}, anna, "old")));
+  test("never edited or deleted", async () => {
+    await assertFails(change(anna, { level: 3 }));
+    await assertFails(deleteDoc(doc(anna, "groups/g/reminders/r")));
+  });
+  test("members react, each with their own", async () => {
+    await assertSucceeds(change(bela, { "reactions.bela": "🙄" }));
+    await assertSucceeds(change(bela, { "reactions.bela": deleteField() }));
+    await assertFails(change(bela, { "reactions.anna": "🙄" }));
+    await assertFails(change(cili, { "reactions.cili": "🙄" }));
+  });
+});
+
 test("exchange rates are for reading, by members of the club", async () => {
   await seed(environment, { "rates/latest": { base: "EUR" } });
   await assertSucceeds(getDoc(doc(anna, "rates/latest")));
@@ -553,5 +609,5 @@ test("exchange rates are for reading, by members of the club", async () => {
 
 test("anything unlisted is closed", async () => {
   await assertFails(getDoc(doc(anna, "rates/2026-11-25")));
-  await assertFails(setDoc(doc(anna, "groups/g/reminders/r"), { message: "Pay up" }));
+  await assertFails(setDoc(doc(anna, "groups/g/notes/r"), { message: "Pay up" }));
 });

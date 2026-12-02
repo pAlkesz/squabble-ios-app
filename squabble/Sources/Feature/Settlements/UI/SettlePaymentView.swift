@@ -19,6 +19,8 @@ struct SettlePaymentView: View {
     let uid: String
     let canChangePerson: Bool
     let onChangePerson: () -> Void
+    /// Nudges them about the amount; only for someone the plan says owes the user.
+    let onRemind: ((Money) -> Void)?
     /// The pad is coming up: the sheet needs its full height.
     let onTypeAmount: () -> Void
     let onRecord: (_ from: String, _ to: String, _ amount: Money) -> Void
@@ -35,6 +37,7 @@ struct SettlePaymentView: View {
         uid: String,
         canChangePerson: Bool,
         onChangePerson: @escaping () -> Void,
+        onRemind: ((Money) -> Void)?,
         onTypeAmount: @escaping () -> Void,
         onRecord: @escaping (String, String, Money) -> Void
     ) {
@@ -43,6 +46,7 @@ struct SettlePaymentView: View {
         self.uid = uid
         self.canChangePerson = canChangePerson
         self.onChangePerson = onChangePerson
+        self.onRemind = onRemind
         self.onTypeAmount = onTypeAmount
         self.onRecord = onRecord
         _isTypingAmount = State(initialValue: payment.suggestedMinor == nil)
@@ -161,13 +165,34 @@ struct SettlePaymentView: View {
 
     private var bottomBar: some View {
         VStack(spacing: 14) {
-            Button(action: record) {
-                payment.isPaying
-                    ? Text("Mark as paid", comment: "Settle up: button that records the user's payment.")
-                    : Text("Mark as received", comment: "Settle up: button that records money the user got.")
+            HStack(spacing: 12) {
+                if let onRemind, let money {
+                    // Beside the primary, not instead of it: recording money in is still one tap.
+                    Button {
+                        onRemind(money)
+                    } label: {
+                        Label {
+                            Text("Remind", comment: "Settle up: button that sends the person who owes a cheeky reminder in the chat.")
+                        } icon: {
+                            Image(systemName: "bell.fill")
+                        }
+                        .font(.headline)
+                        .padding(.horizontal, 20)
+                        .frame(minHeight: 50)
+                        .contentShape(.capsule)
+                    }
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: .capsule)
+                    .accessibilityHint(Text("Sends them a nudge in the chat", comment: "Settle up: VoiceOver hint on Remind."))
+                }
+                Button(action: record) {
+                    payment.isPaying
+                        ? Text("Mark as paid", comment: "Settle up: button that records the user's payment.")
+                        : Text("Mark as received", comment: "Settle up: button that records money the user got.")
+                }
+                .buttonStyle(.squabblePrimary)
+                .disabled(money == nil)
             }
-            .buttonStyle(.squabblePrimary)
-            .disabled(money == nil)
             .padding(.horizontal, 24)
             .confirmationDialog(
                 Text("That's more than it takes", comment: "Settle up: title of the warning when the amount is more than settles it."),

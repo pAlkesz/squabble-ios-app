@@ -123,6 +123,7 @@ struct SettlementStoreTests {
         Container.shared.chatRepository.register { FakeChatRepository() }
         Container.shared.billRepository.register { FakeBillRepository() }
         Container.shared.settlementRepository.register { [settlements] in settlements }
+        Container.shared.reminderRepository.register { FakeReminderRepository() }
         Container.shared.chatOutbox.register { ChatOutbox() }
     }
 

@@ -168,7 +168,8 @@ groups/{gid}/bills/{billId}      title, currency, totalMinor, paidBy, items (emb
 groups/{gid}/settlements/{id}    from, to, amountMinor, currency, date, createdBy, createdAt,
                                  deletedAt?, reactions? — recorded by payer or receiver, never
                                  edited (docs/specs/settlements.md)
-groups/{gid}/reminders/{id}
+groups/{gid}/reminders/{id}     to, amountMinor, currency, level (0–3, how petty), createdBy,
+                                 createdAt, reactions? — never edited (settlements.md#reminders)
 ```
 
 Profile and payment edits reach groups through `GroupsStore`, which rewrites the user's own
@@ -513,7 +514,9 @@ stutters on a device even when the simulator looks smooth.
   fewest-payments plan (`SettleUpPlan`), a pay page on the `CalculatorPad` with the receiver's
   payment details, payments in the chat (`SettlementBubble`), and a "SETTLED" stamp at zero.
   `updateBalancesForSettlement` counts them.
-- **Not started:** bills — capture, AI parsing, reminders.
+- **Reminders** (`Feature/Reminders`, Dec 2026): Remind beside Mark as received posts a
+  `ReminderBubble` whose line escalates with each nudge, in each reader's language.
+- **Not started:** bills — capture, AI parsing.
 
 ### Screen conventions worth knowing
 

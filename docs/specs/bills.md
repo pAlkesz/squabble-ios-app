@@ -8,7 +8,7 @@
   `updateBalances`, the rules, and balances on home, the squabbles list and the squabble page.
 - **Built since:** reactions and replies on bills; settlements and settle-up suggestions,
   with the "Already settled up" warning ([Settling up](settlements.md), Dec 2, 2026).
-- **Not built yet:** `chapter` and changing a squabble's currency, items, reminders,
+- **Not built yet:** `chapter` and changing a squabble's currency, items,
   AI parsing.
 
 ## Summary
@@ -58,7 +58,7 @@ in the same form.
 - **A bill is dated the day it's added** (Nov 30, 2026): the form has no date. An edit keeps
   the bill's day.
 - Order of building: manual bills and the split algorithm → settlements (moved ahead of AI
-  parsing, Dec 2026) → AI parsing → reminders.
+  parsing, Dec 2026) → reminders (with settling up, Dec 2026) → AI parsing.
 
 ## Data model (planned)
 
@@ -81,7 +81,7 @@ groups/{gid}/settlements/{id}
   from: uid, to: uid, amountMinor, currency, date, createdBy, createdAt
   frozen?: { currency, rate, rateDate, amountMinor }, chapter?   ← written only by the function
 groups/{gid}/reminders/{id}
-  to: uid, message, createdBy, createdAt
+  to: uid, amountMinor, currency, level, createdBy, createdAt   ← see settlements.md#reminders
 rates/latest, rates/{yyyy-MM-dd}                          ← written only by functions
   base: "EUR", date, rates: { code: Decimal-as-string }
 ```
@@ -259,14 +259,11 @@ Functions fetch them.
 
 ## Reminders
 
-- A generated message to someone who owes the user, with adjustable pettiness. The tone
-  is playful and passive-aggressive, never mean.
-- A reminder written offline shows as "not sent yet" until it syncs
-  (`hasPendingWrites`).
-- How reminders are delivered (push notification, the share sheet, or both) is decided
-  when reminders are built.
+Built with settling up: see [Settling up](settlements.md#reminders). A reminder is a card in the
+chat whose line gets pettier with each nudge, written in each reader's language; a push
+notification waits for Firebase Messaging.
 
 ## Open questions
 
 None at the product level (currencies and balance storage settled Nov 2026) for manual bills, splitting, balances and settlements.
-Reminder delivery and AI parsing get their own decisions when they're built.
+AI parsing gets its own decisions when it's built.

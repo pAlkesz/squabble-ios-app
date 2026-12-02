@@ -29,4 +29,9 @@ nonisolated struct ChatReply: Equatable, Sendable {
         let label = String(localized: "Marked as paid", comment: "Payment in the chat: the pill on a recorded payment.")
         self.init(messageID: settlement.id, authorID: settlement.createdBy, preview: "\(label) · \(settlement.amount.formatted())")
     }
+
+    /// A reminder quoted by whoever sent it, as its pill and amount ("Friendly reminder · 30,00 €").
+    init(quoting reminder: Reminder) {
+        self.init(messageID: reminder.id, authorID: reminder.createdBy, preview: "\(ReminderText.pill(reminder)) · \(reminder.amount.formatted())")
+    }
 }

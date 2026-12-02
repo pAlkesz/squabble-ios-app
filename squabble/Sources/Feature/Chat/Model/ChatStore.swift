@@ -2,7 +2,7 @@ import FactoryKit
 import Foundation
 import Observation
 
-/// One squabble's timeline, owned by its page: its messages, bills and settlements, the latest of each live
+/// One squabble's timeline, owned by its page: its messages, bills, settlements and reminders, the latest of each live
 /// and older ones loaded on demand as the user scrolls up.
 @Observable
 final class ChatStore {
@@ -11,13 +11,14 @@ final class ChatStore {
     private var messageFeed = PagedFeed<ChatMessage>()
     private var billFeed = PagedFeed<Bill>()
     private var settlementFeed = PagedFeed<Settlement>()
+    private var reminderFeed = PagedFeed<Reminder>()
     private var feedEntries: [ChatEntry] = []
 
     /// The timeline, with the user's own messages that haven't reached the server yet, or were
     /// refused, from `ChatOutbox`: those outlive this page.
     var entries: [ChatEntry] {
         let unconfirmed = outbox.messages(in: groupID)
-        return unconfirmed.isEmpty ? feedEntries : ChatEntry.merged(messageFeed, billFeed, settlementFeed, failed: unconfirmed)
+        return unconfirmed.isEmpty ? feedEntries : ChatEntry.merged(messageFeed, billFeed, settlementFeed, reminderFeed, failed: unconfirmed)
     }
     private(set) var failed = false
     private(set) var isLoadingOlder = false
@@ -25,6 +26,7 @@ final class ChatStore {
     @ObservationIgnored @Injected(\.chatRepository) private var repository
     @ObservationIgnored @Injected(\.billRepository) private var billRepository
     @ObservationIgnored @Injected(\.settlementRepository) private var settlementRepository
+    @ObservationIgnored @Injected(\.reminderRepository) private var reminderRepository
     @ObservationIgnored @Injected(\.chatOutbox) private var outbox
     let groupID: String
 
@@ -45,18 +47,19 @@ final class ChatStore {
     static let unreachableAfter: Duration = .seconds(12)
 
     /// Every feed has answered, from the cache at least.
-    var hasLoaded: Bool { messageFeed.hasLoaded && billFeed.hasLoaded && settlementFeed.hasLoaded }
+    var hasLoaded: Bool { messageFeed.hasLoaded && billFeed.hasLoaded && settlementFeed.hasLoaded && reminderFeed.hasLoaded }
 
     /// Nothing to show yet, though there is something: the empty state would be a lie. Lasts as
     /// long as it takes, offline too, until the server answers or the user writes something.
     var isWaitingForServer: Bool {
         expectsContent && entries.isEmpty && !isLive && !failed
     }
-    var isLive: Bool { messageFeed.isLive && billFeed.isLive && settlementFeed.isLive }
-    var canLoadOlder: Bool { messageFeed.canLoadOlder || billFeed.canLoadOlder || settlementFeed.canLoadOlder }
+    var isLive: Bool { messageFeed.isLive && billFeed.isLive && settlementFeed.isLive && reminderFeed.isLive }
+    var canLoadOlder: Bool { messageFeed.canLoadOlder || billFeed.canLoadOlder || settlementFeed.canLoadOlder || reminderFeed.canLoadOlder }
     var messages: [ChatMessage] { messageFeed.items }
     var bills: [Bill] { billFeed.items }
     var settlements: [Settlement] { settlementFeed.items }
+    var reminders: [Reminder] { reminderFeed.items }
 
     /// For as long as `isAwaitingServer`, a refusal only means the squabble hasn't got there yet:
     /// call again once it has. Offline, what's written meanwhile shows from the cache.
@@ -78,16 +81,18 @@ final class ChatStore {
             messageFeed.stopWaiting()
             billFeed.stopWaiting()
             settlementFeed.stopWaiting()
+            reminderFeed.stopWaiting()
         }
         async let messages: Void = observeMessages(isAwaitingServer)
         async let bills: Void = observeBills(isAwaitingServer)
         async let settlements: Void = observeSettlements(isAwaitingServer)
-        _ = await (messages, bills, settlements)
+        async let reminders: Void = observeReminders(isAwaitingServer)
+        _ = await (messages, bills, settlements, reminders)
     }
 
     /// Loads whichever is holding the timeline back: the one known the least far back.
     func loadOlder() async {
-        let since = [messageFeed.loadedSince, billFeed.loadedSince, settlementFeed.loadedSince].compactMap(\.self).max()
+        let since = [messageFeed.loadedSince, billFeed.loadedSince, settlementFeed.loadedSince, reminderFeed.loadedSince].compactMap(\.self).max()
         guard let since, !isLoadingOlder else { return }
         isLoadingOlder = true
         defer { isLoadingOlder = false }
@@ -103,6 +108,10 @@ final class ChatStore {
             if settlementFeed.loadedSince == since, let oldest = settlementFeed.items.first {
                 let page = try await settlementRepository.settlements(in: groupID, before: since, limit: Self.pageSize)
                 settlementFeed.add(older: page, before: oldest)
+            }
+            if reminderFeed.loadedSince == since, let oldest = reminderFeed.items.first {
+                let page = try await reminderRepository.reminders(in: groupID, before: since, limit: Self.pageSize)
+                reminderFeed.add(older: page, before: oldest)
             }
         } catch {
             AppLog.error(error, "Loading older chat failed")
@@ -162,6 +171,29 @@ final class ChatStore {
     func toggleReaction(_ emoji: String, on settlement: Settlement, by uid: String) {
         let next = settlement.reactions[uid] == emoji ? nil : emoji
         perform { try settlementRepository.setReaction(next, by: uid, on: settlement.id, in: groupID) }
+    }
+
+    func reminder(id: String) -> Reminder? {
+        reminderFeed.items.first { $0.id == id }
+    }
+
+    /// Nudges `debtor` about `amount`, a little pettier than the user's last nudge to them.
+    func remind(_ debtor: String, of amount: Money, by uid: String) {
+        let reminder = Reminder(
+            id: reminderRepository.newReminderID(in: groupID),
+            to: debtor,
+            amountMinor: amount.minorUnits,
+            currencyCode: amount.currencyCode,
+            level: Reminder.nextLevel(from: uid, to: debtor, reminders: reminders, settlements: settlements),
+            createdBy: uid,
+            createdAt: .now
+        )
+        perform { try reminderRepository.add(reminder, in: groupID) }
+    }
+
+    func toggleReaction(_ emoji: String, on reminder: Reminder, by uid: String) {
+        let next = reminder.reactions[uid] == emoji ? nil : emoji
+        perform { try reminderRepository.setReaction(next, by: uid, on: reminder.id, in: groupID) }
     }
 
     /// A refused message too, though it's only on this phone.
@@ -260,7 +292,21 @@ final class ChatStore {
         }
     }
 
+    private func observeReminders(_ isAwaitingServer: Bool) async {
+        do {
+            for try await page in reminderRepository.latestReminders(in: groupID, limit: Self.pageSize) {
+                reminderFeed.show(latest: page)
+                merge()
+            }
+        } catch {
+            guard !isAwaitingServer, !Task.isCancelled else { return }
+            AppLog.error(error, "Reminders listener failed")
+            failed = true
+            reminderFeed.stopWaiting()
+        }
+    }
+
     private func merge() {
-        feedEntries = ChatEntry.merged(messageFeed, billFeed, settlementFeed)
+        feedEntries = ChatEntry.merged(messageFeed, billFeed, settlementFeed, reminderFeed)
     }
 }

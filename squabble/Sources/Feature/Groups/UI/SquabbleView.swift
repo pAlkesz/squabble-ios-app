@@ -111,7 +111,8 @@ struct SquabbleView: View {
         ReactionCounts(Dictionary(
             chat.messages.map { ($0.id, $0.reactions.count) }
                 + chat.bills.map { ($0.id, $0.reactions.count) }
-                + chat.settlements.map { ($0.id, $0.reactions.count) },
+                + chat.settlements.map { ($0.id, $0.reactions.count) }
+                + chat.reminders.map { ($0.id, $0.reactions.count) },
             uniquingKeysWith: { first, _ in first }
         ))
     }
@@ -168,6 +169,9 @@ struct SquabbleView: View {
                             case .settlement(let settlement, let startsRun, let endsRun):
                                 settlementRow(settlement, startsRun: startsRun, endsRun: endsRun, in: group)
                                     .id(settlement.id)
+                            case .reminder(let reminder, let startsRun, let endsRun):
+                                reminderRow(reminder, startsRun: startsRun, endsRun: endsRun, in: group)
+                                    .id(reminder.id)
                             }
                         }
                     }
@@ -293,7 +297,11 @@ struct SquabbleView: View {
         }
         .sheet(isPresented: $isSettlingUp) {
             if let uid = session.user?.id {
-                SettleUpSheet(group: group, uid: uid) { from, to, amount in
+                SettleUpSheet(
+                    group: group,
+                    uid: uid,
+                    onRemind: { debtor, amount in chat.remind(debtor, of: amount, by: uid) }
+                ) { from, to, amount in
                     record(from: from, to: to, amount: amount, in: group, by: uid)
                 }
                 .presentationBackground(Color.backdropDeep)
@@ -326,6 +334,11 @@ struct SquabbleView: View {
                 ChatReactionsSheet(reactions: settlement.reactions, group: group, myUID: session.user?.id) {
                     guard let uid = session.user?.id, let emoji = settlement.reactions[uid] else { return }
                     chat.toggleReaction(emoji, on: settlement, by: uid)
+                }
+            } else if let reminder = chat.reminder(id: open.id) {
+                ChatReactionsSheet(reactions: reminder.reactions, group: group, myUID: session.user?.id) {
+                    guard let uid = session.user?.id, let emoji = reminder.reactions[uid] else { return }
+                    chat.toggleReaction(emoji, on: reminder, by: uid)
                 }
             }
         }
@@ -397,6 +410,7 @@ struct SquabbleView: View {
             replyAuthorName: message.replyTo.map { ChatMessageRow.name(of: group.members[$0.authorID]) },
             quotedBill: message.replyTo.flatMap { chat.bill(id: $0.messageID) },
             quotedSettlement: message.replyTo.flatMap { chat.settlement(id: $0.messageID) },
+            quotedReminder: message.replyTo.flatMap { chat.reminder(id: $0.messageID) },
             group: group,
             isMine: message.authorID == uid,
             startsRun: startsRun,
@@ -409,7 +423,8 @@ struct SquabbleView: View {
             },
             onShowReactions: { reactionsOf = OpenMessage(id: message.id) },
             onShowQuoted: { id in
-                guard chat.message(id: id) != nil || chat.bill(id: id) != nil || chat.settlement(id: id) != nil else { return }
+                guard chat.message(id: id) != nil || chat.bill(id: id) != nil || chat.settlement(id: id) != nil
+                    || chat.reminder(id: id) != nil else { return }
                 withAnimation(.snappy) { proxy.scrollTo(id, anchor: .center) }
             },
             isConfirmingDelete: Binding(get: { deleting?.id == message.id }, set: { if !$0 { deleting = nil } }),
@@ -486,6 +501,31 @@ struct SquabbleView: View {
         }
     }
 
+    /// Nothing opens from a reminder: it's all there in the bubble.
+    private func reminderRow(_ reminder: Reminder, startsRun: Bool, endsRun: Bool, in group: SquabbleGroup) -> some View {
+        let uid = session.user?.id
+        return ChatCardRow(
+            avatar: BillText.avatar(of: reminder.createdBy, in: group),
+            isMine: reminder.createdBy == uid,
+            isDeleted: false,
+            reactions: reminder.reactions,
+            startsRun: startsRun,
+            isLifted: liftedMessageID == reminder.id,
+            onOpen: {},
+            onOpenMenu: { frame in
+                openMenu(MessageMenu(id: reminder.id, frame: frame, showsName: false, endsRun: endsRun, kind: .reminder))
+            },
+            onShowReactions: { reactionsOf = OpenMessage(id: reminder.id) },
+            endsRun: endsRun
+        ) {
+            ReminderBubble(reminder: reminder, group: group, myUID: uid, hasTail: endsRun)
+        }
+        .swipeToReply(isMine: reminder.createdBy == uid, isEnabled: !group.isArchived) {
+            reply(to: ChatReply(quoting: reminder))
+            isComposing = true
+        }
+    }
+
     /// Records the payment and, when it brings the user to exactly zero, stamps the moment.
     private func record(from: String, to: String, amount: Money, in group: SquabbleGroup, by uid: String) {
         let before = group.balance(of: uid).minorUnits
@@ -543,6 +583,7 @@ struct SquabbleView: View {
             case message
             case bill
             case settlement
+            case reminder
         }
     }
 
@@ -597,7 +638,37 @@ struct SquabbleView: View {
     @ViewBuilder
     private func messageMenu(_ open: MessageMenu, in group: SquabbleGroup) -> some View {
         let uid = session.user?.id
-        if open.kind == .settlement, let settlement = chat.settlement(id: open.id), !settlement.isDeleted {
+        if open.kind == .reminder, let reminder = chat.reminder(id: open.id) {
+            ChatMessageMenu(
+                reactions: reminder.reactions,
+                isFailed: false,
+                copyText: nil,
+                lifted: ReminderBubble(reminder: reminder, group: group, myUID: uid, hasTail: open.endsRun),
+                anchor: open.frame.rect,
+                currentAnchor: { open.frame.rect },
+                isMine: reminder.createdBy == uid,
+                myReaction: uid.flatMap { reminder.reactions[$0] },
+                showsCopy: liftedMessageID == open.id,
+                onReact: { emoji in
+                    closeMenu {
+                        if let uid { chat.toggleReaction(emoji, on: reminder, by: uid) }
+                    }
+                },
+                onReply: {
+                    closeMenu(refocusing: true) {
+                        reply(to: ChatReply(quoting: reminder))
+                        isComposing = true
+                    }
+                },
+                onCopy: {},
+                onDelete: {},
+                onReport: { _ in },
+                onRetry: {},
+                onShown: { liftedMessageID = reminder.id },
+                onClose: { closeMenu(refocusing: true) }
+            )
+            .presentationBackground(.clear)
+        } else if open.kind == .settlement, let settlement = chat.settlement(id: open.id), !settlement.isDeleted {
             ChatMessageMenu(
                 reactions: settlement.reactions,
                 isFailed: false,

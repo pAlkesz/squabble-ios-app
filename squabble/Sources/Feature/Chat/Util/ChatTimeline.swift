@@ -3,7 +3,7 @@ import Foundation
 /// Turns entries (oldest first) into the rows the chat shows: a day header whenever the
 /// day changes, and each message and bill marked with whether it starts or ends a run from one
 /// author, so the gap above, the avatar and the bubble's tail show once per run. Messages,
-/// bills and settlements share runs; a deleted bill or settlement, which isn't a bubble, breaks
+/// bills, settlements and reminders share runs; a deleted bill or settlement, which isn't a bubble, breaks
 /// them.
 nonisolated enum ChatTimeline {
     enum Row: Identifiable, Equatable {
@@ -13,6 +13,7 @@ nonisolated enum ChatTimeline {
         case message(ChatMessage, startsRun: Bool, endsRun: Bool, showsName: Bool)
         case bill(Bill, startsRun: Bool, endsRun: Bool)
         case settlement(Settlement, startsRun: Bool, endsRun: Bool)
+        case reminder(Reminder, startsRun: Bool, endsRun: Bool)
 
         var id: String {
             switch self {
@@ -20,6 +21,7 @@ nonisolated enum ChatTimeline {
             case .message(let message, _, _, _): message.id
             case .bill(let bill, _, _): bill.id
             case .settlement(let settlement, _, _): settlement.id
+            case .reminder(let reminder, _, _): reminder.id
             }
         }
     }
@@ -47,6 +49,8 @@ nonisolated enum ChatTimeline {
                 rows.append(.bill(bill, startsRun: startsRun, endsRun: endsRun))
             case .settlement(let settlement):
                 rows.append(.settlement(settlement, startsRun: startsRun, endsRun: endsRun))
+            case .reminder(let reminder):
+                rows.append(.reminder(reminder, startsRun: startsRun, endsRun: endsRun))
             }
         }
         return rows
@@ -64,6 +68,7 @@ nonisolated enum ChatTimeline {
         case .message(let message): message.authorID
         case .bill(let bill): bill.isDeleted ? nil : bill.createdBy
         case .settlement(let settlement): settlement.isDeleted ? nil : settlement.createdBy
+        case .reminder(let reminder): reminder.createdBy
         }
     }
 

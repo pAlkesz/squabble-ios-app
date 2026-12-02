@@ -135,6 +135,33 @@ groups/{gid}/settlements/{id}
 - The celebration plays when recording takes the user's balance from non-zero to exactly zero,
   judged from the balance at that moment, without waiting for the server.
 
+## Reminders
+
+Built Dec 2, 2026; decided with the user the same day.
+
+- **Remind sits beside Mark as received** on the pay page, as a glass button, when the plan says
+  the other person owes the user: nudging and recording money in are both one tap. Not shown
+  for someone outside the plan, who doesn't owe the user anything to nudge about.
+- **Its own card in the chat**, not a text message: a `ReminderBubble` laid out like a payment,
+  with a pill that escalates ("Friendly reminder", "Second reminder", "Final notice", "Final
+  final notice"), the amount, a cheeky line addressed to whoever owes, and who owes whom. Stored
+  as what it is (`to`, amount, `level`), so every reader gets the words in their own language,
+  and every phone picks the same line from the reminder's id. Reactions and replies work as on
+  a payment; tapping opens nothing, and it can't be edited or deleted.
+- **It escalates by itself:** `level` is how many times the sender had already nudged that person
+  since a payment last went between them (among what's loaded), capped at 3. The sender picks
+  nothing.
+- **No limit** on how often (the user's call: the chat sorts out a spammer). The rules check the
+  shape only.
+- Lists say "You nudged Béla", "Anna nudged you" (`reminderSent`, the activity's `text` holding
+  the nudged member's uid).
+- Not yet: a push to the person nudged, which waits for Firebase Messaging like the rest.
+
+```
+groups/{gid}/reminders/{id}
+  to: uid, amountMinor, currency, level: 0–3, createdBy, createdAt, reactions?: { uid: emoji }
+```
+
 ## Flow
 
 1. **Settle up** in the composer opens a sheet on the user's first payment in the plan:

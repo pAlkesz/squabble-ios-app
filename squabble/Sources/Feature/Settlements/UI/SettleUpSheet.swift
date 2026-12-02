@@ -7,6 +7,8 @@ import SwiftUI
 struct SettleUpSheet: View {
     let group: SquabbleGroup
     let uid: String
+    /// Sends `debtor` a reminder about `amount` in the chat.
+    let onRemind: (_ debtor: String, _ amount: Money) -> Void
     let onRecord: (_ from: String, _ to: String, _ amount: Money) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -28,6 +30,11 @@ struct SettleUpSheet: View {
                         uid: uid,
                         canChangePerson: others.count > 1,
                         onChangePerson: { path.append(.pickPerson) },
+                        // Only someone the plan says owes the user: a nudge needs a debt.
+                        onRemind: current.isPaying || current.suggestedMinor == nil ? nil : { amount in
+                            onRemind(current.other, amount)
+                            dismiss()
+                        },
                         onTypeAmount: { withAnimation(.snappy) { detent = .large } }
                     ) { from, to, amount in
                         onRecord(from, to, amount)

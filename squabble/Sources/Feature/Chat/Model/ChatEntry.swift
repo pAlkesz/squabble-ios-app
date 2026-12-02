@@ -5,12 +5,14 @@ nonisolated enum ChatEntry: Identifiable, Equatable, Sendable {
     case message(ChatMessage)
     case bill(Bill)
     case settlement(Settlement)
+    case reminder(Reminder)
 
     var id: String {
         switch self {
         case .message(let message): message.id
         case .bill(let bill): bill.id
         case .settlement(let settlement): settlement.id
+        case .reminder(let reminder): reminder.id
         }
     }
 
@@ -19,10 +21,11 @@ nonisolated enum ChatEntry: Identifiable, Equatable, Sendable {
         case .message(let message): message.createdAt
         case .bill(let bill): bill.createdAt
         case .settlement(let settlement): settlement.createdAt
+        case .reminder(let reminder): reminder.createdAt
         }
     }
 
-    /// A message the server refused (`ChatMessage.isFailed`); bills and settlements don't fail
+    /// A message the server refused (`ChatMessage.isFailed`); the others don't fail
     /// that way.
     var isFailed: Bool {
         if case .message(let message) = self { message.isFailed } else { false }
@@ -33,6 +36,7 @@ nonisolated enum ChatEntry: Identifiable, Equatable, Sendable {
         case .message(let message): message.isPending
         case .bill(let bill): bill.isPending
         case .settlement(let settlement): settlement.isPending
+        case .reminder(let reminder): reminder.isPending
         }
     }
 
@@ -44,13 +48,14 @@ nonisolated enum ChatEntry: Identifiable, Equatable, Sendable {
         _ messages: PagedFeed<ChatMessage>,
         _ bills: PagedFeed<Bill>,
         _ settlements: PagedFeed<Settlement> = PagedFeed(),
+        _ reminders: PagedFeed<Reminder> = PagedFeed(),
         failed: [ChatMessage] = [],
         now: Date = .now
     ) -> [ChatEntry] {
-        let since = [messages.loadedSince, bills.loadedSince, settlements.loadedSince].compactMap(\.self).max()
+        let since = [messages.loadedSince, bills.loadedSince, settlements.loadedSince, reminders.loadedSince].compactMap(\.self).max()
         let local = Set(failed.map(\.id))
         let entries = messages.items.filter { !local.contains($0.id) }.map(ChatEntry.message) + bills.items.map(ChatEntry.bill)
-            + settlements.items.map(ChatEntry.settlement)
+            + settlements.items.map(ChatEntry.settlement) + reminders.items.map(ChatEntry.reminder)
         return (entries + failed.map(ChatEntry.message))
             .filter { since == nil || ($0.createdAt ?? now) >= since ?? .distantPast }
             .enumerated()

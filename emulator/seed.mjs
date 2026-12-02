@@ -321,6 +321,22 @@ await message("bothways", "w2", "anna", "Got it, thanks!", ago(2 * day - 4), { r
 await settlement("bothways", "cili-anna", "cili", "anna", 4500, "cili", ago(2 * hour));
 await settlement("bothways", "cili-typo", "cili", "anna", 45000, "cili", ago(80), { updatedBy: "cili", updatedAt: ago(70), deletedAt: ago(70) });
 
+// Reminders, getting pettier: Anna has nudged Emma about the lake house three times, the last
+// thing there; Emma nudges Béla about pizza, which is the last thing in that one.
+const reminder = (groupId, id, to, amountMinor, level, createdBy, createdAt, more = {}) =>
+  db.doc(`groups/${groupId}/reminders/${id}`).set({ to, amountMinor, currency: "EUR", level, createdBy, createdAt, ...more });
+await reminder("lake", "nudge-1", "emma", 15000, 0, "anna", ago(3 * day));
+await reminder("lake", "nudge-2", "emma", 15000, 1, "anna", ago(1 * day), { reactions: { bela: "😂" } });
+await reminder("lake", "nudge-3", "emma", 15000, 2, "anna", ago(2));
+await squabble("pizza", {
+  name: "Pizza night", currency: "EUR", artwork: "trio", background: "peach",
+  members: ["emma", "bela", "cili"], createdAt: ago(2 * day), updatedAt: ago(5),
+});
+await bill("pizza", "pizzas", "EUR", "Pizzas", "emma", { emma: 1400, bela: 1400, cili: 1400 }, ago(2 * day));
+await reminder("pizza", "bela-1", "bela", 1400, 0, "emma", ago(1 * day));
+await message("pizza", "z1", "bela", "Yes yes, tonight", ago(1 * day - 30));
+await reminder("pizza", "bela-2", "bela", 1400, 1, "emma", ago(5), { reactions: { bela: "🙄", cili: "😂" } });
+
 // What the app writes with each message and bill: the newest one, for the squabble lists.
 for (const group of (await db.collection("groups").get()).docs) {
   const events = [];
@@ -339,8 +355,12 @@ for (const group of (await db.collection("groups").get()).docs) {
     const data = p.data();
     events.push({ at: data.updatedAt.toMillis(), activity: { kind: data.deletedAt ? "settlementDeleted" : "settlementAdded", by: data.updatedBy, id: p.id } });
   }
+  for (const r of (await group.ref.collection("reminders").get()).docs) {
+    const data = r.data();
+    events.push({ at: data.createdAt.toMillis(), activity: { kind: "reminderSent", by: data.createdBy, id: r.id, text: data.to } });
+  }
   const latest = events.sort((a, b) => b.at - a.at)[0];
   if (latest) await group.ref.update({ lastActivity: latest.activity });
 }
 
-console.log(`Seeded ${Object.keys(people).length} people and 17 squabbles. Sign in as Emma to see them all.`);
+console.log(`Seeded ${Object.keys(people).length} people and 18 squabbles. Sign in as Emma to see them all.`);

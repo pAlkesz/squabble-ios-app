@@ -16,6 +16,7 @@ struct ChatReplyHeader: View {
     var quotedBill: Bill?
     /// The same for a payment.
     var quotedSettlement: Settlement?
+    var quotedReminder: Reminder?
     var group: SquabbleGroup?
     let onShowQuoted: (String) -> Void
 
@@ -45,6 +46,9 @@ struct ChatReplyHeader: View {
                         .opacity(0.45)
                 } else if let quotedSettlement, let group, !quotedSettlement.isDeleted {
                     SettlementBubble(settlement: quotedSettlement, group: group, myUID: myUID, hasTail: false, extraBottom: Self.overlap, showsTime: false)
+                        .opacity(0.45)
+                } else if let quotedReminder, let group {
+                    ReminderBubble(reminder: quotedReminder, group: group, myUID: myUID, hasTail: false, extraBottom: Self.overlap, showsTime: false)
                         .opacity(0.45)
                 } else {
                     Text(verbatim: preview)

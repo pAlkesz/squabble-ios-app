@@ -17,7 +17,7 @@ Design, branding and code conventions stay in [`CLAUDE.md`](../CLAUDE.md).
 | [Groups (squabbles)](specs/groups.md) | Partly built | Creating squabbles, members, invites, archiving |
 | [People](specs/people.md) | Draft | Finding people you've squabbled with before |
 | [Bills & splitting](specs/bills.md) | Partly built | Bills, the split algorithm, settlements, reminders |
-| [Settling up](specs/settlements.md) | Built | Recording payments, settle-up suggestions, the Settle up button |
+| [Settling up](specs/settlements.md) | Built | Recording payments, settle-up suggestions, the Settle up button, reminders |
 | [Testing with several people](specs/testing.md) | Built | Emulator, fake people, rules tests |
 | [Squabble chat](specs/chat.md) | Partly built | The squabble page's timeline: messages, bill entries, reactions, replies |
 

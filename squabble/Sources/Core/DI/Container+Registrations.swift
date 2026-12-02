@@ -38,6 +38,10 @@ extension Container {
         self { FirestoreSettlementRepository() }.singleton
     }
 
+    var reminderRepository: Factory<ReminderRepository> {
+        self { FirestoreReminderRepository() }.singleton
+    }
+
     var ratesRepository: Factory<RatesRepository> {
         self { FirestoreRatesRepository() }.singleton
     }

@@ -78,6 +78,28 @@
         }
       }
     },
+    "%@ nudged %@" : {
+      "comment" : "Squabble row: someone sent another member a reminder to pay; the sender's name, then the other's.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ megbökte: %2$@"
+          }
+        }
+      }
+    },
+    "%@ nudged you" : {
+      "comment" : "Squabble row: someone sent the user a reminder to pay; their name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ megbökött"
+          }
+        }
+      }
+    },
     "%@ over 100%%. Generous, but no." : {
       "comment" : "Bill split: how far the percentages go over 100%, like 12.5%.",
       "localizations" : {
@@ -85,6 +107,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@-kal több, mint 100%%. Nagyvonalú, de nem."
+          }
+        }
+      }
+    },
+    "%@ owes %@" : {
+      "comment" : "Reminder in the chat: between two other members; who owes, then who's owed.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ tartozik neki: %2$@"
+          }
+        }
+      }
+    },
+    "%@ owes you" : {
+      "comment" : "Reminder in the chat: the user sent it; the name of who owes.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ tartozik neked"
           }
         }
       }
@@ -184,6 +228,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ része"
+          }
+        }
+      }
+    },
+    "%@, I wrote a strongly worded haiku about this." : {
+      "comment" : "Reminder line, fourth or later nudge; the name of who owes.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, írtam róla egy erélyes haikut."
+          }
+        }
+      }
+    },
+    "%@, I've started telling people." : {
+      "comment" : "Reminder line, third nudge; the name of who owes.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, már elkezdtem mesélni másoknak."
+          }
+        }
+      }
+    },
+    "%@, just a gentle nudge." : {
+      "comment" : "Reminder line, first nudge; the name of who owes.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, csak egy finom bökés."
+          }
+        }
+      }
+    },
+    "%@, this debt is old enough to have a birthday." : {
+      "comment" : "Reminder line, fourth or later nudge; the name of who owes.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, ennek a tartozásnak már születésnapja van."
+          }
+        }
+      }
+    },
+    "%@, this won't pay itself." : {
+      "comment" : "Reminder line, second nudge; the name of who owes.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, ez magától nem fog átutalódni."
+          }
+        }
+      }
+    },
+    "%@. We both know what you did." : {
+      "comment" : "Reminder line, third nudge; the name of who owes.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Mindketten tudjuk, mit tettél."
           }
         }
       }
@@ -441,6 +551,28 @@
         }
       }
     },
+    "Final final notice" : {
+      "comment" : "Reminder in the chat: the pill on a fourth or later nudge to pay.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tényleg utolsó felszólítás"
+          }
+        }
+      }
+    },
+    "Final notice" : {
+      "comment" : "Reminder in the chat: the pill on a third nudge to pay.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utolsó felszólítás"
+          }
+        }
+      }
+    },
     "Flags" : {
       "comment" : "Emoji picker: group heading.",
       "localizations" : {
@@ -459,6 +591,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Étel és ital"
+          }
+        }
+      }
+    },
+    "Friendly reminder" : {
+      "comment" : "Reminder in the chat: the pill on a first nudge to pay.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baráti emlékeztető"
           }
         }
       }
@@ -613,6 +756,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nincs megadva fizetési mód. Kérdezd meg, vagy fizess készpénzben, és reménykedj egy nyugtában."
+          }
+        }
+      }
+    },
+    "No rush, %@. (Some rush.)" : {
+      "comment" : "Reminder line, first nudge; the name of who owes.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semmi sietség, %@. (Azért egy kicsi.)"
           }
         }
       }
@@ -827,6 +981,17 @@
         }
       }
     },
+    "Remind" : {
+      "comment" : "Settle up: button that sends the person who owes a cheeky reminder in the chat.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megbököm"
+          }
+        }
+      }
+    },
     "Report message" : {
       "comment" : "Report sheet: title.",
       "localizations" : {
@@ -893,6 +1058,17 @@
         }
       }
     },
+    "Second reminder" : {
+      "comment" : "Reminder in the chat: the pill on a second nudge to pay.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Második emlékeztető"
+          }
+        }
+      }
+    },
     "Selected" : {
       "comment" : "Settle up: VoiceOver label on the person the payment is with now.",
       "localizations" : {
@@ -933,6 +1109,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Újra próbáljuk…"
+          }
+        }
+      }
+    },
+    "Sends them a nudge in the chat" : {
+      "comment" : "Settle up: VoiceOver hint on Remind.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emlékeztetőt küld neki a csevegésben"
           }
         }
       }
@@ -1065,6 +1252,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Számla felosztása"
+          }
+        }
+      }
+    },
+    "Still thinking about this, %@? Because I am." : {
+      "comment" : "Reminder line, second nudge; the name of who owes.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, te is gondolsz még erre? Mert én igen."
           }
         }
       }
@@ -1297,6 +1495,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Szerkesztetted ezt: „%@”"
+          }
+        }
+      }
+    },
+    "You nudged %@" : {
+      "comment" : "Squabble row: the user sent someone a reminder to pay; their name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megbökted: %@"
           }
         }
       }

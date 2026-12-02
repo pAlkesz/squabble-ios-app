@@ -57,13 +57,14 @@ Emma's squabbles, one per state a screen can be in:
 | Forint flat | HUF, no decimals |
 | The whole extended family reunion, 2026 | 20 people, long names and titles |
 | All talk | Messages, no bills |
-| Lake house | A busy chat: runs from one person, replies, reactions, a bill, a deleted message, over three days |
+| Lake house | A busy chat: runs from one person, replies, reactions, a bill, a deleted message, over three days; Anna has nudged Emma three times, escalating |
 | Ghosted dinner | A deleted member; Cili deep in debt |
 | Second thoughts | An edited bill, a deleted one, a deleted message |
 | Old festival | Archived with an open debt |
 | Concert tickets | Emma paid part back; the list's last line is her payment |
 | Groceries | Dóra paid Emma back in full and recorded it; settled |
 | Road trip | Payments both ways, a reply to one, and a deleted one as the last thing; Emma is owed a little |
+| Pizza night | Emma is owed; she has nudged Béla twice, the last thing ("You nudged Béla"), for trying Remind |
 
 Anna takes every kind of payment (a bank account, Revolut, PayPal, Wise) and Dóra two links,
 for the pay page's list; Béla has none, for its empty line. Vienna weekend and Ski trip also
