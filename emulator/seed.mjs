@@ -337,6 +337,21 @@ await reminder("pizza", "bela-1", "bela", 1400, 0, "emma", ago(1 * day));
 await message("pizza", "z1", "bela", "Yes yes, tonight", ago(1 * day - 30));
 await reminder("pizza", "bela-2", "bela", 1400, 1, "emma", ago(5), { reactions: { bela: "🙄", cili: "😂" } });
 
+// Several people to settle with at once, for the settle-up list: Emma owes two people (Béla has
+// no payment details, Anna has every kind), and three people owe Emma.
+await squabble("owetwo", {
+  name: "Festival", currency: "EUR", artwork: "trio", background: "dusk",
+  members: ["emma", "anna", "bela"], createdAt: ago(4 * day), updatedAt: ago(3 * hour),
+});
+await bill("owetwo", "tickets", "EUR", "Tickets", "anna", { anna: 3000, emma: 3000 }, ago(4 * day));
+await bill("owetwo", "camping", "EUR", "Camping spot", "bela", { bela: 2000, emma: 2000 }, ago(3 * hour));
+await squabble("owedthree", {
+  name: "Cabin weekend", currency: "EUR", artwork: "suits", background: "teal",
+  members: ["emma", "anna", "cili", "dora"], createdAt: ago(6 * day), updatedAt: ago(2 * hour),
+});
+await bill("owedthree", "cabin", "EUR", "Cabin", "emma", { emma: 3000, anna: 3000, cili: 3000, dora: 3000 }, ago(6 * day));
+await bill("owedthree", "wood", "EUR", "Firewood", "emma", { emma: 500, cili: 500, dora: 500 }, ago(2 * hour));
+
 // What the app writes with each message and bill: the newest one, for the squabble lists.
 for (const group of (await db.collection("groups").get()).docs) {
   const events = [];
@@ -363,4 +378,4 @@ for (const group of (await db.collection("groups").get()).docs) {
   if (latest) await group.ref.update({ lastActivity: latest.activity });
 }
 
-console.log(`Seeded ${Object.keys(people).length} people and 18 squabbles. Sign in as Emma to see them all.`);
+console.log(`Seeded ${Object.keys(people).length} people and 20 squabbles. Sign in as Emma to see them all.`);
