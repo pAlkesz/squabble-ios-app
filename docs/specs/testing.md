@@ -71,6 +71,10 @@ Emma's squabbles, one per state a screen can be in:
 | Every which way | Payments both ways, each the plan's full amount, recorded once by the payer and once by the receiver, and reminders both ways; Béla owes Emma 5 € at the end |
 | Reply all | Replies every way: Emma to Anna, Anna to Emma, Béla to Anna, Emma to herself, and to a bill and a payment |
 
+Concert tickets, Vienna weekend, Ski trip and Road trip still hold partial payments, written
+before Settle up was limited to the plan's amounts (Dec 2, 2026); the app can't record those any
+more. Every which way shows the current rules.
+
 Anna takes every kind of payment (a bank account, Revolut, PayPal, Wise) and Dóra two links,
 for the settle-up sheet's chips; Béla has none, for its empty line. Vienna weekend and Ski trip also
 have a payment each (Ski trip a deleted one too).

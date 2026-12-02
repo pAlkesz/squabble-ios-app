@@ -159,8 +159,10 @@ groups/{groupId}                 name, currency, createdBy, createdAt,
                                  ← members are always app users (no guests, Nov 2026);
                                    payment details are copied here so group-mates can
                                    read them. balances + chapter: functions only (bills.md).
-  lastActivity?                  ← latest message/bill for the lists, written with it.
-                                   Full plan: docs/specs/groups.md
+  lastActivity?                  ← latest message/bill/payment/reminder for the lists, written
+                                   with it; bills and payments carry their money as numbers
+                                   (amount, currency, payer, shares or receiver), never a
+                                   sentence. Full plan: docs/specs/groups.md
 groups/{gid}/bills/{billId}      title, currency, totalMinor, paidBy, items (embedded),
                                  shares: { memberId: amountMinor }, date,
                                  frozen? (converted copy) + chapter? ← functions only,
@@ -510,12 +512,16 @@ stutters on a device even when the simulator looks smooth.
   Amounts are typed on the form's own `CalculatorPad` (an `AmountExpression`), never a
   `TextField`; bills in another currency are converted by `updateBalances` (`frozen`).
 - **Settling up** (`Feature/Settlements`, spec `docs/specs/settlements.md`, Dec 2026): Settle up
-  at the composer's right while the user owes or is owed, a sheet with their side of the
-  fewest-payments plan (`SettleUpPlan`), a pay page on the `CalculatorPad` with the receiver's
-  payment details, payments in the chat (`SettlementBubble`), and a "SETTLED" stamp at zero.
-  `updateBalancesForSettlement` counts them.
+  at the composer's right while the user owes or is owed opens `SettleUpSheet`, sized to its
+  content: their side of the fewest-payments plan (`SettleUpPlan`) as a list with the first
+  picked, the receiver's payment details as chips, and Mark as paid / received. Only the plan's
+  amounts, never one typed in (decided Dec 2, 2026). Payments show in the chat
+  (`SettlementBubble`, with payer → receiver avatars, `TransferAvatars`), and a "SETTLED" stamp
+  plays at zero. `updateBalancesForSettlement` counts them.
 - **Reminders** (`Feature/Reminders`, Dec 2026): Remind beside Mark as received posts a
   `ReminderBubble` whose line escalates with each nudge, in each reader's language.
+- **Chat look:** the user's bubbles are brighter than everyone else's (`ChatBubble.fill`), and
+  a reply's quote is an outline with no fill, so it never reads as a message.
 - **Not started:** bills — capture, AI parsing.
 
 ### Screen conventions worth knowing
