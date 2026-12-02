@@ -28,7 +28,7 @@ struct BillBubble: View {
         .foregroundStyle(.white)
         .padding(ChatBubble.contentInsets)
         .padding(.bottom, extraBottom)
-        .background(.white.opacity(isMine ? 0.2 : 0.1), in: shape)
+        .background(.white.opacity(ChatBubble.fill(isMine: isMine)), in: shape)
         .contentShape(shape)
         .accessibilityElement(children: .combine)
     }

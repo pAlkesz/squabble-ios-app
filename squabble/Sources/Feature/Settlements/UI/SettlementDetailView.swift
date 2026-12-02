@@ -24,13 +24,15 @@ struct SettlementDetailView: View {
                     if !group.isArchived { deleteChip }
                     people
                 }
-                .padding(16)
+                .padding([.horizontal, .top], 16)
+                // The home indicator's room is below this already.
+                .padding(.bottom, 4)
                 .frame(maxWidth: 560)
                 .frame(maxWidth: .infinity)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
-            // The nav bar above, home indicator included.
-            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top + $0.safeAreaInsets.bottom } action: { chromeHeight = $0 }
+            // Only the nav bar: below the content is the home indicator, which the sheet keeps clear.
+            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { chromeHeight = $0 }
             .scrollBounceBehavior(.basedOnSize)
             // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it.
             .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])

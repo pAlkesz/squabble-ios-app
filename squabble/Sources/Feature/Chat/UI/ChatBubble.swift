@@ -16,6 +16,12 @@ struct ChatBubble: View {
 
     /// Inside every bubble in the chat, bills' too: Revolut's, measured from its screenshots.
     static let contentInsets = EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12)
+    /// White over the backdrop, three steps apart so they never read as each other: the user's
+    /// own bubbles, everyone else's, and a quote above a reply, which is fainter still.
+    static func fill(isMine: Bool) -> Double { isMine ? 0.24 : 0.14 }
+    static let quoteFill = 0.035
+    /// A quoted bill, payment or reminder is the whole card, faded this far.
+    static let quoteOpacity = 0.32
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -29,7 +35,7 @@ struct ChatBubble: View {
                 : Text(verbatim: message.text))
         }
         .padding(Self.contentInsets)
-        .background(.white.opacity(isMine ? 0.2 : 0.1), in: shape)
+        .background(.white.opacity(Self.fill(isMine: isMine)), in: shape)
         .background {
             if erasesBehind {
                 shape.fill(.black).blendMode(.destinationOut)
