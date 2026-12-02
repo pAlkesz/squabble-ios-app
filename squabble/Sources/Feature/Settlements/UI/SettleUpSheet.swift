@@ -39,10 +39,7 @@ struct SettleUpSheet: View {
                             .padding(.top, 24)
                     } else {
                         list
-                        if let selected, selected.isPaying {
-                            SettlePaymentDetails(receiver: selected.other, amount: selected.amount, group: group)
-                                .id(selected.id)
-                        }
+                        details
                     }
                 }
                 .padding(16)
@@ -92,6 +89,26 @@ struct SettleUpSheet: View {
 
     private var selected: Payment? {
         payments.first { $0.id == selectedID } ?? payments.first
+    }
+
+    /// Every receiver's details laid over each other, only the selected one showing: the stack
+    /// is as tall as the tallest, so picking someone else crossfades the details without the
+    /// sheet changing height.
+    @ViewBuilder
+    private var details: some View {
+        let receivers = payments.filter(\.isPaying)
+        if !receivers.isEmpty {
+            ZStack(alignment: .topLeading) {
+                ForEach(receivers) { payment in
+                    let isShown = payment.id == selected?.id
+                    SettlePaymentDetails(receiver: payment.other, amount: payment.amount, group: group)
+                        .opacity(isShown ? 1 : 0)
+                        .allowsHitTesting(isShown)
+                        .accessibilityHidden(!isShown)
+                }
+            }
+            .animation(.easeInOut(duration: 0.2), value: selected?.id)
+        }
     }
 
     private var list: some View {

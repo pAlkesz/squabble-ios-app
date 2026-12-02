@@ -101,8 +101,10 @@ groups/{gid}/settlements/{id}
 - The composer's **Settle up** (`ChatComposer`) shows while the user's balance isn't zero and
   they aren't typing. `SettleUpSheet` is the whole of it; `SettledStamp` is the celebration.
 - **A list with the first one picked** (Dec 2, 2026): the sheet zooms out of the Settle up button,
-  exactly as tall as what's in it (measured, so one payment isn't a half-empty sheet, and it
-  grows or shrinks as details come and go; a long list can be dragged to full height), and lists the user's side of
+  exactly as tall as what's in it (measured, so one payment isn't a half-empty sheet, and every
+  receiver's details are laid out at once with only the selected one showing, so picking
+  someone else crossfades them without changing the height; a long list can be dragged to full
+  height), and lists the user's side of
   the plan, the payments they make first: each person, "You pay them" or "Pays you", the amount,
   and a selection circle (none when there's only one, with nothing to choose between). The first is selected, so settling is one tap; tapping another row
   selects it. Under the list, when the selection is a payment the user makes, the receiver's
