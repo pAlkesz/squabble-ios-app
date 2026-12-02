@@ -352,6 +352,13 @@ await squabble("owedthree", {
 await bill("owedthree", "cabin", "EUR", "Cabin", "emma", { emma: 3000, anna: 3000, cili: 3000, dora: 3000 }, ago(6 * day));
 await bill("owedthree", "wood", "EUR", "Firewood", "emma", { emma: 500, cili: 500, dora: 500 }, ago(2 * hour));
 
+// Emma owes only Béla, who has no payment details: the sheet opens on its empty line.
+await squabble("nodetails", {
+  name: "Book club", currency: "EUR", artwork: "trio", background: "sand",
+  members: ["emma", "bela"], createdAt: ago(3 * day), updatedAt: ago(1 * hour),
+});
+await bill("nodetails", "books", "EUR", "Books", "bela", { bela: 1200, emma: 1200 }, ago(1 * hour));
+
 // What the app writes with each message and bill: the newest one, for the squabble lists.
 for (const group of (await db.collection("groups").get()).docs) {
   const events = [];
@@ -378,4 +385,4 @@ for (const group of (await db.collection("groups").get()).docs) {
   if (latest) await group.ref.update({ lastActivity: latest.activity });
 }
 
-console.log(`Seeded ${Object.keys(people).length} people and 20 squabbles. Sign in as Emma to see them all.`);
+console.log(`Seeded ${Object.keys(people).length} people and 21 squabbles. Sign in as Emma to see them all.`);
