@@ -13,6 +13,10 @@ struct SettleUpSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var selectedID: String?
+    /// The list and details, and the bars around them: together, the height the sheet needs.
+    @State private var contentHeight: CGFloat = 0
+    @State private var chromeHeight: CGFloat = 0
+    @State private var detent: PresentationDetent = .medium
 
     struct Payment: Identifiable, Hashable {
         /// The member on the other side.
@@ -44,7 +48,10 @@ struct SettleUpSheet: View {
                 .padding(16)
                 .frame(maxWidth: 560)
                 .frame(maxWidth: .infinity)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
+            // The nav bar above and the buttons below, home indicator included.
+            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top + $0.safeAreaInsets.bottom } action: { chromeHeight = $0 }
             .scrollBounceBehavior(.basedOnSize)
             // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it.
             .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
@@ -61,8 +68,18 @@ struct SettleUpSheet: View {
             }
         }
         .tint(.white)
-        .presentationDetents([.medium, .large])
+        // Exactly as tall as what's in it, so one payment isn't a half-empty sheet; a long list
+        // can still be dragged to full height.
+        .presentationDetents([fitted, .large], selection: $detent)
+        .onChange(of: fitted) { old, new in
+            guard detent == old || detent == .medium else { return }
+            withAnimation(.snappy) { detent = new }
+        }
         .sensoryFeedback(.selection, trigger: selectedID)
+    }
+
+    private var fitted: PresentationDetent {
+        contentHeight > 0 && chromeHeight > 0 ? .height(contentHeight + chromeHeight) : .medium
     }
 
     /// The plan's payments for the user: the ones they make first.
