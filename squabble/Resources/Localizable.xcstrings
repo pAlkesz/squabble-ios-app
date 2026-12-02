@@ -761,6 +761,17 @@
         }
       }
     },
+    "Picks someone else" : {
+      "comment" : "Settle up: VoiceOver hint on the person a payment is with.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Másik személyt választ"
+          }
+        }
+      }
+    },
     "Plus" : {
       "comment" : "Calculator pad: the + key, for VoiceOver.",
       "localizations" : {
@@ -882,6 +893,17 @@
         }
       }
     },
+    "Selected" : {
+      "comment" : "Settle up: VoiceOver label on the person the payment is with now.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kiválasztva"
+          }
+        }
+      }
+    },
     "Send it to" : {
       "comment" : "Settle up: heading over the receiver's payment details.",
       "localizations" : {
@@ -993,7 +1015,7 @@
       }
     },
     "Someone else" : {
-      "comment" : "Settle up: row for recording a payment to or from someone outside the suggestions.",
+      "comment" : "Settle up: heading over members outside the suggested payments.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
@@ -1202,28 +1224,6 @@
         }
       }
     },
-    "Who did you pay?" : {
-      "comment" : "Settle up: title of the member list when the user records a payment they made.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kinek fizettél?"
-          }
-        }
-      }
-    },
-    "Who paid you?" : {
-      "comment" : "Settle up: title of the member list when the user records money they got.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ki fizetett neked?"
-          }
-        }
-      }
-    },
     "Who paid?" : {
       "comment" : "Bill split: title of the page that picks who paid the bill.",
       "localizations" : {
@@ -1231,6 +1231,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ki állta a számlát?"
+          }
+        }
+      }
+    },
+    "Who's it with?" : {
+      "comment" : "Settle up: title of the list for picking who a payment is with.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kivel rendezed?"
           }
         }
       }

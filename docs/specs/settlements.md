@@ -100,14 +100,19 @@ groups/{gid}/settlements/{id}
   one owed the most, ties by uid, so every phone agrees. `SettleUpPlan.overshoots` is the
   "past zero" check: the payer would end up owed, or the receiver owing.
 - The composer's **Settle up** (`ChatComposer`) shows while the user's balance isn't zero and
-  they aren't typing. `SettleUpSheet` lists their side of the plan and **Someone else**
-  (any other current member: paying them while the user owes, else money in);
-  `SettlePaymentView` is the pay page; `SettledStamp` is the celebration.
-- **Half height first** (Dec 2, 2026): the sheet zooms out of the Settle up button and opens
-  at half height, which holds the plan and a suggested payment (the amount, its details, Mark as
-  paid). It grows to full only for an amount of the user's own: **Another amount** clears the
-  suggestion and brings up the pad, and Someone else opens straight on the pad. Back at the
-  list, it settles to half height again.
+  they aren't typing. `SettleUpSheet` opens on `SettlePaymentView`, the pay page; `SettledStamp`
+  is the celebration.
+- **One tap to settle** (Dec 2, 2026): the sheet zooms out of the Settle up button straight onto
+  the user's first payment in the plan (the ones they make before the ones coming in), at half
+  height: who, the amount, the receiver's details, and **Mark as paid** (or **Mark as
+  received**) as the only prominent button. Earlier the sheet opened on a list of the plan's
+  payments; with one payment the usual case, that was a tap for nothing.
+- Changing either is rare, so both are quiet: the person line ("You pay Anna ⌃⌄") pushes
+  **Who's it with?**, the plan's payments with their amounts, then **Someone else** (any other
+  current member: paying them while the user owes, else money in); **Another amount**, a small
+  text button under the amount, clears it and brings up the pad, growing the sheet to full.
+  Someone outside the plan has no amount to suggest, so picking them opens on the pad; picking
+  one of the plan's goes back to half height.
 - **The button stays a word** (Dec 2, 2026): "Settle up" / "Rendezzük", not an icon. No symbol
   says "record a payment" without a guess (a checkmark reads as done, arrows as transfer), it
   sits beside the + icon and needs to read as the other action, and it only shows when there's
@@ -132,12 +137,12 @@ groups/{gid}/settlements/{id}
 
 ## Flow
 
-1. **Settle up** in the composer opens a sheet: "Settle up" with the user's standing.
-2. **If the user owes:** the transfers the plan has for them, "Pay Béla 62,50 €", each with
-   the person's avatar. **If they're owed:** "Anna pays you 30 €" rows, for recording money
-   they received. Below them, **Someone else**, to pick any member.
-3. Tapping a row pushes a page: the other person, the amount (prefilled, editable on the
-   bill form's `CalculatorPad`), and for a payment, the receiver's payment details from
+1. **Settle up** in the composer opens a sheet on the user's first payment in the plan:
+   "You pay Béla 62,50 €" when they owe, "Anna pays you 30 €" when they're owed.
+2. Tapping the person picks another (the plan's other payments, then anyone else); Another
+   amount types one of their own.
+3. The page shows the other person, the amount (prefilled, editable on the bill form's
+   `CalculatorPad`), and for a payment, the receiver's payment details from
    their `members` entry. Then **Mark as paid** (or **Mark as received**).
 4. The sheet closes; a settlement entry appears in the chat (pending until synced, like a
    bill) and the balances update once the function has run. If the user's balance is now

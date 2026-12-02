@@ -2,7 +2,8 @@ import SwiftUI
 
 /// One payment being recorded: who, how much (the plan's amount, or one of the user's own typed
 /// on the bill form's pad, which first asks the sheet to grow), and, when the user is the one
-/// paying, the receiver's payment details to send it with. Then Mark as paid (or as received).
+/// paying, the receiver's payment details to send it with. Then Mark as paid (or as received),
+/// the one thing the page is for: changing the person or the amount are quiet taps on them.
 /// An amount that would take either of them past zero asks first.
 struct SettlePaymentView: View {
     struct Payment: Hashable {
@@ -16,6 +17,8 @@ struct SettlePaymentView: View {
     let payment: Payment
     let group: SquabbleGroup
     let uid: String
+    let canChangePerson: Bool
+    let onChangePerson: () -> Void
     /// The pad is coming up: the sheet needs its full height.
     let onTypeAmount: () -> Void
     let onRecord: (_ from: String, _ to: String, _ amount: Money) -> Void
@@ -30,12 +33,16 @@ struct SettlePaymentView: View {
         payment: Payment,
         group: SquabbleGroup,
         uid: String,
+        canChangePerson: Bool,
+        onChangePerson: @escaping () -> Void,
         onTypeAmount: @escaping () -> Void,
         onRecord: @escaping (String, String, Money) -> Void
     ) {
         self.payment = payment
         self.group = group
         self.uid = uid
+        self.canChangePerson = canChangePerson
+        self.onChangePerson = onChangePerson
         self.onTypeAmount = onTypeAmount
         self.onRecord = onRecord
         _isTypingAmount = State(initialValue: payment.suggestedMinor == nil)
@@ -49,12 +56,7 @@ struct SettlePaymentView: View {
         ScrollView {
             // Compact enough for half height, payment details included.
             VStack(spacing: 18) {
-                HStack(spacing: 10) {
-                    AvatarView(BillText.avatar(of: payment.other, in: group), size: 36)
-                    Text(verbatim: title)
-                        .font(.headline)
-                        .lineLimit(2)
-                }
+                person
                 VStack(spacing: 10) {
                     Group {
                         if isTypingAmount {
@@ -74,16 +76,14 @@ struct SettlePaymentView: View {
                     .lineLimit(1)
                     .frame(maxWidth: .infinity)
                     if !isTypingAmount {
+                        // Quiet on purpose: paying what the plan says is the common case.
                         Button(action: typeAmount) {
-                            Label {
-                                Text("Another amount", comment: "Settle up: button that lets the user type an amount of their own instead of the suggested one.")
-                            } icon: {
-                                Image(systemName: "pencil")
-                            }
-                            .font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 8)
-                            .background(.white.opacity(0.1), in: .capsule)
+                            Text("Another amount", comment: "Settle up: button that lets the user type an amount of their own instead of the suggested one.")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.white.opacity(0.6))
+                                .padding(.horizontal, 12)
+                                .frame(minHeight: 32)
+                                .contentShape(.rect)
                         }
                         .buttonStyle(.plain)
                     }
@@ -111,6 +111,35 @@ struct SettlePaymentView: View {
         // The sheet's own background, not the stack's default grey.
         .containerBackground(.clear, for: .navigation)
         .sensoryFeedback(.success, trigger: copiedID) { _, new in new != nil }
+    }
+
+    /// Who it's with; tapping it picks someone else, when there's anyone to pick.
+    @ViewBuilder
+    private var person: some View {
+        let label = HStack(spacing: 10) {
+            AvatarView(BillText.avatar(of: payment.other, in: group), size: 36)
+            Text(verbatim: title)
+                .font(.headline)
+                .lineLimit(2)
+            if canChangePerson {
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.6))
+                    .accessibilityHidden(true)
+            }
+        }
+        if canChangePerson {
+            Button(action: onChangePerson) {
+                label
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text("Picks someone else", comment: "Settle up: VoiceOver hint on the person a payment is with."))
+        } else {
+            label
+        }
     }
 
     private var title: String {
