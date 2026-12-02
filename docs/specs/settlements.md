@@ -128,7 +128,8 @@ groups/{gid}/settlements/{id}
   quotes it as the faded bubble; elsewhere as "Marked as paid · 62,50 €". Deleted, it's a line
   like a deleted bill's: "You deleted a payment of 62,50 €". Tapping opens
   `SettlementDetailView`: the amount, who paid whom and when, Delete (confirmed: "The debt
-  comes back"), then the two people.
+  comes back"), then the two people, large, with an arrow from payer to receiver as in the chat.
+  The sheet is as tall as its content, like the settle-up sheet.
 - **Editing or deleting a bill** that two of its people settled after (a payment recorded
   later between two people on it, among those loaded) asks first, as decided in
   [Bills](bills.md#decisions).

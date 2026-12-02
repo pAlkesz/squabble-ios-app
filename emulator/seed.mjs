@@ -381,6 +381,25 @@ await message("everyway", "e1", "bela", "Taxi paid. We're square, right?", ago(3
 await bill("everyway", "snacks", "EUR", "Snacks", "emma", { emma: 500, bela: 500 }, ago(30));
 await reminder("everyway", "emma-bela-2", "bela", 500, 0, "emma", ago(10), { reactions: { bela: "🙄" } });
 
+// Replies every way, for comparing the bubbles: Emma answers Anna, Anna answers Emma, Béla
+// answers Anna, Emma answers herself, and replies to a bill and to a payment.
+await squabble("replies", {
+  name: "Reply all", currency: "EUR", artwork: "trio", background: "lilac",
+  members: ["emma", "anna", "bela"], createdAt: ago(1 * day), updatedAt: ago(1),
+});
+const quote = (id, authorId, preview) => ({ replyTo: { id, authorId, preview } });
+await message("replies", "r01", "anna", "Who's up for the market on Saturday?", ago(60));
+await message("replies", "r02", "emma", "Me! If there's coffee involved", ago(58), quote("r01", "anna", "Who's up for the market on Saturday?"));
+await message("replies", "r03", "emma", "Also I can drive, the car is back from the garage", ago(57));
+await message("replies", "r04", "anna", "Finally. Was it the gearbox in the end?", ago(55), quote("r03", "emma", "Also I can drive, the car is back from the garage"));
+await message("replies", "r05", "bela", "Count me in, I'll bring the big bags", ago(50), quote("r01", "anna", "Who's up for the market on Saturday?"));
+await message("replies", "r06", "emma", "It was the gearbox. And the clutch. And my savings", ago(45), quote("r04", "anna", "Finally. Was it the gearbox in the end?"));
+await message("replies", "r07", "emma", "Correction: my former savings", ago(44), quote("r06", "emma", "It was the gearbox. And the clutch. And my savings"));
+await bill("replies", "petrol", "EUR", "Petrol", "emma", { emma: 1000, anna: 1000, bela: 1000 }, ago(30));
+await message("replies", "r08", "anna", "Thanks for driving, sending it now", ago(25), quote("petrol", "emma", "Petrol · 30,00 €"));
+await settlement("replies", "anna-petrol", "anna", "emma", 1000, "anna", ago(20));
+await message("replies", "r09", "emma", "Got it, thank you!", ago(2), quote("anna-petrol", "anna", "Marked as paid · 10,00 €"));
+
 // What the app writes with each message and bill: the newest one, for the squabble lists.
 for (const group of (await db.collection("groups").get()).docs) {
   const events = [];
@@ -407,4 +426,4 @@ for (const group of (await db.collection("groups").get()).docs) {
   if (latest) await group.ref.update({ lastActivity: latest.activity });
 }
 
-console.log(`Seeded ${Object.keys(people).length} people and 22 squabbles. Sign in as Emma to see them all.`);
+console.log(`Seeded ${Object.keys(people).length} people and 23 squabbles. Sign in as Emma to see them all.`);

@@ -904,17 +904,6 @@
         }
       }
     },
-    "Received %@" : {
-      "comment" : "Payment details: under the person who was paid back; the amount.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kapott: %@"
-          }
-        }
-      }
-    },
     "Remind" : {
       "comment" : "Settle up: button that sends the person who owes a cheeky reminder in the chat.",
       "localizations" : {
