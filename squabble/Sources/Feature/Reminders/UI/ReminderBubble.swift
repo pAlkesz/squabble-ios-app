@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// A reminder as a chat bubble, laid out like a payment's: a pill that escalates ("Friendly
-/// reminder", "Final notice"), the amount large, the cheeky line, then who owes whom. Shared by
+/// reminder", "Final notice"), the amount large, the cheeky line, who owes whom, and their
+/// avatars with an arrow the way the money is owed. Shared by
 /// the chat's `ChatCardRow`, the copy the long-press menu lifts, and a reply's quote.
 struct ReminderBubble: View {
     let reminder: Reminder
@@ -33,14 +34,14 @@ struct ReminderBubble: View {
                 .minimumScaleFactor(0.6)
             Text(verbatim: ReminderText.line(reminder, in: group))
                 .multilineTextAlignment(.leading)
-            HStack(alignment: .lastTextBaseline) {
-                Text(verbatim: ReminderText.owes(reminder, in: group, me: myUID))
-                    .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.7))
-                if showsTime {
-                    Spacer(minLength: 24)
-                    time
-                }
+            Text(verbatim: ReminderText.owes(reminder, in: group, me: myUID))
+                .font(.subheadline)
+                .foregroundStyle(.white.opacity(0.7))
+            HStack(alignment: .bottom) {
+                // The way the money is owed: from whoever owes to whoever sent it.
+                TransferAvatars(from: reminder.to, to: reminder.createdBy, group: group)
+                Spacer(minLength: 24)
+                if showsTime { time }
             }
         }
         .foregroundStyle(.white)

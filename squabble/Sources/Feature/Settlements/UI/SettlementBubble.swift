@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A payment as a chat bubble, like Revolut's: a "Marked as paid" pill, the amount large, then
-/// who paid whom and when. Shared by the chat's `ChatCardRow`, the copy the long-press menu
+/// who paid whom, their avatars with an arrow from payer to receiver, and when. Shared by the chat's `ChatCardRow`, the copy the long-press menu
 /// lifts, and a reply's quote. A deleted one is a quiet line inside the bubble, like a deleted
 /// message.
 struct SettlementBubble: View {
@@ -54,14 +54,13 @@ struct SettlementBubble: View {
                 .font(.system(.title, design: .rounded, weight: .bold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-            HStack(alignment: .lastTextBaseline) {
-                Text(verbatim: SettlementText.who(paid: settlement, in: group, me: myUID))
-                    .font(.subheadline)
-                    .multilineTextAlignment(.leading)
-                if showsTime {
-                    Spacer(minLength: 24)
-                    time
-                }
+            Text(verbatim: SettlementText.who(paid: settlement, in: group, me: myUID))
+                .font(.subheadline)
+                .multilineTextAlignment(.leading)
+            HStack(alignment: .bottom) {
+                TransferAvatars(from: settlement.from, to: settlement.to, group: group)
+                Spacer(minLength: 24)
+                if showsTime { time }
             }
         }
     }

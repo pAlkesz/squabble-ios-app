@@ -121,7 +121,9 @@ groups/{gid}/settlements/{id}
   provider takes one: PayPal.me in the path ("…/12.50EUR"), Wise as `?currency=&amount=` as
   its Quick Pay links do. Revolut.me has no documented way (checked Dec 2026), so it opens
   plain. Amounts in links are written "12.50" whatever the locale (`Money.plainDecimal`).
-- In the chat a payment is a `SettlementBubble` in a `ChatCardRow` (shared with bills): runs,
+- In the chat a payment is a `SettlementBubble` in a `ChatCardRow` (shared with bills), with the
+  payer's and receiver's avatars and an arrow between them (`TransferAvatars`, Dec 2, 2026) where a
+  bill shows who shares it, so the direction reads at a glance: runs,
   tail, long-press menu (reactions, Reply), swipe to reply, its own reaction pill. A reply
   quotes it as the faded bubble; elsewhere as "Marked as paid · 62,50 €". Deleted, it's a line
   like a deleted bill's: "You deleted a payment of 62,50 €". Tapping opens
@@ -141,7 +143,8 @@ Built Dec 2, 2026; decided with the user the same day.
   user: nudging and recording money in are both one tap.
 - **Its own card in the chat**, not a text message: a `ReminderBubble` laid out like a payment,
   with a pill that escalates ("Friendly reminder", "Second reminder", "Final notice", "Final
-  final notice"), the amount, a cheeky line addressed to whoever owes, and who owes whom. Stored
+  final notice"), the amount, a cheeky line addressed to whoever owes, who owes whom, and their
+  avatars with an arrow from whoever owes to whoever's owed, as on a payment. Stored
   as what it is (`to`, amount, `level`), so every reader gets the words in their own language,
   and every phone picks the same line from the reminder's id. Reactions and replies work as on
   a payment; tapping opens nothing, and it can't be edited or deleted.
