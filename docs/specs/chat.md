@@ -107,7 +107,7 @@ newest at the bottom. The composer sits at the bottom.
   the quote away beneath it, and doesn't repeat the author's name inside, as the line says it.
   Bubbles come in three steps of white over the backdrop (`ChatBubble.fill`, Dec 2, 2026): the
   user's own the brightest, everyone else's next, and quotes far fainter, so a quote never reads as
-  someone's message. Tried and set aside the same day: an outlined quote, and green own bubbles.
+  someone's message. Considered the same day and not chosen: an outlined quote, green own bubbles.
   Tapping the quote scrolls to the original if it's loaded. A reply being written shows above the field with a ✕
   ("Replying to Anna", or "Replying to yourself"), fading and sliding in and out as it comes and goes, the list moving with it.
 - **Swipe to reply** (Nov 2026): swiping a message towards the middle of the screen, as in
