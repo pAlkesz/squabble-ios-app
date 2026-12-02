@@ -359,24 +359,27 @@ await squabble("nodetails", {
 });
 await bill("nodetails", "books", "EUR", "Books", "bela", { bela: 1200, emma: 1200 }, ago(1 * hour));
 
-// Every way a payment and a reminder can go, in one chat: Emma pays Anna (recorded once by Emma,
-// once by Anna), Béla pays Emma (once by Emma, once by Béla), Anna nudges Emma and Emma nudges
-// Béla. Emma still owes Anna 20 € and Béla still owes Emma 15 €.
+// Every way a payment and a reminder can go, in one chat, each payment the full amount the plan
+// asked for (the app offers nothing else): Anna nudges Emma, Emma pays and records it; Emma pays
+// again and Anna records it; Emma nudges Béla, Béla pays and Emma records it; Béla pays again and
+// records it himself. Last, Béla owes Emma 5 € and she nudges him.
 await squabble("everyway", {
   name: "Every which way", currency: "EUR", artwork: "trio", background: "bubblegum",
-  members: ["emma", "anna", "bela"], createdAt: ago(5 * day), updatedAt: ago(10),
+  members: ["emma", "anna", "bela"], createdAt: ago(6 * day), updatedAt: ago(10),
 });
-await bill("everyway", "dinner", "EUR", "Dinner", "anna", { anna: 5000, emma: 5000 }, ago(5 * day));
-await bill("everyway", "shop", "EUR", "Groceries", "emma", { emma: 4000, bela: 4000 }, ago(5 * day - 10));
-await reminder("everyway", "anna-emma", "emma", 5000, 0, "anna", ago(4 * day));
-await reminder("everyway", "emma-bela", "bela", 4000, 0, "emma", ago(4 * day - 30));
-await settlement("everyway", "emma-anna-mine", "emma", "anna", 2000, "emma", ago(3 * day));
-await settlement("everyway", "emma-anna-hers", "emma", "anna", 1000, "anna", ago(2 * day), { reactions: { emma: "🙏" } });
-await settlement("everyway", "bela-emma-mine", "bela", "emma", 1500, "emma", ago(1 * day));
-await settlement("everyway", "bela-emma-his", "bela", "emma", 1000, "bela", ago(3 * hour));
-await message("everyway", "e1", "bela", "There, half of it. The rest after payday", ago(3 * hour - 2));
-await reminder("everyway", "anna-emma-2", "emma", 2000, 0, "anna", ago(40));
-await reminder("everyway", "emma-bela-2", "bela", 1500, 0, "emma", ago(10), { reactions: { bela: "🙄" } });
+await bill("everyway", "dinner", "EUR", "Dinner", "anna", { anna: 2000, emma: 2000 }, ago(6 * day));
+await reminder("everyway", "anna-emma", "emma", 2000, 0, "anna", ago(5 * day));
+await settlement("everyway", "emma-anna-mine", "emma", "anna", 2000, "emma", ago(5 * day - 60));
+await bill("everyway", "lunch", "EUR", "Lunch", "anna", { anna: 1500, emma: 1500 }, ago(4 * day));
+await settlement("everyway", "emma-anna-hers", "emma", "anna", 1500, "anna", ago(4 * day - 90), { reactions: { emma: "🙏" } });
+await bill("everyway", "shop", "EUR", "Groceries", "emma", { emma: 2000, bela: 2000 }, ago(3 * day));
+await reminder("everyway", "emma-bela", "bela", 2000, 0, "emma", ago(2 * day));
+await settlement("everyway", "bela-emma-mine", "bela", "emma", 2000, "emma", ago(2 * day - 60));
+await bill("everyway", "taxi", "EUR", "Taxi", "emma", { emma: 1500, bela: 1500 }, ago(1 * day));
+await settlement("everyway", "bela-emma-his", "bela", "emma", 1500, "bela", ago(3 * hour));
+await message("everyway", "e1", "bela", "Taxi paid. We're square, right?", ago(3 * hour - 2));
+await bill("everyway", "snacks", "EUR", "Snacks", "emma", { emma: 500, bela: 500 }, ago(30));
+await reminder("everyway", "emma-bela-2", "bela", 500, 0, "emma", ago(10), { reactions: { bela: "🙄" } });
 
 // What the app writes with each message and bill: the newest one, for the squabble lists.
 for (const group of (await db.collection("groups").get()).docs) {
