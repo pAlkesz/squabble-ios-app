@@ -55,7 +55,7 @@ test("a converted bill counts in the group's currency", () => {
 
 test("a bill without its conversion counts for nothing yet", () => {
   const result = computeBalances([{ id: "a", data: euroBill }], "HUF", members);
-  assert.deepEqual(result, { balances: {}, invalid: [], unconverted: ["a"], involved: [] });
+  assert.deepEqual(result, { balances: {}, invalid: [], unconverted: ["a"], involved: [], totals: { spentMinor: 0, shares: {} } });
 });
 
 test("an edit to the amounts keeps the day's rate; a new day needs a new one", () => {

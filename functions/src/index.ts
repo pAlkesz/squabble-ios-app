@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { getStorage } from "firebase-admin/storage";
 import * as functions from "firebase-functions/v1";
-import { type BillData, computeBalances, type SettlementData, currentFrozen, freeze, refreshedFrozen, sameBalances, sameIDs } from "./balances";
+import { type BillData, computeBalances, type SettlementData, currentFrozen, freeze, isInChapter, refreshedFrozen, sameBalances, sameIDs, sameTotals } from "./balances";
 import { parseRates, parseWideRates, type Rates, withWideRates } from "./rates";
 
 initializeApp();
@@ -38,11 +38,13 @@ export const updateBalances = functions
       const data = (await transaction.get(group)).data();
       // The whole group is being deleted.
       if (!data) return;
+      // The rates fetched above were for the old currency: start over with the new one.
+      if (data.currency !== groupCurrency) throw new Error("The squabble's currency changed; retrying");
       const bills = (await transaction.get(group.collection("bills"))).docs.map((bill) => ({ id: bill.id, data: bill.data() as BillData }));
       // Every read before the first write, as transactions require.
       const settlements = await settlementsOf(transaction, group);
       const bill = bills.find(({ id }) => id === change.after.id);
-      if (bill && !bill.data.deletedAt && bill.data.currency !== data.currency && !currentFrozen(bill.data, data.currency)) {
+      if (bill && !bill.data.deletedAt && isInChapter(bill.data, chapterOf(data)) && bill.data.currency !== data.currency && !currentFrozen(bill.data, data.currency)) {
         const frozen = refreshedFrozen(bill.data, data.currency)
           ?? (fetched && bill.data.date === written?.date ? freeze(bill.data, data.currency, fetched) : null);
         if (frozen) {
@@ -87,11 +89,31 @@ function storeBalances(
   bills: { id: string; data: BillData }[],
   settlements: { id: string; data: SettlementData }[],
 ): void {
-  const { balances, invalid, unconverted, involved } = computeBalances(bills, data.currency, new Set(Object.keys(data.members ?? {})), settlements);
+  const counted = countedBalances(group, data, data.currency, bills, settlements);
+  if (data.balances && sameBalances(data.balances, counted.balances) && sameIDs(data.involvedIds, counted.involvedIds)
+    && sameTotals(data.totals, counted.totals)) return;
+  transaction.update(group, counted);
+}
+
+/** The balance fields of a group as its bills and settlements in `currency` make them. */
+function countedBalances(
+  group: FirebaseFirestore.DocumentReference,
+  data: DocumentData,
+  currency: string,
+  bills: { id: string; data: BillData }[],
+  settlements: { id: string; data: SettlementData }[],
+) {
+  const { balances, invalid, unconverted, involved, totals } = computeBalances(
+    bills, currency, new Set(Object.keys(data.members ?? {})), settlements, chapterOf(data),
+  );
   if (invalid.length > 0) functions.logger.warn("Skipped invalid bills or settlements", { group: group.id, invalid });
   if (unconverted.length > 0) functions.logger.warn("Bills or settlements without a conversion", { group: group.id, unconverted });
-  if (data.balances && sameBalances(data.balances, balances) && sameIDs(data.involvedIds, involved)) return;
-  transaction.update(group, { balances, involvedIds: involved });
+  return { balances, involvedIds: involved, totals };
+}
+
+/** Squabbles from before chapters are in their first. */
+function chapterOf(data: DocumentData): number {
+  return typeof data.chapter === "number" ? data.chapter : 0;
 }
 
 function onlyReactionsChanged(before: DocumentData | undefined, after: DocumentData | undefined): boolean {
@@ -341,17 +363,34 @@ async function scrubReports(uid: string): Promise<void> {
 
 /** Deletes a group with everything under it, its photo if it has one, and its invite. */
 async function deleteGroup(group: FirebaseFirestore.DocumentReference): Promise<void> {
-  const data = (await group.get()).data();
+  await cleanUpGroup(group, (await group.get()).data());
+}
+
+async function cleanUpGroup(group: FirebaseFirestore.DocumentReference, data: DocumentData | undefined): Promise<void> {
   const image = data?.image;
   if (typeof data?.inviteCode === "string") {
     await getFirestore().doc(`invites/${data.inviteCode}`).delete();
   }
-  if (image?.kind === "photo" && typeof image.path === "string") {
+  if (image?.kind === "photo" && typeof image.path === "string" && image.path.startsWith("groupImages/")) {
     // Already gone on a retry; that's fine.
     await getStorage().bucket().file(image.path).delete({ ignoreNotFound: true });
   }
+  // Also deletes what's under a document that's already gone.
   await getFirestore().recursiveDelete(group);
 }
+
+/**
+ * The creator deletes a squabble by deleting its document, which works offline; this then
+ * deletes its messages, bills, settlements and reminders, its photo and its invite
+ * (docs/specs/groups.md, "Leaving, archiving, deleting"). Reports about it stay.
+ */
+export const deleteGroupData = functions
+  .runWith({ failurePolicy: true, serviceAccount: "firebase-adminsdk-fbsvc@squabble-9c1df.iam.gserviceaccount.com" })
+  .firestore.document("groups/{groupId}")
+  .onDelete(async (snapshot) => {
+    await cleanUpGroup(snapshot.ref, snapshot.data());
+    functions.logger.info("Deleted group data", { group: snapshot.id });
+  });
 
 function earliestJoined(memberIds: string[], members: Record<string, { joinedAt?: Timestamp }>): string {
   const joined = (id: string) => members[id]?.joinedAt?.toMillis() ?? Number.MAX_SAFE_INTEGER;
@@ -511,3 +550,91 @@ export const joinGroup = callable.onCall(async (data, context) => {
   });
   return { groupId: group.id };
 });
+
+/**
+ * Changes a squabble's currency (docs/specs/groups.md, "Currency"). Without payments in the
+ * current chapter, every bill in it is converted again from its own amounts at the rate of
+ * its own day, so changing back gives the same numbers. With payments, only while everyone is
+ * settled: the chapter is closed (each of its entries stamped with it) and a new one starts
+ * at zero. Refused while a bill is still being converted, and if any bill can't be.
+ */
+export const changeGroupCurrency = callable.onCall(async (data, context) => {
+  const uid = requireUid(context);
+  const groupId = requireString(data?.groupId, "groupId");
+  const currency = requireString(data?.currency, "currency");
+  if (!/^[A-Z]{3}$/.test(currency)) throw new functions.https.HttpsError("invalid-argument", "Bad currency.");
+  const db = getFirestore();
+  const group = db.doc(`groups/${groupId}`);
+  // A bill added between reading the rates and the transaction needs a rate of its own.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const rates = await ratesForBills(group, currency);
+    const done = await db.runTransaction(async (transaction) => {
+      const groupData = (await transaction.get(group)).data();
+      if (!groupData || !(groupData.memberIds ?? []).includes(uid)) {
+        throw new functions.https.HttpsError("permission-denied", "Not a member.");
+      }
+      if (groupData.archivedAt) throw new functions.https.HttpsError("failed-precondition", "archived");
+      if (groupData.currency === currency) return true;
+      const chapter = chapterOf(groupData);
+      const billDocs = (await transaction.get(group.collection("bills"))).docs;
+      const settlementDocs = (await transaction.get(group.collection("settlements"))).docs;
+      const bills = billDocs.map((bill) => ({ id: bill.id, ref: bill.ref, data: bill.data() as BillData }));
+      const settlements = settlementDocs.map((settlement) => ({ id: settlement.id, ref: settlement.ref, data: settlement.data() as SettlementData }));
+      const current = bills.filter(({ data }) => !data.deletedAt && isInChapter(data, chapter));
+      if (current.some(({ data }) => data.currency !== groupData.currency && !currentFrozen(data, groupData.currency))) {
+        throw new functions.https.HttpsError("failed-precondition", "converting");
+      }
+
+      if (settlements.some(({ data }) => !data.deletedAt && isInChapter(data, chapter))) {
+        if (Object.values(groupData.balances ?? {}).some((amount) => amount !== 0)) {
+          throw new functions.https.HttpsError("failed-precondition", "unsettled");
+        }
+        for (const entry of [...bills, ...settlements]) {
+          if (typeof entry.data.chapter !== "number") transaction.update(entry.ref, { chapter });
+        }
+        transaction.update(group, { currency, chapter: chapter + 1, balances: {}, involvedIds: [], totals: { spentMinor: 0, shares: {} } });
+        return true;
+      }
+
+      const reconverted = new Map<string, BillData>();
+      for (const bill of current) {
+        if (bill.data.currency === currency) {
+          const { frozen: _frozen, ...plain } = bill.data;
+          reconverted.set(bill.id, plain);
+          if (bill.data.frozen !== undefined) transaction.update(bill.ref, { frozen: FieldValue.delete() });
+          continue;
+        }
+        const dayRates = rates.get(`${bill.data.date}`);
+        if (dayRates === undefined) return false;
+        const frozen = dayRates ? freeze(bill.data, currency, dayRates) : null;
+        if (!frozen) throw new functions.https.HttpsError("failed-precondition", "unconvertible");
+        reconverted.set(bill.id, { ...bill.data, frozen });
+        transaction.update(bill.ref, { frozen });
+      }
+      const counted = countedBalances(
+        group, groupData, currency,
+        bills.map(({ id, data }) => ({ id, data: reconverted.get(id) ?? data })),
+        settlements,
+      );
+      transaction.update(group, { currency, ...counted });
+      return true;
+    });
+    if (done) return { currency };
+  }
+  throw new functions.https.HttpsError("aborted", "busy");
+});
+
+/** The rates of every day a bill in the current chapter needs converting on. */
+async function ratesForBills(group: FirebaseFirestore.DocumentReference, currency: string): Promise<Map<string, DayRates | null>> {
+  const [groupSnapshot, bills] = await Promise.all([group.get(), group.collection("bills").get()]);
+  const chapter = chapterOf(groupSnapshot.data() ?? {});
+  const needed = new Map<string, Set<unknown>>();
+  for (const bill of bills.docs) {
+    const data = bill.data() as BillData;
+    if (data.deletedAt || !isInChapter(data, chapter) || data.currency === currency || typeof data.date !== "string") continue;
+    needed.set(data.date, (needed.get(data.date) ?? new Set()).add(data.currency));
+  }
+  const rates = new Map<string, DayRates | null>();
+  for (const [day, codes] of needed) rates.set(day, await ratesOn(day, [...codes, currency]));
+  return rates;
+}

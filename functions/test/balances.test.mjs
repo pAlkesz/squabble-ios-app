@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 
-const { computeBalances, sameBalances } = createRequire(import.meta.url)("../lib/balances.js");
+const { computeBalances, sameBalances, sameTotals } = createRequire(import.meta.url)("../lib/balances.js");
 const members = new Set(["anna", "bela", "cili"]);
 const bill = (id, more = {}) => ({
   id,
@@ -21,7 +21,7 @@ test("bills cancel out, and zeros are left out", () => {
   assert.deepEqual(result.balances, {});
 });
 test("deleted bills count for nothing", () => {
-  assert.deepEqual(compute(bill("a", { deletedAt: {} })), { balances: {}, invalid: [], unconverted: [], involved: [] });
+  assert.deepEqual(compute(bill("a", { deletedAt: {} })), { balances: {}, invalid: [], unconverted: [], involved: [], totals: { spentMinor: 0, shares: {} } });
 });
 for (const [name, more] of Object.entries({
   "shares that don't add up": { shares: { bela: 999 } },
@@ -36,7 +36,10 @@ for (const [name, more] of Object.entries({
 })) {
   test(`skips a bill with ${name}, keeping the rest`, () => {
     const result = compute(bill("bad", more), bill("good", { shares: { bela: 1000 } }));
-    assert.deepEqual(result, { balances: { anna: 1000, bela: -1000 }, invalid: ["bad"], unconverted: [], involved: ["anna", "bela"] });
+    assert.deepEqual(result, {
+      balances: { anna: 1000, bela: -1000 }, invalid: ["bad"], unconverted: [], involved: ["anna", "bela"],
+      totals: { spentMinor: 1000, shares: { bela: 1000 } },
+    });
   });
 }
 test("comparing", () => {
@@ -93,3 +96,29 @@ for (const [name, more] of Object.entries({
     assert.deepEqual(result.invalid, ["bad"]);
   });
 }
+
+test("totals: what the counted bills add up to, and each member's share", () => {
+  const result = withSettlements([bill("a"), bill("b", { paidBy: "bela", totalMinor: 500, shares: { anna: 500 } }), bill("c", { deletedAt: 1 })], settlement("s"));
+  assert.deepEqual(result.totals, { spentMinor: 1500, shares: { anna: 834, bela: 333, cili: 333 } });
+});
+test("totals count a converted bill at its conversion", () => {
+  const frozen = { currency: "EUR", forDate: "2026-11-01", rateDate: "2026-11-01", perEuro: { EUR: "1", HUF: "400" }, totalMinor: 1000, shares: { bela: 1000 } };
+  const result = compute(bill("a", { currency: "HUF", totalMinor: 4000, date: "2026-11-01", shares: { bela: 4000 }, frozen }));
+  assert.deepEqual(result.totals, { spentMinor: 1000, shares: { bela: 1000 } });
+});
+test("only the current chapter counts; entries without one belong to it", () => {
+  const result = computeBalances(
+    [bill("old", { chapter: 0 }), bill("new", { chapter: 1, shares: { bela: 1000 } }), bill("offline", { shares: { cili: 1000 } })],
+    "EUR",
+    members,
+    [settlement("old", { chapter: 0 })],
+    1,
+  );
+  assert.deepEqual(result.balances, { anna: 2000, bela: -1000, cili: -1000 });
+  assert.equal(result.totals.spentMinor, 2000);
+});
+test("comparing totals", () => {
+  assert.ok(sameTotals({ spentMinor: 1, shares: { a: 1 } }, { spentMinor: 1, shares: { a: 1 } }));
+  assert.ok(!sameTotals(undefined, { spentMinor: 0, shares: {} }));
+  assert.ok(!sameTotals({ spentMinor: 1, shares: {} }, { spentMinor: 1, shares: { a: 1 } }));
+});

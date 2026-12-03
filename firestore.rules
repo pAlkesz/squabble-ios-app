@@ -3,7 +3,7 @@ rules_version = '2';
 // Layout (see CLAUDE.md, "Firestore data model"):
 //   users/{uid}                 public profile — any signed-in user can read it
 //   users/{uid}/private/payment owner-only payment methods
-//   users/{uid}/private/preferences owner-only settings (home currency)
+//   users/{uid}/private/preferences owner-only settings (home currency, pinned squabbles)
 //   handles/{handle}            { uid } — the lock that keeps handles unique
 //   groups/{groupId}            a squabble — readable by its current members (docs/specs/groups.md)
 //   groups/{groupId}/messages   its chat (docs/specs/chat.md)
@@ -11,7 +11,7 @@ rules_version = '2';
 //   groups/{groupId}/settlements money paid back (docs/specs/settlements.md)
 //   groups/{groupId}/reminders   nudges to pay (docs/specs/settlements.md#reminders)
 //   rates/latest                exchange rates — written by a Cloud Function only
-//   reports/{id}                reported messages — write-only, read by the developer
+//   reports/{id}                reported messages and squabbles — write-only, read by the developer
 //   invites/{code}              Cloud Functions only (no rule, so no access)
 //
 // Deploy: firebase deploy --only firestore:rules,storage
@@ -84,10 +84,13 @@ service cloud.firestore {
             && request.resource.data.methods.size() <= 5)
           // No homeCurrency means "follow the device".
           || (document == 'preferences'
-            && request.resource.data.keys().hasOnly(['homeCurrency'])
+            && request.resource.data.keys().hasOnly(['homeCurrency', 'pinnedGroupIds'])
             && (!('homeCurrency' in request.resource.data)
               || (request.resource.data.homeCurrency is string
-                && request.resource.data.homeCurrency.matches('[A-Z]{3}'))))
+                && request.resource.data.homeCurrency.matches('[A-Z]{3}')))
+            && (!('pinnedGroupIds' in request.resource.data)
+              || (request.resource.data.pinnedGroupIds is list
+                && request.resource.data.pinnedGroupIds.size() <= 50)))
         );
       }
     }
@@ -125,9 +128,8 @@ service cloud.firestore {
       );
     }
 
-    // See docs/specs/groups.md. Only what the app does so far is allowed: creating a
-    // squabble and keeping your own entry current. Leaving, archiving and deleting come
-    // with their screens; joining by invite goes through a Cloud Function.
+    // See docs/specs/groups.md. Joining by invite and changing the currency go through Cloud
+    // Functions; adding and removing others comes with its screen.
     match /groups/{groupId} {
       // The "my groups" query asks for memberIds array-contains the caller, which this
       // rule can vouch for.
@@ -173,6 +175,46 @@ service cloud.firestore {
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastActivity'])
           || isValidActivity(request.resource.data.lastActivity));
 
+      // Any member renames the squabble or changes its picture. A new photo must be one the
+      // caller uploaded; an unchanged one isn't checked, as someone else may have.
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.memberIds
+        && !('archivedAt' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'image'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['image'])
+          || isValidSquabbleImage(request.resource.data.image, request.auth.uid));
+
+      // Leaving: out of memberIds, the entry kept with when you left, and the creator's
+      // powers handed to someone who stays. That you're settled is the app's to check.
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.memberIds
+        && !('archivedAt' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds', 'members', 'createdBy'])
+        && request.resource.data.memberIds.toSet() == resource.data.memberIds.toSet().difference([request.auth.uid].toSet())
+        && request.resource.data.memberIds.size() == resource.data.memberIds.size() - 1
+        && request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([request.auth.uid])
+        && request.resource.data.members[request.auth.uid].diff(resource.data.members[request.auth.uid]).affectedKeys().hasOnly(['leftAt'])
+        && request.resource.data.members[request.auth.uid].leftAt == request.time
+        && (resource.data.createdBy == request.auth.uid
+          ? request.resource.data.createdBy in request.resource.data.memberIds
+          : request.resource.data.createdBy == resource.data.createdBy);
+
+      // The creator archives (read-only for everyone) and reopens.
+      allow update: if signedIn()
+        && resource.data.createdBy == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['archivedAt'])
+        && (('archivedAt' in request.resource.data && !('archivedAt' in resource.data)
+            && request.resource.data.archivedAt == request.time)
+          || !('archivedAt' in request.resource.data));
+
+      // The creator deletes, archived or not; so does the last member, by leaving.
+      // `deleteGroupData` then deletes everything under it.
+      allow delete: if signedIn()
+        && (resource.data.createdBy == request.auth.uid || resource.data.memberIds == [request.auth.uid]);
+
       function isValidActivity(activity) {
         return activity is map
           && activity.keys().hasAll(['kind', 'by', 'id'])
@@ -198,11 +240,17 @@ service cloud.firestore {
         return signedIn() && request.auth.uid in group().memberIds && !('archivedAt' in group());
       }
 
+      // A currency change with payments closes the chapter: its entries are stamped with it
+      // and stay as history, never edited or deleted. Unstamped ones are in the current one.
+      function isInCurrentChapter(entry) {
+        return entry.get('chapter', group().get('chapter', 0)) == group().get('chapter', 0);
+      }
+
       // Any member may change any bill. The shares must name members; that they add up to the
       // total is the app's job, and `updateBalances` ignores a bill where they don't. A bill
       // may be in any currency: the function converts it (`frozen`, which only it writes).
       function isValidBill(bill) {
-        return bill.keys().hasOnly(['title', 'date', 'currency', 'totalMinor', 'paidBy', 'split', 'weights', 'shares', 'createdBy', 'createdAt', 'updatedBy', 'updatedAt', 'frozen', 'reactions'])
+        return bill.keys().hasOnly(['title', 'date', 'currency', 'totalMinor', 'paidBy', 'split', 'weights', 'shares', 'createdBy', 'createdAt', 'updatedBy', 'updatedAt', 'frozen', 'reactions', 'chapter'])
           && bill.title is string
           && bill.title.size() > 0
           && bill.title.size() <= 120
@@ -230,6 +278,7 @@ service cloud.firestore {
           && isValidBill(request.resource.data)
           && !('frozen' in request.resource.data)
           && !('reactions' in request.resource.data)
+          && !('chapter' in request.resource.data)
           && request.resource.data.createdBy == request.auth.uid
           && request.resource.data.createdAt == request.time;
 
@@ -237,7 +286,9 @@ service cloud.firestore {
           && !('deletedAt' in resource.data)
           && request.resource.data.createdBy == resource.data.createdBy
           && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.get('chapter', null) == resource.data.get('chapter', null)
           && (isValidBill(request.resource.data)
+              && isInCurrentChapter(resource.data)
               && request.resource.data.get('frozen', null) == resource.data.get('frozen', null)
               && request.resource.data.get('reactions', {}) == resource.data.get('reactions', {})
             // Your own reaction, as on a message: one short emoji, or none.
@@ -248,6 +299,7 @@ service cloud.firestore {
                   && request.resource.data.reactions[request.auth.uid].size() <= 16)))
             // Deleting keeps the document, so it can say who did it.
             || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deletedAt', 'updatedBy', 'updatedAt'])
+              && isInCurrentChapter(resource.data)
               && request.resource.data.deletedAt == request.time
               && request.resource.data.updatedBy == request.auth.uid
               && request.resource.data.updatedAt == request.time));
@@ -291,6 +343,7 @@ service cloud.firestore {
                 || (request.resource.data.reactions[request.auth.uid] is string
                   && request.resource.data.reactions[request.auth.uid].size() <= 16)))
             || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deletedAt', 'updatedBy', 'updatedAt'])
+              && isInCurrentChapter(resource.data)
               && request.resource.data.deletedAt == request.time
               && request.resource.data.updatedBy == request.auth.uid
               && request.resource.data.updatedAt == request.time));
@@ -365,9 +418,14 @@ service cloud.firestore {
       allow get: if signedIn();
     }
 
+    // A message, or a squabble itself (its name and picture copied, so the report survives an edit).
     match /reports/{reportId} {
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['groupId', 'messageId', 'authorId', 'text', 'reason', 'reportedBy', 'createdAt'])
+        && (request.resource.data.keys().hasOnly(['groupId', 'messageId', 'authorId', 'text', 'reason', 'reportedBy', 'createdAt'])
+          || (request.resource.data.keys().hasOnly(['groupId', 'name', 'image', 'reason', 'reportedBy', 'createdAt'])
+            && request.resource.data.name is string
+            && request.resource.data.name.size() <= 100
+            && request.resource.data.image is map))
         // ChatReportReason's raw values.
         && request.resource.data.reason in ['harassment', 'hate', 'scam', 'spam', 'sexual', 'violence', 'other']
         && request.resource.data.reportedBy == request.auth.uid

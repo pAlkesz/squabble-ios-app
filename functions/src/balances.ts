@@ -13,6 +13,7 @@ export interface BillData {
   shares?: unknown;
   deletedAt?: unknown;
   frozen?: unknown;
+  chapter?: unknown;
 }
 
 export interface SettlementData {
@@ -21,6 +22,7 @@ export interface SettlementData {
   amountMinor?: unknown;
   currency?: unknown;
   deletedAt?: unknown;
+  chapter?: unknown;
 }
 
 /** A bill in another currency, converted into the group's at the rate of its day. */
@@ -52,6 +54,22 @@ export interface BalancesResult {
    * up; someone at zero who isn't has nothing to settle.
    */
   involved: string[];
+  /** What the counted bills add up to, and each member's share of them (zeros left out). */
+  totals: Totals;
+}
+
+export interface Totals {
+  spentMinor: number;
+  shares: Record<string, number>;
+}
+
+/**
+ * Entries without a chapter belong to the current one: closing a chapter stamps everything in
+ * it, so one made offline before a currency change lands in the new chapter (groups.md,
+ * "Currency").
+ */
+export function isInChapter(entry: { chapter?: unknown }, chapter: number): boolean {
+  return typeof entry.chapter !== "number" || entry.chapter === chapter;
 }
 
 /**
@@ -63,13 +81,16 @@ export function computeBalances(
   currency: string,
   memberIds: ReadonlySet<string>,
   settlements: { id: string; data: SettlementData }[] = [],
+  chapter = 0,
 ): BalancesResult {
   const totals = new Map<string, number>();
+  const spentShares = new Map<string, number>();
+  let spentMinor = 0;
   const invalid: string[] = [];
   const unconverted: string[] = [];
   const involved = new Set<string>();
   for (const { id, data } of bills) {
-    if (data.deletedAt) continue;
+    if (data.deletedAt || !isInChapter(data, chapter)) continue;
     if (!isValid(data, memberIds)) {
       invalid.push(id);
       continue;
@@ -86,6 +107,8 @@ export function computeBalances(
     const effect = new Map<string, number>([[data.paidBy as string, counted.totalMinor]]);
     for (const [uid, share] of Object.entries(counted.shares)) effect.set(uid, (effect.get(uid) ?? 0) - share);
     for (const [uid, amount] of effect) totals.set(uid, (totals.get(uid) ?? 0) + amount);
+    spentMinor += counted.totalMinor;
+    for (const [uid, share] of Object.entries(counted.shares)) spentShares.set(uid, (spentShares.get(uid) ?? 0) + share);
     involved.add(data.paidBy as string);
     for (const [uid, share] of Object.entries(data.shares as Record<string, number>)) {
       if (share > 0) involved.add(uid);
@@ -93,7 +116,7 @@ export function computeBalances(
   }
   // Paying someone back moves the payer up and the receiver down by the amount.
   for (const { id, data } of settlements) {
-    if (data.deletedAt) continue;
+    if (data.deletedAt || !isInChapter(data, chapter)) continue;
     if (!isValidSettlement(data, memberIds)) {
       invalid.push(id);
       continue;
@@ -110,7 +133,9 @@ export function computeBalances(
   }
   const balances: Record<string, number> = {};
   for (const [uid, amount] of totals) if (amount !== 0) balances[uid] = amount;
-  return { balances, invalid, unconverted, involved: [...involved].sort() };
+  const shares: Record<string, number> = {};
+  for (const [uid, amount] of spentShares) if (amount !== 0) shares[uid] = amount;
+  return { balances, invalid, unconverted, involved: [...involved].sort(), totals: { spentMinor, shares } };
 }
 
 function isValid(bill: BillData, memberIds: ReadonlySet<string>): boolean {
@@ -196,6 +221,11 @@ function isAmount(value: unknown): value is number {
 
 export function sameIDs(a: unknown, b: string[]): boolean {
   return Array.isArray(a) && a.length === b.length && a.every((id, index) => id === b[index]);
+}
+
+export function sameTotals(a: unknown, b: Totals): boolean {
+  const stored = a as Partial<Totals> | undefined;
+  return stored?.spentMinor === b.spentMinor && sameBalances(stored.shares ?? {}, b.shares);
 }
 
 export function sameBalances(a: Record<string, number>, b: Record<string, number>): boolean {

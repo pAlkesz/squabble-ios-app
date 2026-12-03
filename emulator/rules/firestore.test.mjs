@@ -124,6 +124,13 @@ describe("private documents", () => {
     await assertFails(setDoc(preferences, { homeCurrency: "HUF", extra: 1 }));
     await assertFails(setDoc(doc(anna, "users/anna/private/other"), {}));
   });
+  test("preferences hold up to 50 pinned squabbles", async () => {
+    const preferences = doc(anna, "users/anna/private/preferences");
+    await assertSucceeds(setDoc(preferences, { homeCurrency: "HUF", pinnedGroupIds: ["g"] }));
+    await assertSucceeds(setDoc(preferences, { pinnedGroupIds: [] }));
+    await assertFails(setDoc(preferences, { pinnedGroupIds: Array.from({ length: 51 }, (_, i) => `g${i}`) }));
+    await assertFails(setDoc(preferences, { pinnedGroupIds: "g" }));
+  });
 });
 
 describe("squabbles: reading", () => {
@@ -233,10 +240,10 @@ describe("squabbles: updating", () => {
   }
   test("not letting yourself in", () => assertFails(update(cili, { memberIds: ["anna", "bela", "cili"] })));
   test("not adding people", () => assertFails(update(anna, { memberIds: ["anna", "bela", "cili"] })));
-  for (const fields of [{ createdBy: "bela" }, { inviteCode: "mine-mine" }, { balances: { bela: 1 } }, { involvedIds: ["bela"] }, { chapter: 2 }, { currency: "USD" }, { name: "New" }]) {
+  for (const fields of [{ createdBy: "bela" }, { inviteCode: "mine-mine" }, { balances: { bela: 1 } }, { involvedIds: ["bela"] }, { chapter: 2 }, { currency: "USD" }, { totals: { spentMinor: 0, shares: {} } }]) {
     test(`not ${Object.keys(fields)[0]}`, () => assertFails(update(bela, fields)));
   }
-  test("not deleting", () => assertFails(deleteDoc(doc(anna, "groups/g"))));
+  test("not deleting unless you started it", () => assertFails(deleteDoc(doc(bela, "groups/g"))));
 
   test("activity: to now, by members", async () => {
     await assertSucceeds(update(bela, { updatedAt: serverTimestamp() }));
@@ -260,6 +267,81 @@ describe("squabbles: updating", () => {
   test("nothing once archived", async () => {
     await assertFails(update(bela, { "members.bela.displayName": "Béla" }, "old"));
     await assertFails(update(bela, { updatedAt: serverTimestamp() }, "old"));
+  });
+});
+
+describe("squabbles: settings", () => {
+  beforeEach(() => seed(environment, {
+    "groups/g": group(),
+    "groups/old": group({ archivedAt: joinedAt }),
+    "groups/solo": group({ createdBy: "bela", memberIds: ["anna"], members: { anna: { ...entry("anna"), joinedAt } } }),
+  }));
+  const update = (db, fields, id = "g") => updateDoc(doc(db, `groups/${id}`), fields);
+  const photo = (uid) => ({ kind: "photo", path: `groupImages/${uid}/p.jpg`, url: "https://firebasestorage.googleapis.com/v0/x" });
+
+  test("any member renames it or changes the picture", async () => {
+    await assertSucceeds(update(bela, { name: "New" }));
+    await assertSucceeds(update(bela, { name: "Newer", image: { ...artwork, background: "mint" } }));
+    await assertSucceeds(update(bela, { image: photo("bela") }));
+    // An unchanged photo someone else uploaded isn't checked.
+    await assertSucceeds(update(anna, { name: "Mine now" }));
+  });
+  test("not with a bad name or picture, nor by outsiders or once archived", async () => {
+    await assertFails(update(bela, { name: "" }));
+    await assertFails(update(bela, { name: "x".repeat(101) }));
+    await assertFails(update(bela, { image: photo("anna") }));
+    await assertFails(update(bela, { image: { kind: "emoji", emoji: "🍕", color: "coral" } }));
+    await assertFails(update(cili, { name: "Mine" }));
+    await assertFails(update(bela, { name: "New" }, "old"));
+    await assertFails(update(bela, { name: "New", currency: "USD" }));
+  });
+
+  const leave = (db, uid, remaining, more = {}, id = "g") =>
+    update(db, { memberIds: remaining, [`members.${uid}.leftAt`]: serverTimestamp(), ...more }, id);
+  test("leaving: out of memberIds, the entry kept with when", () => assertSucceeds(leave(bela, "bela", ["anna"])));
+  test("leaving as the creator hands the role to someone who stays", async () => {
+    await assertFails(leave(anna, "anna", ["bela"]));
+    await assertFails(leave(anna, "anna", ["bela"], { createdBy: "cili" }));
+    await assertSucceeds(leave(anna, "anna", ["bela"], { createdBy: "bela" }));
+  });
+  test("not taking others out, or the role, or changing your entry on the way", async () => {
+    await assertFails(leave(bela, "anna", ["bela"]));
+    await assertFails(update(bela, { memberIds: ["anna"] }));
+    await assertFails(leave(bela, "bela", ["anna"], { createdBy: "bela" }));
+    await assertFails(leave(bela, "bela", ["anna"], { "members.bela.displayName": "Gone" }));
+    await assertFails(leave(bela, "bela", ["anna"], { "members.bela.leftAt": joinedAt }));
+    await assertFails(leave(bela, "bela", ["anna"], {}, "old"));
+  });
+
+  test("the creator archives and reopens", async () => {
+    await assertSucceeds(update(anna, { archivedAt: serverTimestamp() }));
+    await assertSucceeds(update(anna, { archivedAt: deleteField() }, "old"));
+  });
+  test("nobody else archives, and only to now", async () => {
+    await assertFails(update(bela, { archivedAt: serverTimestamp() }));
+    await assertFails(update(bela, { archivedAt: deleteField() }, "old"));
+    await assertFails(update(anna, { archivedAt: joinedAt }));
+    await assertFails(update(anna, { archivedAt: serverTimestamp(), name: "Done" }));
+  });
+
+  test("the creator deletes it, archived or not", async () => {
+    await assertSucceeds(deleteDoc(doc(anna, "groups/g")));
+    await assertSucceeds(deleteDoc(doc(anna, "groups/old")));
+  });
+  test("so does the last member, and nobody else", async () => {
+    await assertSucceeds(deleteDoc(doc(anna, "groups/solo")));
+    await assertFails(deleteDoc(doc(cili, "groups/g")));
+  });
+
+  const reportSquabble = (db, uid, more = {}) => addDoc(collection(db, "reports"), {
+    groupId: "g", name: "Flat", image: artwork, reason: "hate", reportedBy: uid, createdAt: serverTimestamp(), ...more,
+  });
+  test("reporting the squabble itself", async () => {
+    await assertSucceeds(reportSquabble(bela, "bela"));
+    await assertFails(reportSquabble(cili, "cili"));
+    await assertFails(reportSquabble(bela, "anna"));
+    await assertFails(reportSquabble(bela, "bela", { name: 1 }));
+    await assertFails(reportSquabble(bela, "bela", { messageId: "m" }));
   });
 });
 
@@ -373,6 +455,21 @@ describe("bills", () => {
     return assertSucceeds(batch.commit());
   });
   test("split by exact amounts", () => assertSucceeds(create({ split: "exactly" })));
+  test("chapters: never set by the app, and a closed one is history", async () => {
+    await seed(environment, {
+      "groups/c": group({ chapter: 1 }),
+      "groups/c/bills/closed": bill({ chapter: 0 }),
+      "groups/c/bills/open": bill({ chapter: 1 }),
+      "groups/c/bills/unstamped": bill(),
+    });
+    await assertFails(create({ chapter: 1 }));
+    await assertFails(edit(bela, { updatedBy: "bela", chapter: 3 }));
+    await assertFails(edit(bela, { updatedBy: "bela", title: "Edited" }, "c/bills/closed"));
+    await assertFails(edit(bela, { updatedBy: "bela", deletedAt: serverTimestamp() }, "c/bills/closed"));
+    await assertSucceeds(updateDoc(doc(bela, "groups/c/bills/closed"), { "reactions.bela": "😅" }));
+    await assertSucceeds(edit(bela, { updatedBy: "bela", title: "Edited" }, "c/bills/open"));
+    await assertSucceeds(edit(bela, { updatedBy: "bela", title: "Edited" }, "c/bills/unstamped"));
+  });
   test("split by percent, keeping what was entered", () => assertSucceeds(create({ split: "percent", weights: { anna: 5000, bela: 5000 } })));
   test("split by shares, keeping what was entered", () => assertSucceeds(create({ split: "shares", weights: { anna: 1, bela: 1 } })));
   test("not with weights that aren't a map", () => assertFails(create({ split: "shares", weights: ["anna"] })));
