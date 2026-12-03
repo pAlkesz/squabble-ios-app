@@ -249,6 +249,9 @@ Functions fetch them.
   sets its `lastActivity` (added, edited or deleted, with the title).
   Members at zero are left out, and there's no `balances` until the first bill.
 - The balances in a group add up to exactly zero.
+- **Totals** (planned, Dec 2026): in the same write, `totals` keeps what the current chapter's
+  counted bills add up to and each member's share of them, for the info page
+  ([Groups](groups.md#info-page)). Existing squabbles get them from a one-off backfill.
 - Home reads `balances` from its existing group listener. A provisional balance that
   includes the user's own unsynced bills is planned; until then a bill added offline changes
   balances once it syncs.

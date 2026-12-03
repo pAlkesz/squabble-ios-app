@@ -28,6 +28,7 @@ groups and bills are in [Groups](groups.md) and [Bills](bills.md).
 | `updateRates` | Scheduled, every six hours | Built ([Bills](bills.md#exchange-rates)); rates by day planned |
 | `updateBalances`, `updateBalancesForSettlement` | Firestore triggers on bills and on settlements | Built ([Bills](bills.md#balances), [Settling up](settlements.md)), with frozen conversions of bills in other currencies |
 | `changeGroupCurrency` | Callable | Planned ([Groups](groups.md#currency)) |
+| `deleteGroupData` | Firestore trigger on deleted groups | Planned ([Groups](groups.md#leaving-archiving-deleting)) |
 
 ## Current layout
 
@@ -35,14 +36,14 @@ groups and bills are in [Groups](groups.md) and [Bills](bills.md).
 users/{uid}                      public profile; any signed-in user can read it
   displayName, handle, avatar, createdAt, updatedAt
 users/{uid}/private/payment      owner-only: { methods: [...] } (max 5)
-users/{uid}/private/preferences  owner-only: { homeCurrency? }
+users/{uid}/private/preferences  owner-only: { homeCurrency?, pinnedGroupIds? (planned) }
 handles/{handle}                 { uid }: the uniqueness lock
 groups/{groupId}                 a squabble; current members can read it (see groups.md)
   inviteCode?                    written only by the invite functions
 invites/{code}                   { groupId, createdAt }: only the invite functions touch it
 groups/{groupId}/messages/{id}   chat messages (see chat.md)
 groups/{groupId}/bills/{id}      bills (see bills.md)
-reports/{id}                     reported messages and why; create-only, read by the developer
+reports/{id}                     reported messages (and, planned, squabbles) and why; create-only, read by the developer
 avatars/{uid}/{random}.jpg       Storage: square JPEG, < 1 MB
 groupImages/{uid}/{random}.jpg   Storage: squabble photos, filed by uploader, < 1 MB
 ```
@@ -55,7 +56,7 @@ the rules and this spec in the same commit.
 | Path | Read | Write |
 | --- | --- | --- |
 | `users/{uid}` | any signed-in user | owner only; shape-checked; must point at a handle the owner holds |
-| `users/{uid}/private/*` | owner | owner; `payment` = `methods` list ≤ 5, `preferences` = optional 3-letter code |
+| `users/{uid}/private/*` | owner | owner; `payment` = `methods` list ≤ 5, `preferences` = optional 3-letter code (planned: and ≤ 50 pinned group ids) |
 | `handles/{h}` | any signed-in user | create: own uid, valid handle, profile names it. Delete: owner. **Never updated.** |
 | `groups/{id}` | current members (`memberIds`) | create: creator first, ≤ 50 members, valid own entry. Update: a member's own entry, or `updatedAt` to now; not while archived |
 | `invites/{code}` | nobody | nobody (functions only) |

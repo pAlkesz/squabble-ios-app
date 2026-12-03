@@ -7,8 +7,10 @@
   joining by invite link or QR code (sharing, the join sheet), keeping your own entry
   current, the rules for all of
   that, and the account-deletion cleanup.
-- **Not built yet:** adding people by handle or from People, leaving and removing, archive/delete, rename, and changing the picture
-  or currency. Until adding people lands, a new squabble holds only its creator.
+- **Not built yet:** adding people by handle or from People, removing others, and the
+  settings page (see "Info page", *Draft*, Dec 2026: leaving, archive/delete, pinning,
+  reporting, rename, the picture, the currency and the totals). Until adding people lands,
+  a new squabble holds only its creator.
 
 In code a squabble is `SquabbleGroup` (`Feature/Groups`), because `Group` is taken by
 SwiftUI.
@@ -68,6 +70,8 @@ groups/{groupId}
   inviteCode                             ← current invite code; reset by the creator
   balances: { uid: amountMinor }         ← written only by functions (bills.md)
   involvedIds: [uid]                     ← with the balances: who paid or shares a bill that counts
+  totals?: { spentMinor, shares: { uid: amountMinor } }
+                                         ← planned, with the balances: the info page's totals
   lastActivity?: { kind, by, id, text? } ← the latest message or bill, for the lists (below)
   chapter                                ← planned; written only by functions ("Currency")
   memberIds: [uid]                       ← current members; drives the rules + home query
@@ -173,9 +177,80 @@ Laid out like Revolut's group pages (Nov 2026):
   picture on the right of the bar, and the chat with its composer below (see [Chat](chat.md)).
   Before any message, the middle says "Your squabble is ready", with the invite link under
   it and a card of what to do next.
-- **Info** (`SquabbleInfoView`, from the picture in the bar): the picture, name and
-  currency, the invite link, and the members with "You" and "Started it" tags and each one's balance. Settings
-  (planned: editing, leaving, archiving, and the creator's **Reset link**) will go here.
+- **Info** (`SquabbleInfoView`, from the picture in the bar): see "Info page" below.
+
+## Info page
+
+**Draft (Dec 2026).** Laid out like Revolut's group settings, top to bottom, in cards with
+`SquabbleMetrics.cornerRadius`. Built today: the header and the members with tags and
+balances; everything else here is planned.
+
+- **Header:** the 120 pt picture, the name, the invite link. The name scrolls under the bar,
+  and the bar's title fades in once it has passed.
+- **Three tiles** in a row (icon over label):
+  - **Invite** opens the invite sheet.
+  - **Edit** opens a sheet for the name (presets as on creation) and the picture (photo or
+    drawing, the same picker as creation). Any member can, as the rules already allow.
+    A photo needs a connection, as at creation.
+  - **Currency** shows the squabble's currency code and opens the currency picker; picking
+    one goes through `changeGroupCurrency` (see "Currency"). Needs a connection: offline,
+    the tile says so instead of opening.
+  - All three are disabled on an archived squabble.
+- **Totals card:** **Total spent by the group** (every counted bill, in the squabble's
+  currency) and **Total spent by you** (your own shares of them, not what you paid out).
+  Settlements aren't spending and don't count. Both cover the current chapter. Kept by the
+  balance functions (`totals` below), never added up on the device.
+- **Transactions**, only once there are bills or payments: the latest three of either,
+  newest first, as rows with an icon or the payer's avatar, the title ("Dinner", "Anna paid
+  you"), the time and the user's part ("You lent 12,00 €", "You owe 4,00 €"), and the amount
+  on the right. A bill opens its details sheet. Read with two `limit(3)` listeners while the
+  page is open, merged on the device.
+- **Members · N**, with each row's standing under the name: "Owes 12,00 €", "Is owed
+  30,00 €", "Settled up" with a check badge on the avatar (only once they're involved, as on
+  the list rows), and "You" in place of the user's name. A member with a balance has a
+  chevron: tapping the row expands who they pay or who pays them, from `SettleUpPlan`.
+  **Manage** in the header arrives with adding and removing people.
+- **Settings card:**
+  - **Pin to favourites** / **Unpin from favourites** (see "Pinning").
+  - **Reset invite link** (creator only, with a confirmation; calls `resetInvite`).
+  - **Report an issue** (see "Reporting a squabble").
+- **Last card, in red:** **Leave squabble**; for the creator also **Archive squabble** (or
+  **Reopen squabble** once archived) and **Delete squabble**. See "Leaving, archiving,
+  deleting".
+
+### Pinning
+
+- Per user and private: `users/{uid}/private/preferences.pinnedGroupIds` (≤ 50 ids). It
+  roams with the account and is wiped with it.
+- Only the full list shows pins (decided Dec 2026): a **Pinned** section at the top, then the
+  rest, each most recently active first. Home's tile stays the 3 most recently active.
+- A pin to a squabble the user is no longer in is ignored, and dropped the next time the
+  pins are written.
+
+### Reporting a squabble
+
+App Review 1.2 again, for an abusive name or picture. **Report an issue** opens the chat's
+report sheet with the same reasons and writes a `reports` document without a message:
+`{ groupId, name, image, reason, reportedBy, createdAt }`, the name and picture copied so the
+report survives a later edit. Same toast, same rules (members of that squabble, as
+themselves, create-only).
+
+### Leaving, archiving, deleting
+
+- **Leave:** only when the user's balance is exactly zero; otherwise a sheet says who they
+  still owe or who owes them, with Settle up. Confirmed first. One write: the uid leaves
+  `memberIds`, `members[uid].leftAt` is set and, for the creator, `createdBy` passes on
+  ("Creator succession"). The last member leaving deletes the squabble instead. The page
+  pops back to home.
+- **Archive** (creator): confirmed first, listing who owes whom if anything is open. Sets
+  `archivedAt`; the composer gives way to an "Archived" note, the tiles are disabled, and
+  **Reopen** clears it. Home's tile leaves archived squabbles out; the full list shows them
+  in an **Archived** section at the bottom. Their balances still count on home.
+- **Delete** (creator): confirmed first, with the open balances listed. The app deletes the
+  group document (offline too); `deleteGroupData`, a Firestore delete trigger with retries
+  on, then deletes its messages, bills, settlements and reminders, its photo, and its
+  `invites/{code}` (decided Dec 2026 over a callable, which would need a connection).
+  Reports about it stay.
 
 Adding people (planned, from the info page):
 

@@ -78,7 +78,8 @@ rows. Rows have a 48 pt picture, a title and a grey subtitle, and no chevron.
   pushes the squabble.
   Only the **3 most recently active** show. The title has a chevron, and a **See all** row
   closes the card; both push the full list (see [Groups](groups.md#squabble-pages)).
-  The user's balance in it shows on the right unless it's zero.
+  The user's balance in it shows on the right unless it's zero. Archived squabbles are left
+  out (planned) and pins don't change the order: both show only in the full list.
 - **Empty:** a dove, "No squabbles yet", a joke about the peace, and a white **Start a
   squabble** button that zooms the create sheet out of itself (as `+` does).
 - The tile stays hidden until the first answer from Firestore, so a returning user never
