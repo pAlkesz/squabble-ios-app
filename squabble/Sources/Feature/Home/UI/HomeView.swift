@@ -126,6 +126,7 @@ struct HomeView: View {
         .environment(debugBalances)
         #endif
         .environment(\.showAccountPage, ShowAccountPageAction { push(.account($0)) })
+        .environment(\.popToHome, PopToHomeAction { path.removeAll() })
     }
 
     @ToolbarContentBuilder
@@ -195,8 +196,8 @@ struct HomeView: View {
                 if groups.groups.isEmpty {
                     emptySquabbles
                 } else {
-                    // The most recently active few; the rest are behind "See all".
-                    ForEach(groups.groups.prefix(Self.tileSquabbleCount)) { group in
+                    // The most recently active few; the rest, and archived ones, are behind "See all".
+                    ForEach(groups.openGroups.prefix(Self.tileSquabbleCount)) { group in
                         NavigationLink(value: HomeRoute.squabble(id: group.id)) {
                             SquabbleRow(group: group, pictureSize: 48)
                         }
@@ -206,7 +207,7 @@ struct HomeView: View {
                 }
             }
             // A squabble someone else starts, or one that just got busy, slides into place.
-            .animation(SquabbleRow.reorder, value: groups.groups.prefix(Self.tileSquabbleCount).map(\.id))
+            .animation(SquabbleRow.reorder, value: groups.openGroups.prefix(Self.tileSquabbleCount).map(\.id))
             .frame(maxWidth: 640)
             .transition(.opacity)
         }

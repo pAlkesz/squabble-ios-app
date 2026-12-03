@@ -23,7 +23,7 @@ struct BillDetailView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     header
-                    if !group.isArchived { actions }
+                    if !group.isArchived && !group.isClosed(chapter: bill.chapter) { actions }
                     people
                 }
                 .padding(16)

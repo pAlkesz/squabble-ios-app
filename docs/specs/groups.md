@@ -7,10 +7,12 @@
   joining by invite link or QR code (sharing, the join sheet), keeping your own entry
   current, the rules for all of
   that, and the account-deletion cleanup.
-- **Not built yet:** adding people by handle or from People, removing others, and the
-  settings page (see "Info page", *Draft*, Dec 2026: leaving, archive/delete, pinning,
-  reporting, rename, the picture, the currency and the totals). Until adding people lands,
-  a new squabble holds only its creator.
+- **Built since (Dec 3, 2026):** the info page as squabble settings (see "Info page"):
+  rename and picture, changing the currency (`changeGroupCurrency`, chapters), totals,
+  the latest transactions, members' standing, pinning, reporting a squabble, resetting the
+  link, leaving, archiving and deleting (`deleteGroupData`).
+- **Not built yet:** adding people by handle or from People, removing others (**Manage**).
+  Until adding people lands, a new squabble holds only its creator.
 
 In code a squabble is `SquabbleGroup` (`Feature/Groups`), because `Group` is taken by
 SwiftUI.
@@ -71,7 +73,7 @@ groups/{groupId}
   balances: { uid: amountMinor }         ← written only by functions (bills.md)
   involvedIds: [uid]                     ← with the balances: who paid or shares a bill that counts
   totals?: { spentMinor, shares: { uid: amountMinor } }
-                                         ← planned, with the balances: the info page's totals
+                                         ← functions only, with the balances: the info page's totals
   lastActivity?: { kind, by, id, text? } ← the latest message or bill, for the lists (below)
   chapter                                ← planned; written only by functions ("Currency")
   memberIds: [uid]                       ← current members; drives the rules + home query
@@ -181,9 +183,9 @@ Laid out like Revolut's group pages (Nov 2026):
 
 ## Info page
 
-**Draft (Dec 2026).** Laid out like Revolut's group settings, top to bottom, in cards with
-`SquabbleMetrics.cornerRadius`. Built today: the header and the members with tags and
-balances; everything else here is planned.
+**Built (Dec 3, 2026).** Laid out like Revolut's group settings (`SquabbleInfoView`), top to
+bottom, in cards with `SquabbleMetrics.cornerRadius`; section titles are big and bold, as in
+Revolut's, rather than the small uppercase headers elsewhere.
 
 - **Header:** the 120 pt picture, the name, the invite link. The name scrolls under the bar,
   and the bar's title fades in once it has passed.
@@ -192,14 +194,18 @@ balances; everything else here is planned.
   - **Edit** opens a sheet for the name (presets as on creation) and the picture (photo or
     drawing, the same picker as creation). Any member can, as the rules already allow.
     A photo needs a connection, as at creation.
-  - **Currency** shows the squabble's currency code and opens the currency picker; picking
-    one goes through `changeGroupCurrency` (see "Currency"). Needs a connection: offline,
-    the tile says so instead of opening.
+  - **Currency** shows the squabble's currency code and opens the currency picker (the
+    currencies with rates); once it closes, a prompt says what will happen (bills converted
+    again, or the books closed when there are payments) and the change goes through
+    `changeGroupCurrency` (see "Currency"). Needs a connection: offline, it says so instead
+    of opening. With payments and open balances it says to settle up first.
   - All three are disabled on an archived squabble.
 - **Totals card:** **Total spent by the group** (every counted bill, in the squabble's
   currency) and **Total spent by you** (your own shares of them, not what you paid out).
   Settlements aren't spending and don't count. Both cover the current chapter. Kept by the
-  balance functions (`totals` below), never added up on the device.
+  balance functions (`totals` below), never added up on the device. Hidden for a squabble
+  with bills whose totals the server hasn't counted yet (from before totals), rather than
+  showing a wrong zero.
 - **Transactions**, only once there are bills or payments: the latest three of either,
   newest first, as rows with an icon or the payer's avatar, the title ("Dinner", "Anna paid
   you"), the time and the user's part ("You lent 12,00 €", "You owe 4,00 €"), and the amount
@@ -237,8 +243,9 @@ themselves, create-only).
 
 ### Leaving, archiving, deleting
 
-- **Leave:** only when the user's balance is exactly zero; otherwise a sheet says who they
-  still owe or who owes them, with Settle up. Confirmed first. One write: the uid leaves
+- **Leave:** only when the user's balance is exactly zero; otherwise an alert says who they
+  still owe or who owes them (settling up is on the squabble's page). Not offered while
+  archived. Confirmed first, naming who takes over for the creator. One write: the uid leaves
   `memberIds`, `members[uid].leftAt` is set and, for the creator, `createdBy` passes on
   ("Creator succession"). The last member leaving deletes the squabble instead. The page
   pops back to home.
@@ -364,9 +371,12 @@ Rules around it:
 - The function does it all in one step as far as members can see: it refuses to start
   while any bill is still converting, and a bill written during the change is frozen in
   the new currency afterwards.
-- `chapter` on a bill or settlement is set by the function when it first processes it, so
-  an entry made offline before the change lands in the current chapter rather than being
-  lost. An offline edit to a closed chapter is refused, and the app says so.
+- Closing a chapter stamps `chapter` on every bill and settlement in it (in the same
+  transaction); an entry without one belongs to the current chapter. So one made offline
+  before the change lands in the new chapter rather than being lost, and an offline edit to
+  a closed chapter is refused by the rules. The app hides edit and delete on closed entries.
+- `updateBalances` retries when the currency changed between fetching a bill's rate and its
+  transaction, so the bill is frozen in the new currency.
 - Entries in a closed chapter can't be edited or deleted: that would move balances that
   are no longer kept.
 - "Settled" everywhere (leaving, removing) means a zero balance in the current chapter;
@@ -374,8 +384,9 @@ Rules around it:
 
 ## Rules
 
-**Deployed (Nov 2026):** read, create, and updating your own entry. Everything else
-below is planned and gets its rule along with its screen.
+**Deployed:** read, create, updating your own entry (Nov 2026); renaming and the picture,
+leaving, archiving and reopening, deleting, and closed chapters (Dec 3, 2026). Adding and
+removing others is still planned.
 
 - At creation, the picture is shape-checked: a drawing id of the right shape on a known
   background,
@@ -390,10 +401,14 @@ below is planned and gets its rule along with its screen.
 - **Update by a member** (not allowed while `archivedAt` is set):
   - edit their own `members[uid]` entry
   - add members (each added uid must exist)
-  - remove themselves (the app checks they're settled)
-  - rename the group (its currency changes only through `changeGroupCurrency`)
-- **Creator only:** set or clear `archivedAt`, reset `inviteCode`, remove other members,
-  and delete the group.
+  - remove themselves (the app checks they're settled): out of `memberIds`, their entry
+    kept with `leftAt` set to now and nothing else changed; a creator leaving hands
+    `createdBy` to someone who stays
+  - rename the group or change its picture (a new photo must be in the caller's own
+    `groupImages/` folder; its currency changes only through `changeGroupCurrency`)
+- **Creator only:** set (to now) or clear `archivedAt`, also while archived; reset
+  `inviteCode`; remove other members; and delete the group, archived or not. The last member
+  may delete it too, by leaving.
 - **No `inviteCode` reads for non-members.** Joining only happens through `joinGroup`,
   which runs as the Admin SDK, so the rules never let a non-member write.
 

@@ -71,6 +71,58 @@ nonisolated final class FirestoreGroupRepository: GroupRepository {
         }
     }
 
+    func updateDetails(name: String, image: SquabbleImage, in groupID: String) throws {
+        guard let db else { throw GroupError.unavailable }
+        db.collection("groups").document(groupID).updateData([
+            SquabbleGroup.Field.name: name,
+            SquabbleGroup.Field.image: image.firestoreData,
+        ]) { error in
+            if let error { AppLog.error(error, "Squabble edit failed") }
+        }
+    }
+
+    func leave(_ groupID: String, uid: String, successor: String?) throws {
+        guard let db else { throw GroupError.unavailable }
+        var fields: [AnyHashable: Any] = [
+            SquabbleGroup.Field.memberIds: FieldValue.arrayRemove([uid]),
+            FieldPath([SquabbleGroup.Field.members, uid, GroupMember.Field.leftAt]): FieldValue.serverTimestamp(),
+        ]
+        if let successor { fields[SquabbleGroup.Field.createdBy] = successor }
+        db.collection("groups").document(groupID).updateData(fields) { error in
+            if let error { AppLog.error(error, "Leaving a squabble failed") }
+        }
+    }
+
+    func setArchived(_ isArchived: Bool, groupID: String) throws {
+        guard let db else { throw GroupError.unavailable }
+        db.collection("groups").document(groupID).updateData([
+            SquabbleGroup.Field.archivedAt: isArchived ? FieldValue.serverTimestamp() : FieldValue.delete(),
+        ]) { error in
+            if let error { AppLog.error(error, isArchived ? "Archiving a squabble failed" : "Reopening a squabble failed") }
+        }
+    }
+
+    func delete(_ groupID: String) throws {
+        guard let db else { throw GroupError.unavailable }
+        db.collection("groups").document(groupID).delete { error in
+            if let error { AppLog.error(error, "Deleting a squabble failed") }
+        }
+    }
+
+    func report(_ group: SquabbleGroup, reason: ChatReportReason, by uid: String) throws {
+        guard let db else { throw GroupError.unavailable }
+        db.collection("reports").addDocument(data: [
+            "groupId": group.id,
+            "name": group.name,
+            "image": group.image.firestoreData,
+            "reason": reason.rawValue,
+            "reportedBy": uid,
+            "createdAt": FieldValue.serverTimestamp(),
+        ]) { error in
+            if let error { AppLog.error(error, "Squabble report failed") }
+        }
+    }
+
     /// Firestore hands back `Timestamp`s, nested ones included; the mapping expects `Date`s.
     private static func convertingTimestamps(_ data: [String: Any]) -> [String: Any] {
         data.mapValues(convertingTimestamps(in:))

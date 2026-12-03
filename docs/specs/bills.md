@@ -8,8 +8,9 @@
   `updateBalances`, the rules, and balances on home, the squabbles list and the squabble page.
 - **Built since:** reactions and replies on bills; settlements and settle-up suggestions,
   with the "Already settled up" warning ([Settling up](settlements.md), Dec 2, 2026).
-- **Not built yet:** `chapter` and changing a squabble's currency, items,
-  AI parsing.
+- **Built since:** `chapter` and changing a squabble's currency, and the totals
+  ([Groups](groups.md#currency), Dec 3, 2026).
+- **Not built yet:** items, AI parsing.
 
 ## Summary
 
@@ -249,7 +250,7 @@ Functions fetch them.
   sets its `lastActivity` (added, edited or deleted, with the title).
   Members at zero are left out, and there's no `balances` until the first bill.
 - The balances in a group add up to exactly zero.
-- **Totals** (planned, Dec 2026): in the same write, `totals` keeps what the current chapter's
+- **Totals** (Dec 3, 2026): in the same write, `totals` keeps what the current chapter's
   counted bills add up to and each member's share of them, for the info page
   ([Groups](groups.md#info-page)). Existing squabbles get them from a one-off backfill.
 - Home reads `balances` from its existing group listener. A provisional balance that

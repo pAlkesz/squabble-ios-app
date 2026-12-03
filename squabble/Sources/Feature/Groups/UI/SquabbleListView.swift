@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Every squabble the user is in, most recently active first, laid out like Revolut's
-/// conversation list: one card, big pictures, the date on the right. Pushed from home's tile.
+/// conversation list: cards of big pictures with the date on the right; pinned ones in their own
+/// card at the top, archived ones last. Pushed from home's tile.
 /// Its `+` presents the create sheet from this page rather than from home: presented from home,
 /// the zoom out of a pushed page's toolbar button only sometimes happened.
 struct SquabbleListView: View {
@@ -10,6 +11,7 @@ struct SquabbleListView: View {
 
     @Environment(GroupsStore.self) private var groups
     @Environment(AuthSession.self) private var session
+    @Environment(PreferencesStore.self) private var preferences
     @State private var isCreating = false
     @Namespace private var transitions
 
@@ -17,18 +19,18 @@ struct SquabbleListView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(spacing: 0) {
-                ForEach(groups.groups) { group in
-                    NavigationLink(value: HomeRoute.squabble(id: group.id)) {
-                        SquabbleRow(group: group, secondaryOpacity: 0.8)
-                    }
-                    .buttonStyle(.plain)
-                    .transition(SquabbleRow.arrival)
+            VStack(alignment: .leading, spacing: 20) {
+                if !pinned.isEmpty {
+                    card(pinned, title: Text("Pinned", comment: "Squabbles list: header above the squabbles the user pinned."))
+                }
+                if !others.isEmpty {
+                    card(others, title: pinned.isEmpty ? nil : Text("Everything else", comment: "Squabbles list: header above the squabbles that aren't pinned, when some are."))
+                }
+                if !groups.archivedGroups.isEmpty {
+                    card(groups.archivedGroups, title: Text("Archived", comment: "Squabbles list: header above archived squabbles."))
                 }
             }
-            .animation(SquabbleRow.reorder, value: groups.groups.map(\.id))
-            .padding(.vertical, 8)
-            .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
+            .animation(SquabbleRow.reorder, value: pinned.map(\.id) + others.map(\.id) + groups.archivedGroups.map(\.id))
             .padding(16)
             .frame(maxWidth: 640)
             .frame(maxWidth: .infinity)
@@ -58,6 +60,34 @@ struct SquabbleListView: View {
                     .tint(.white)
                     .navigationTransition(.zoom(sourceID: Self.newSquabbleSource, in: transitions))
             }
+        }
+    }
+
+    /// In the order they were pinned is less useful than activity, so both cards sort the same.
+    private var pinned: [SquabbleGroup] {
+        groups.openGroups.filter { preferences.isPinned($0.id) }
+    }
+
+    private var others: [SquabbleGroup] {
+        groups.openGroups.filter { !preferences.isPinned($0.id) }
+    }
+
+    private func card(_ list: [SquabbleGroup], title: Text?) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let title {
+                SquabbleSectionHeader(title)
+            }
+            LazyVStack(spacing: 0) {
+                ForEach(list) { group in
+                    NavigationLink(value: HomeRoute.squabble(id: group.id)) {
+                        SquabbleRow(group: group, secondaryOpacity: 0.8)
+                    }
+                    .buttonStyle(.plain)
+                    .transition(SquabbleRow.arrival)
+                }
+            }
+            .padding(.vertical, 8)
+            .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
         }
     }
 }

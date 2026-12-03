@@ -6,6 +6,8 @@ nonisolated struct UserPreferences: Equatable, Sendable {
     /// Only set once the user picks one, so moving country or changing the phone's region
     /// keeps the automatic default up to date.
     var homeCurrencyCode: String?
+    /// Squabbles the user keeps at the top of the full list, most recently pinned last.
+    var pinnedGroupIDs: [String] = []
 
     var resolvedHomeCurrencyCode: String {
         homeCurrencyCode ?? Self.deviceCurrencyCode

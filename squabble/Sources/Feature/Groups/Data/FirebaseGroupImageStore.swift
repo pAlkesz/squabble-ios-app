@@ -20,4 +20,13 @@ nonisolated final class FirebaseGroupImageStore: GroupImageStore {
         let url = try await reference.downloadURL()
         return .photo(path: reference.fullPath, url: url)
     }
+
+    func deleteReplaced(_ image: SquabbleImage, by uid: String) async {
+        guard let storage, case .photo(let path, _) = image, path.hasPrefix("groupImages/\(uid)/") else { return }
+        do {
+            try await storage.reference(withPath: path).delete()
+        } catch {
+            AppLog.error(error, "Deleting a replaced squabble photo failed")
+        }
+    }
 }

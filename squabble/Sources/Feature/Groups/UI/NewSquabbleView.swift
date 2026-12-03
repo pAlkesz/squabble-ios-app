@@ -94,10 +94,7 @@ struct NewSquabbleView: View {
             VStack(spacing: 28) {
                 imageMenu
                     .padding(.top, 8)
-                VStack(alignment: .leading, spacing: 12) {
-                    nameField
-                    presets
-                }
+                nameSection
                 currencyRow
             }
             .padding(.horizontal, 16)
@@ -169,47 +166,19 @@ struct NewSquabbleView: View {
     // MARK: - Picture
 
     private var imageMenu: some View {
-        Menu {
-            Button("Choose from library", systemImage: "photo.on.rectangle") {
-                isShowingLibrary = true
+        SquabblePictureMenu(
+            content: previewContent,
+            hasPhoto: draft.photoJPEG != nil,
+            isPreparing: isPreparingPhoto,
+            onLibrary: { isShowingLibrary = true },
+            onCamera: { isShowingCamera = true },
+            onDrawing: { push(.drawing) },
+            onRemovePhoto: {
+                draft.removePhoto()
+                photoPreview = nil
             }
-            if CameraPicker.isAvailable {
-                Button("Take a photo", systemImage: "camera") {
-                    isShowingCamera = true
-                }
-            }
-            Button(String(localized: "Pick a drawing", comment: "Create squabble: picture menu item that opens the drawing and background picker."), systemImage: "person.3") {
-                push(.drawing)
-            }
-            if draft.photoJPEG != nil {
-                Button("Remove photo", systemImage: "trash", role: .destructive) {
-                    draft.removePhoto()
-                    photoPreview = nil
-                }
-            }
-        } label: {
-            SquabbleImageView(content: previewContent, size: 120)
-                .overlay {
-                    if isPreparingPhoto {
-                        Circle().fill(.black.opacity(0.35))
-                        ProgressView().tint(.white)
-                    }
-                }
-        }
-        .buttonStyle(.plain)
+        )
         .disabled(isPreparingPhoto || isCreating)
-        // On the menu, not in its label: the menu morphs its label clipped to the label's
-        // bounds, which would cut the overhanging badge on every open and close.
-        .overlay(alignment: .bottomTrailing) {
-            Image(systemName: "camera.fill")
-                .font(.footnote.weight(.bold))
-                .foregroundStyle(.white)
-                .frame(width: 34, height: 34)
-                .background(Color.backdropMid, in: .circle)
-                .overlay { Circle().strokeBorder(Color.backdropDeep, lineWidth: 3) }
-                .allowsHitTesting(false)
-        }
-        .accessibilityLabel(Text("Squabble picture", comment: "Create squabble: VoiceOver label for the picture menu."))
     }
 
     private var previewContent: SquabbleImageView.Content {
@@ -219,57 +188,14 @@ struct NewSquabbleView: View {
 
     // MARK: - Name
 
-    private var nameField: some View {
-        HStack(spacing: 12) {
-            TextField(
-                "Name",
-                text: Binding(get: { draft.name }, set: { draft.setName($0) }),
-                prompt: Text("Name your squabble", comment: "Create squabble: placeholder in the name field.")
-                    .foregroundStyle(.white.opacity(0.5))
-            )
-            .focused($isNameFocused)
-            .submitLabel(.done)
-            .onSubmit { isNameFocused = false }
-            if !draft.name.isEmpty {
-                Button {
-                    draft.setName("")
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.white.opacity(0.5))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("Clear name", comment: "Create squabble: VoiceOver label for the button that empties the name field."))
-            }
-        }
-        .padding(.horizontal, 16)
-        .frame(minHeight: 54)
-        .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
-    }
-
-    private var presets: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                ForEach(SquabblePreset.allCases, id: \.self) { preset in
-                    let isSelected = draft.selectedPreset == preset
-                    Button {
-                        withAnimation(.snappy) { draft.choose(preset) }
-                    } label: {
-                        Text(verbatim: "\(preset.emoji) \(preset.name)")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(isSelected ? Color.backdropDeep : .white)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 8)
-                            .background(isSelected ? Color.white : Color.white.opacity(0.08), in: .capsule)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
-                }
-            }
-        }
-        .scrollIndicators(.hidden)
-        // Chips run to the screen edges while lining up with the field above.
-        .contentMargins(.horizontal, 16, for: .scrollContent)
-        .padding(.horizontal, -16)
+    private var nameSection: some View {
+        SquabbleNameField(
+            name: draft.name,
+            selectedPreset: draft.selectedPreset,
+            onChange: { draft.setName($0) },
+            onChoose: { draft.choose($0) },
+            isFocused: $isNameFocused
+        )
     }
 
     // MARK: - Currency
@@ -336,14 +262,7 @@ struct NewSquabbleView: View {
     private func setPhoto(_ data: Data) async {
         isPreparingPhoto = true
         defer { isPreparingPhoto = false }
-        // Shrinks and crops off the main thread; a camera or library original can be huge.
-        let prepared = await Task.detached(priority: .userInitiated) { () -> (Data, CGImage)? in
-            guard let jpeg = AvatarImageProcessor.squareJPEG(from: data),
-                  let preview = AvatarImageProcessor.image(from: jpeg)
-            else { return nil }
-            return (jpeg, preview)
-        }.value
-        guard let (jpeg, preview) = prepared else {
+        guard let (jpeg, preview) = await SquabblePhoto.prepare(data) else {
             failure = ProfileError.invalidImage.localizedDescription
             return
         }

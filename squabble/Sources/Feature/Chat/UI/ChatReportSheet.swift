@@ -1,8 +1,15 @@
 import SwiftUI
 
-/// Opened from Report in a message's long-press menu: pick what's wrong with it, then send.
-/// Nothing is written until Send report.
+/// Opened from Report in a message's long-press menu, or Report an issue on a squabble's info
+/// page: pick what's wrong, then send. Nothing is written until Send report.
 struct ChatReportSheet: View {
+    enum Subject {
+        case message
+        /// Its name or picture.
+        case squabble
+    }
+
+    var subject: Subject = .message
     let onReport: (ChatReportReason) -> Void
 
     @State private var reason: ChatReportReason?
@@ -23,10 +30,22 @@ struct ChatReportSheet: View {
                             .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
                     }
                 } header: {
-                    Text("What's wrong with this message?", comment: "Report sheet: question above the list of reasons.")
+                    switch subject {
+                    case .message:
+                        Text("What's wrong with this message?", comment: "Report sheet: question above the list of reasons.")
+                    case .squabble:
+                        Text("What's wrong with this squabble?", comment: "Report sheet, from a squabble's info page: question above the list of reasons (its name or picture).")
+                    }
                 } footer: {
-                    Text("We'll take a look. The author won't know it was you.", comment: "Report sheet: note under the reasons.")
-                        .foregroundStyle(.white.opacity(0.7))
+                    Group {
+                        switch subject {
+                        case .message:
+                            Text("We'll take a look. The author won't know it was you.", comment: "Report sheet: note under the reasons.")
+                        case .squabble:
+                            Text("We'll take a look at its name and picture. Nobody will know it was you.", comment: "Report sheet, from a squabble's info page: note under the reasons.")
+                        }
+                    }
+                    .foregroundStyle(.white.opacity(0.7))
                 }
             }
             .scrollContentBackground(.hidden)
@@ -34,7 +53,9 @@ struct ChatReportSheet: View {
             .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
             .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
-            .navigationTitle(Text("Report message", comment: "Report sheet: title."))
+            .navigationTitle(subject == .message
+                ? Text("Report message", comment: "Report sheet: title.")
+                : Text("Report squabble", comment: "Report sheet, from a squabble's info page: title."))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

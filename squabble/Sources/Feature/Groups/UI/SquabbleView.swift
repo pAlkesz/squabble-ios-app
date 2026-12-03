@@ -346,7 +346,19 @@ struct SquabbleView: View {
 
     @ViewBuilder
     private func composer(_ group: SquabbleGroup) -> some View {
-        if !group.isArchived {
+        if group.isArchived {
+            Label {
+                Text("Archived. Nothing new goes in here.", comment: "Squabble page: in place of the composer in an archived squabble.")
+            } icon: {
+                Image(systemName: "archivebox.fill")
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.white.opacity(0.75))
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+            .glassEffect(.regular, in: .capsule)
+            .padding(.bottom, 8)
+        } else {
             ChatComposer(
                 text: $draft,
                 replyingTo: replyingTo,

@@ -74,7 +74,7 @@ ObjC-based SDK, NoSQL modeling, `Sendable` friction under Swift 6.
 - **Cloud Functions** live in `functions/` (TypeScript, Node 22, `firebase-functions` +
   `firebase-admin`; `node_modules/` and the compiled `lib/` are gitignored). Deploy with
   `firebase deploy --only functions` — Claude deploys them itself, like the rules. Functions:
-  `updateBalances`, `updateBalancesForSettlement` and `createInviteForNewGroup` (Firestore triggers, retries on), `updateRates` (scheduled), the invite callables (`createInvite`, `resetInvite`, `previewInvite`, `joinGroup`, also
+  `updateBalances`, `updateBalancesForSettlement` and `createInviteForNewGroup` and `deleteGroupData` (Firestore triggers, retries on), `updateRates` (scheduled), the callables (`createInvite`, `resetInvite`, `previewInvite`, `joinGroup`, `changeGroupCurrency`, also
   first-generation, as the same service account) and `deleteUserData`, a first-generation `auth.user().onDelete` trigger (the
   newer API has no Auth delete trigger) with retries on, running as the Firebase Admin SDK
   service account (the project has no default Compute Engine account), which wipes `users/{uid}` and its
@@ -498,9 +498,12 @@ stutters on a device even when the simulator looks smooth.
   reaction palette, and `ChatComposer` with Add a bill at its left (disabled until bills). Invites: the shortened link with a QR symbol (`SquabbleInviteLink`,
   opening `SquabbleInviteSheet`,
   from the info page and the empty squabble), universal links on `squabble-club.web.app` caught
-  by `ContentView.onOpenURL` into `InviteInbox`, joined through `JoinSquabbleSheet`. Not yet:
-  adding people by handle, leaving, archive/delete,
-  editing.
+  by `ContentView.onOpenURL` into `InviteInbox`, joined through `JoinSquabbleSheet`. The info page (`SquabbleInfoView`,
+  Dec 2026) is the squabble's settings, like Revolut's: Invite / Edit / Currency tiles, totals,
+  the latest transactions, members' standing, pin to favourites (`PreferencesStore`, the full
+  list's Pinned card), report, reset link, leave, archive (read-only; an Archived card in the
+  full list) and delete. Leaving or deleting pops home's stack (`\.popToHome`). Not yet:
+  adding people by handle, removing others.
 - Scrolling screens opt into `.scrollEdgeEffectStyle(.soft, for: .top)`: iOS 26's soft
   fade under the bar, which iOS 27 no longer applies by default. Add it to every new
   scrolling page.

@@ -40,6 +40,15 @@ final class GroupsStore {
         groups.first { $0.id == id }
     }
 
+    /// Home's tile leaves archived squabbles out; the full list shows them last.
+    var openGroups: [SquabbleGroup] {
+        groups.filter { !$0.isArchived }
+    }
+
+    var archivedGroups: [SquabbleGroup] {
+        groups.filter(\.isArchived)
+    }
+
     func observe(uid: String) async {
         self.uid = uid
         async let groups: Void = observeGroups(of: uid)
@@ -62,6 +71,50 @@ final class GroupsStore {
         }
         try repository.createGroup(group)
         return group.id
+    }
+
+    /// A new photo is uploaded first, which needs a connection; the rest is a cache-first
+    /// write. A photo of the user's that nothing shows any more is deleted afterwards.
+    func saveDetails(_ draft: SquabbleDetailsDraft, of group: SquabbleGroup) async throws {
+        guard let uid, group.isMember(uid) else { throw GroupError.notSignedIn }
+        guard let name = draft.validName else { throw GroupError.invalidName }
+        var image = draft.image
+        if let jpeg = draft.photoJPEG {
+            image = try await images.upload(jpeg, by: uid)
+        }
+        try repository.updateDetails(name: name, image: image, in: group.id)
+        if image != group.image {
+            let replaced = group.image
+            Task { [images] in await images.deleteReplaced(replaced, by: uid) }
+        }
+    }
+
+    /// Only once the user's balance is exactly zero (the server doesn't check). The last one
+    /// out deletes the squabble.
+    func leave(_ group: SquabbleGroup) throws {
+        guard let uid, group.isMember(uid) else { throw GroupError.notSignedIn }
+        guard group.balance(of: uid).minorUnits == 0 else { throw GroupError.unsettled }
+        if group.memberIds == [uid] {
+            try repository.delete(group.id)
+            return
+        }
+        let successor = group.createdBy == uid ? group.successor(to: uid) : nil
+        try repository.leave(group.id, uid: uid, successor: successor)
+    }
+
+    func setArchived(_ isArchived: Bool, _ group: SquabbleGroup) throws {
+        guard let uid, group.createdBy == uid else { throw GroupError.notCreator }
+        try repository.setArchived(isArchived, groupID: group.id)
+    }
+
+    func delete(_ group: SquabbleGroup) throws {
+        guard let uid, group.createdBy == uid else { throw GroupError.notCreator }
+        try repository.delete(group.id)
+    }
+
+    func report(_ group: SquabbleGroup, reason: ChatReportReason) throws {
+        guard let uid else { throw GroupError.notSignedIn }
+        try repository.report(group, reason: reason, by: uid)
     }
 
     /// Newest activity first; a group without a timestamp yet was only just created.

@@ -122,6 +122,17 @@
         }
       }
     },
+    "%@ owes %@ %@" : {
+      "comment" : "Squabble settings prompt: one member owes another; the debtor's name, the creditor's, then the amount.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ tartozik neki: %2$@ · %3$@"
+          }
+        }
+      }
+    },
     "%@ owes you" : {
       "comment" : "Reminder in the chat: the user sent it; the name of who owes.",
       "localizations" : {
@@ -129,6 +140,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ tartozik neked"
+          }
+        }
+      }
+    },
+    "%@ owes you %@" : {
+      "comment" : "Squabble settings prompt: someone owes the user; their name, then the amount.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ tartozik neked: %2$@"
           }
         }
       }
@@ -210,6 +232,17 @@
         }
       }
     },
+    "%@ takes over running it." : {
+      "comment" : "Leave prompt, for the creator: who becomes the creator; their name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Innentől %@ viszi."
+          }
+        }
+      }
+    },
     "%@ username or link" : {
       "comment" : "Payment method editor: link field header, with the service's name.",
       "localizations" : {
@@ -217,6 +250,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ felhasználónév vagy link"
+          }
+        }
+      }
+    },
+    "%@ · %@" : {
+      "comment" : "Squabble info, a bill in Transactions: when it was added, then the user's part in it ('You lent 12 €').",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
           }
         }
       }
@@ -320,6 +364,17 @@
         }
       }
     },
+    "A bill is still being converted. Give it a moment and try again." : {
+      "comment" : "Squabble currency change error: a bill is still converting.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egy számla átváltása még tart. Várj egy kicsit, és próbáld újra."
+          }
+        }
+      }
+    },
     "About %@ in this squabble" : {
       "comment" : "Bill form: under the currency; the amount in the squabble's own currency.",
       "localizations" : {
@@ -364,6 +419,94 @@
         }
       }
     },
+    "Archive" : {
+      "comment" : "Archive prompt: the button that archives.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archiválás"
+          }
+        }
+      }
+    },
+    "Archive squabble" : {
+      "comment" : "Squabble info: creator only; makes the squabble read-only.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Veszekedés archiválása"
+          }
+        }
+      }
+    },
+    "Archive “%@”?" : {
+      "comment" : "Archive prompt: title; the squabble's name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archiválod ezt: „%@”?"
+          }
+        }
+      }
+    },
+    "Archived" : {
+      "comment" : "Squabble info: label under the name of an archived squabble; also the squabbles list's header above archived ones.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archiválva"
+          }
+        }
+      }
+    },
+    "Archived. Case closed." : {
+      "comment" : "Toast after archiving a squabble.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archiválva. Az ügy lezárva."
+          }
+        }
+      }
+    },
+    "Archived. Nothing new goes in here." : {
+      "comment" : "Squabble page: in place of the composer in an archived squabble.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archiválva. Ide már semmi új nem kerül."
+          }
+        }
+      }
+    },
+    "Are owed %@" : {
+      "comment" : "Squabble info: under 'You', what the user is owed altogether.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neked jár: %@"
+          }
+        }
+      }
+    },
+    "Back in business" : {
+      "comment" : "Toast after reopening an archived squabble.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Újra üzemben"
+          }
+        }
+      }
+    },
     "Can't reach the server. The messages will turn up as soon as it answers." : {
       "comment" : "Chat: under the loading bird when the messages still haven't arrived after a long wait, most likely with no connection.",
       "localizations" : {
@@ -382,6 +525,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Akkor is módosítom"
+          }
+        }
+      }
+    },
+    "Changing the currency needs an internet connection." : {
+      "comment" : "Squabble currency change error: offline.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A pénznem váltásához internet kell."
           }
         }
       }
@@ -474,6 +628,17 @@
         }
       }
     },
+    "Delete squabble" : {
+      "comment" : "Squabble info: creator only; deletes the squabble for everyone.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Veszekedés törlése"
+          }
+        }
+      }
+    },
     "Delete this payment?" : {
       "comment" : "Payment details: title of the delete confirmation.",
       "localizations" : {
@@ -481,6 +646,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Töröljük ezt a fizetést?"
+          }
+        }
+      }
+    },
+    "Delete “%@” for everyone?" : {
+      "comment" : "Delete prompt: title; the squabble's name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mindenkinél törlöd ezt: „%@”?"
           }
         }
       }
@@ -507,6 +683,17 @@
         }
       }
     },
+    "Edit squabble" : {
+      "comment" : "Edit squabble sheet: title.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Veszekedés szerkesztése"
+          }
+        }
+      }
+    },
     "Equals" : {
       "comment" : "Calculator pad: the = key, for VoiceOver.",
       "localizations" : {
@@ -514,6 +701,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Egyenlő"
+          }
+        }
+      }
+    },
+    "Every bill is converted again at the rate of its own day. Switching back gives the same numbers." : {
+      "comment" : "Currency change prompt when there are no payments.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minden számlát újra átváltunk a saját napi árfolyamán. Ha visszaváltasz, ugyanazok a számok jönnek ki."
+          }
+        }
+      }
+    },
+    "Every bill, payment and message goes, for everyone. This can't be undone." : {
+      "comment" : "Delete prompt: what deleting does.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minden számla, fizetés és üzenet eltűnik, mindenkinél. Ezt nem lehet visszacsinálni."
+          }
+        }
+      }
+    },
+    "Everyone's settled, so the books close: bills and payments so far stay in %@ as history, and the squabble starts again at zero in %@." : {
+      "comment" : "Currency change prompt when there are payments: the old currency's code, then the new one's.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mindenki kvitt, úgyhogy lezárjuk a könyveket: az eddigi számlák és fizetések %1$@-ban maradnak emléknek, a veszekedés pedig nulláról indul újra %2$@-ban."
+          }
+        }
+      }
+    },
+    "Everything else" : {
+      "comment" : "Squabbles list: header above the squabbles that aren't pinned, when some are.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az összes többi"
           }
         }
       }
@@ -573,6 +804,17 @@
         }
       }
     },
+    "Gets %@ from %@" : {
+      "comment" : "Squabble info, a member's row opened: someone should pay them; the amount, then the payer's name ('you' for the user).",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kap: %1$@ · tőle: %2$@"
+          }
+        }
+      }
+    },
     "Harassment or bullying" : {
       "comment" : "Report sheet: reason for reporting a message.",
       "localizations" : {
@@ -595,6 +837,17 @@
         }
       }
     },
+    "Invite" : {
+      "comment" : "Squabble info: tile that opens the invite sheet.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meghívás"
+          }
+        }
+      }
+    },
     "Invite people to the squabble" : {
       "comment" : "Squabble row: the user is still alone in the squabble.",
       "localizations" : {
@@ -602,6 +855,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hívj meg valakit veszekedni"
+          }
+        }
+      }
+    },
+    "Is owed %@" : {
+      "comment" : "Squabble info: under a member's name, what they're owed altogether.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neki jár: %@"
+          }
+        }
+      }
+    },
+    "It disappears from your list. Its bills stay as they are." : {
+      "comment" : "Leave prompt: what leaving does.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eltűnik a listádról. A számlái maradnak, ahogy vannak."
+          }
+        }
+      }
+    },
+    "Leave" : {
+      "comment" : "Leave prompt: the button that leaves.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kilépés"
+          }
+        }
+      }
+    },
+    "Leave and delete “%@”?" : {
+      "comment" : "Leave prompt when the user is the last member; the squabble's name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kilépsz, és törlöd ezt: „%@”?"
+          }
+        }
+      }
+    },
+    "Leave squabble" : {
+      "comment" : "Squabble info: leaves the squabble.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kilépés a veszekedésből"
+          }
+        }
+      }
+    },
+    "Leave “%@”?" : {
+      "comment" : "Leave prompt: title; the squabble's name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kilépsz ebből: „%@”?"
           }
         }
       }
@@ -683,6 +1002,17 @@
         }
       }
     },
+    "New link, who dis?" : {
+      "comment" : "Toast after resetting a squabble's invite link; the old one no longer works.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Új link, ki vagy?"
+          }
+        }
+      }
+    },
     "No emoji by that name. Try another word." : {
       "comment" : "Emoji picker: shown when a search finds nothing.",
       "localizations" : {
@@ -727,6 +1057,28 @@
         }
       }
     },
+    "Nobody can add anything any more, but the balances still count. You can reopen it later." : {
+      "comment" : "Archive prompt: what archiving does.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senki nem tehet hozzá semmit, de a tartozások továbbra is számítanak. Később újranyithatod."
+          }
+        }
+      }
+    },
+    "Not so fast" : {
+      "comment" : "Squabble settings: alert title when leaving or changing currency is blocked by unsettled money.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem olyan gyorsan"
+          }
+        }
+      }
+    },
     "Not sent" : {
       "comment" : "Chat: title of the options for a message the server refused.",
       "extractionState" : "stale",
@@ -761,6 +1113,17 @@
         }
       }
     },
+    "Now squabbling in %@" : {
+      "comment" : "Toast after changing a squabble's currency; its code.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostantól %@-ban veszekedtek"
+          }
+        }
+      }
+    },
     "Objects" : {
       "comment" : "Emoji picker: group heading.",
       "localizations" : {
@@ -772,6 +1135,28 @@
         }
       }
     },
+    "One of the bills can't be converted into that currency. Nothing changed." : {
+      "comment" : "Squabble currency change error: no rate for a bill's day.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az egyik számlát nem lehet átváltani erre a pénznemre. Nem változott semmi."
+          }
+        }
+      }
+    },
+    "Only whoever started the squabble can do that." : {
+      "comment" : "Squabble settings: archive or delete tried by someone who isn't the creator.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ezt csak az teheti meg, aki a veszekedést kezdte."
+          }
+        }
+      }
+    },
     "Opens the payment link" : {
       "comment" : "Settle up: VoiceOver hint on a payment link.",
       "localizations" : {
@@ -779,6 +1164,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Megnyitja a fizetési linket"
+          }
+        }
+      }
+    },
+    "Owe %@" : {
+      "comment" : "Squabble info: under 'You', what the user owes altogether.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tartozol: %@"
           }
         }
       }
@@ -823,6 +1219,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fizette: %@"
+          }
+        }
+      }
+    },
+    "Pays %@ %@" : {
+      "comment" : "Squabble info, a member's row opened: they should pay someone; the receiver's name ('you' for the user), then the amount.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fizet neki: %1$@ · %2$@"
           }
         }
       }
@@ -882,6 +1289,39 @@
         }
       }
     },
+    "Pin to favourites" : {
+      "comment" : "Squabble info: keeps the squabble at the top of the full list.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kitűzés a kedvencek közé"
+          }
+        }
+      }
+    },
+    "Pinned" : {
+      "comment" : "Squabbles list: header above the squabbles the user pinned.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kitűzve"
+          }
+        }
+      }
+    },
+    "Pinned to the top" : {
+      "comment" : "Toast after pinning a squabble.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kitűzve a lista tetejére"
+          }
+        }
+      }
+    },
     "Plus" : {
       "comment" : "Calculator pad: the + key, for VoiceOver.",
       "localizations" : {
@@ -926,6 +1366,28 @@
         }
       }
     },
+    "Reopen squabble" : {
+      "comment" : "Squabble info: creator only; un-archives the squabble.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Veszekedés újranyitása"
+          }
+        }
+      }
+    },
+    "Report an issue" : {
+      "comment" : "Squabble info: opens the sheet to report the squabble's name or picture.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probléma jelentése"
+          }
+        }
+      }
+    },
     "Report message" : {
       "comment" : "Report sheet: title.",
       "localizations" : {
@@ -933,6 +1395,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Üzenet jelentése"
+          }
+        }
+      }
+    },
+    "Report squabble" : {
+      "comment" : "Report sheet, from a squabble's info page: title.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Veszekedés jelentése"
           }
         }
       }
@@ -959,6 +1432,39 @@
         }
       }
     },
+    "Reset invite link" : {
+      "comment" : "Squabble info: creator only; makes a new invite link and kills the old one.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Új meghívó link"
+          }
+        }
+      }
+    },
+    "Reset link" : {
+      "comment" : "Reset link prompt: the button that resets it.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Új link"
+          }
+        }
+      }
+    },
+    "Reset the invite link?" : {
+      "comment" : "Reset link prompt: title.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Új meghívó linket csinálsz?"
+          }
+        }
+      }
+    },
     "Retry" : {
       "comment" : "Chat: button in the notice that the chat stopped updating; listens for messages again.",
       "localizations" : {
@@ -966,6 +1472,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Újra"
+          }
+        }
+      }
+    },
+    "Save" : {
+      "comment" : "Edit squabble: the button that saves the name and picture.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mentés"
           }
         }
       }
@@ -1047,6 +1564,17 @@
         }
       }
     },
+    "Settings" : {
+      "comment" : "Squabble info: header above pinning, the link reset and reporting.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beállítások"
+          }
+        }
+      }
+    },
     "Settle up" : {
       "comment" : "Settle up: the composer's button and the title of its sheet.",
       "localizations" : {
@@ -1054,6 +1582,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rendezzük"
+          }
+        }
+      }
+    },
+    "Settle up before you go. Nobody walks out on a debt." : {
+      "comment" : "Leaving a squabble: refused while the user's balance isn't zero.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Előbb rendezd, aztán mehetsz. Tartozással nem lépünk le."
           }
         }
       }
@@ -1124,6 +1663,17 @@
         }
       }
     },
+    "Someone still owes something here. Settle up first, then change the currency." : {
+      "comment" : "Squabble currency change error: there are payments and balances aren't all zero.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Itt még valaki tartozik. Előbb rendezzétek, utána válts pénznemet."
+          }
+        }
+      }
+    },
     "Something else" : {
       "comment" : "Report sheet: reason for reporting a message that fits none of the others.",
       "localizations" : {
@@ -1168,6 +1718,24 @@
         }
       }
     },
+    "squabbleInfo.memberOwes" : {
+      "comment" : "Squabble info: under a member's name, what they owe altogether.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Owes %@"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tartozik: %@"
+          }
+        }
+      }
+    },
     "Still thinking about this, %@? Because I am." : {
       "comment" : "Reminder line, second nudge; the name of who owes.",
       "localizations" : {
@@ -1175,6 +1743,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@, te is gondolsz még erre? Mert én igen."
+          }
+        }
+      }
+    },
+    "Switch to %@" : {
+      "comment" : "Currency change prompt: the button that changes it; the new currency's code.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Váltás erre: %@"
+          }
+        }
+      }
+    },
+    "Switch to %@?" : {
+      "comment" : "Currency change prompt: title; the new currency's code.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Átváltasz erre: %@?"
           }
         }
       }
@@ -1245,6 +1835,28 @@
         }
       }
     },
+    "The old link and QR code stop working. Anyone already in stays in." : {
+      "comment" : "Reset link prompt: what resetting does.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A régi link és QR-kód nem működik tovább. Aki már bent van, az bent marad."
+          }
+        }
+      }
+    },
+    "These debts go with it:" : {
+      "comment" : "Delete prompt: before the list of who still owes whom.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ezek a tartozások is mennek vele:"
+          }
+        }
+      }
+    },
     "This one didn't make it to the others. Only you can see it." : {
       "comment" : "Chat: explanation in the options for a message the server refused.",
       "extractionState" : "stale",
@@ -1253,6 +1865,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ez nem jutott el a többiekhez. Csak te látod."
+          }
+        }
+      }
+    },
+    "This squabble is archived, so nothing changes any more." : {
+      "comment" : "Squabble currency change error: archived.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez a veszekedés archiválva van, már nem változik semmi."
           }
         }
       }
@@ -1279,6 +1902,39 @@
         }
       }
     },
+    "Total spent by the group" : {
+      "comment" : "Squabble info: what all the squabble's bills add up to.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A csapat összesen költött"
+          }
+        }
+      }
+    },
+    "Total spent by you" : {
+      "comment" : "Squabble info: the user's own shares of the squabble's bills.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te összesen költöttél"
+          }
+        }
+      }
+    },
+    "Transactions" : {
+      "comment" : "Squabble info: header above the latest bills and payments.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tranzakciók"
+          }
+        }
+      }
+    },
     "Travel & places" : {
       "comment" : "Emoji picker: group heading.",
       "localizations" : {
@@ -1286,6 +1942,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Utazás és helyek"
+          }
+        }
+      }
+    },
+    "Unpin from favourites" : {
+      "comment" : "Squabble info: takes the squabble out of the pinned ones at the top of the list.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Levétel a kedvencek közül"
+          }
+        }
+      }
+    },
+    "Unpinned" : {
+      "comment" : "Toast after unpinning a squabble.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Levéve"
           }
         }
       }
@@ -1312,6 +1990,17 @@
         }
       }
     },
+    "We'll take a look at its name and picture. Nobody will know it was you." : {
+      "comment" : "Report sheet, from a squabble's info page: note under the reasons.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megnézzük a nevét és a képét. Senki nem tudja meg, hogy te voltál."
+          }
+        }
+      }
+    },
     "What's wrong with this message?" : {
       "comment" : "Report sheet: question above the list of reasons.",
       "localizations" : {
@@ -1319,6 +2008,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mi a baj ezzel az üzenettel?"
+          }
+        }
+      }
+    },
+    "What's wrong with this squabble?" : {
+      "comment" : "Report sheet, from a squabble's info page: question above the list of reasons (its name or picture).",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mi a baj ezzel a veszekedéssel?"
           }
         }
       }
@@ -1422,6 +2122,17 @@
         }
       }
     },
+    "You owe %@ %@" : {
+      "comment" : "Squabble settings prompt: a debt of the user's; who to, then the amount.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tartozol neki: %1$@ · %2$@"
+          }
+        }
+      }
+    },
     "You owe %@ for “%@”" : {
       "comment" : "Squabble row: the latest bill, which someone else paid; the user's share, then its title.",
       "localizations" : {
@@ -1510,6 +2221,17 @@
         }
       }
     },
+    "You're offline, and the new photo needs the internet. Try again when you're back." : {
+      "comment" : "Edit squabble: saving a new photo offline.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs net, az új képhez pedig kell. Próbáld újra, ha visszajött."
+          }
+        }
+      }
+    },
     "You're owed" : {
       "comment" : "Bill details: under someone who owes the user their part of this bill.",
       "localizations" : {
@@ -1517,6 +2239,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Neked jár"
+          }
+        }
+      }
+    },
+    "You're the last one here, so the squabble and everything in it goes with you." : {
+      "comment" : "Leave prompt when the user is the last member.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te maradtál utoljára, úgyhogy a veszekedés mindenestül megy veled."
           }
         }
       }

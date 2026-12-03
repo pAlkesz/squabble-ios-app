@@ -21,7 +21,7 @@ struct SettlementDetailView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     header
-                    if !group.isArchived { deleteChip }
+                    if !group.isArchived && !group.isClosed(chapter: settlement.chapter) { deleteChip }
                     people
                 }
                 .padding([.horizontal, .top], 16)

@@ -20,6 +20,8 @@ nonisolated struct Settlement: Identifiable, Equatable, Sendable {
     var deletedAt: Date?
     /// One emoji per member, by uid, as on a message.
     var reactions: [String: String] = [:]
+    /// Stamped by the server when a currency change closes the chapter; nil is the current one.
+    var chapter: Int?
     var isPending = false
 
     var amount: Money { Money(minorUnits: amountMinor, currencyCode: currencyCode) }

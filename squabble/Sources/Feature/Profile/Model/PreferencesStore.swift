@@ -31,6 +31,20 @@ final class PreferencesStore {
         }
     }
 
+    func isPinned(_ groupID: String) -> Bool {
+        preferences.pinnedGroupIDs.contains(groupID)
+    }
+
+    /// Pins of squabbles the user is no longer in go on the way, as nothing shows them.
+    func setPinned(_ isPinned: Bool, groupID: String, keeping current: Set<String>) throws {
+        guard let uid else { throw AuthError.notSignedIn }
+        var updated = preferences
+        updated.pinnedGroupIDs.removeAll { $0 == groupID || !current.contains($0) }
+        if isPinned { updated.pinnedGroupIDs.append(groupID) }
+        try profiles.setPreferences(updated, for: uid)
+        preferences = updated
+    }
+
     /// `nil` goes back to following the device.
     func setHomeCurrency(_ code: String?) throws {
         guard let uid else { throw AuthError.notSignedIn }

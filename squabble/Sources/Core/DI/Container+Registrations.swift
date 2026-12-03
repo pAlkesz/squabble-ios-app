@@ -21,6 +21,10 @@ extension Container {
         self { FirebaseInviteRepository() }.singleton
     }
 
+    var groupCurrencyService: Factory<GroupCurrencyService> {
+        self { FirebaseGroupCurrencyService() }.singleton
+    }
+
     var chatRepository: Factory<ChatRepository> {
         self { FirestoreChatRepository() }.singleton
     }

@@ -18,6 +18,8 @@ nonisolated extension SquabbleGroup {
         static let balances = "balances"
         static let lastActivity = "lastActivity"
         static let involvedIDs = "involvedIds"
+        static let totals = "totals"
+        static let chapter = "chapter"
     }
 
     init(id: String, firestoreData data: [String: Any]) throws(FirestoreMappingError) {
@@ -47,7 +49,9 @@ nonisolated extension SquabbleGroup {
             inviteCode: data[Field.inviteCode] as? String,
             balances: data[Field.balances] as? [String: Int64],
             involvedIDs: (data[Field.involvedIDs] as? [String]).map(Set.init),
-            lastActivity: (data[Field.lastActivity] as? [String: Any]).flatMap(SquabbleActivity.init(firestoreData:))
+            lastActivity: (data[Field.lastActivity] as? [String: Any]).flatMap(SquabbleActivity.init(firestoreData:)),
+            totals: (data[Field.totals] as? [String: Any]).flatMap(SquabbleTotals.init(firestoreData:)),
+            chapter: data[Field.chapter] as? Int ?? 0
         )
     }
 
@@ -62,6 +66,13 @@ nonisolated extension SquabbleGroup {
             Field.memberIds: memberIds,
             Field.members: members.mapValues(\.firestoreData),
         ]
+    }
+}
+
+nonisolated extension SquabbleTotals {
+    init?(firestoreData data: [String: Any]) {
+        guard let spent = data["spentMinor"] as? Int64 else { return nil }
+        self.init(spentMinor: spent, shares: data["shares"] as? [String: Int64] ?? [:])
     }
 }
 

@@ -9,4 +9,20 @@ nonisolated protocol GroupRepository: Sendable {
     /// Rewrites the signed-in member's own copy of their profile and payment details,
     /// keeping when they joined. Same cache-first behaviour as `createGroup`.
     func updateOwnEntry(_ member: GroupMember, in groupID: String) throws
+
+    /// Any member, cache first. Doesn't bump `updatedAt`, so a rename doesn't reshuffle the lists.
+    func updateDetails(name: String, image: SquabbleImage, in groupID: String) throws
+
+    /// Takes `uid` out of `memberIds`, keeping their entry with when they left, and hands the
+    /// creator's role to `successor` when they held it. Cache first.
+    func leave(_ groupID: String, uid: String, successor: String?) throws
+
+    /// Creator only. Archiving makes the squabble read-only for everyone.
+    func setArchived(_ isArchived: Bool, groupID: String) throws
+
+    /// Creator only, or the last member leaving. `deleteGroupData` deletes what's under it.
+    func delete(_ groupID: String) throws
+
+    /// Files the squabble's name and picture with the reason, for the developer to look at.
+    func report(_ group: SquabbleGroup, reason: ChatReportReason, by uid: String) throws
 }

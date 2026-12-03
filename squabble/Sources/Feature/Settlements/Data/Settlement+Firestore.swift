@@ -15,6 +15,8 @@ nonisolated extension Settlement {
         static let updatedAt = "updatedAt"
         static let deletedAt = "deletedAt"
         static let reactions = "reactions"
+        /// Written only by the server.
+        static let chapter = "chapter"
     }
 
     init?(id: String, firestoreData data: [String: Any], isPending: Bool = false) {
@@ -38,6 +40,7 @@ nonisolated extension Settlement {
             updatedAt: data[Field.updatedAt] as? Date,
             deletedAt: data[Field.deletedAt] as? Date,
             reactions: (data[Field.reactions] as? [String: Any] ?? [:]).compactMapValues { $0 as? String },
+            chapter: data[Field.chapter] as? Int,
             isPending: isPending
         )
     }

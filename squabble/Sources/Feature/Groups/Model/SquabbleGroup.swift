@@ -34,6 +34,11 @@ nonisolated struct SquabbleGroup: Identifiable, Equatable, Sendable {
     var involvedIDs: Set<String>?
     /// Nil until the first message or bill, and for squabbles from before it was kept.
     var lastActivity: SquabbleActivity?
+    /// Kept by the server with the balances; nil for squabbles it hasn't recounted since.
+    var totals: SquabbleTotals?
+    /// Moves on when a currency change closes the books; bills and payments of earlier
+    /// chapters are read-only history.
+    var chapter = 0
     /// Only just created here: until the server has it, its chat and bills are refused.
     var isAwaitingServer = false
 
@@ -50,6 +55,34 @@ nonisolated struct SquabbleGroup: Identifiable, Equatable, Sendable {
     }
 
     var isArchived: Bool { archivedAt != nil }
+
+    /// An entry stamped with an earlier chapter; unstamped ones are in the current one.
+    func isClosed(chapter entryChapter: Int?) -> Bool {
+        (entryChapter ?? chapter) < chapter
+    }
+
+    func isMember(_ uid: String) -> Bool {
+        memberIds.contains(uid)
+    }
+
+    /// Who takes over when `uid`, the creator, goes: the earliest to join of those who stay,
+    /// in `memberIds` order on a tie (as `deleteUserData` picks). Nil if nobody stays.
+    func successor(to uid: String) -> String? {
+        let remaining = memberIds.filter { $0 != uid }
+        let joined = { (id: String) in members[id]?.joinedAt ?? .distantFuture }
+        return remaining.enumerated()
+            .min { lhs, rhs in
+                joined(lhs.element) != joined(rhs.element)
+                    ? joined(lhs.element) < joined(rhs.element)
+                    : lhs.offset < rhs.offset
+            }?
+            .element
+    }
+
+    /// Whether everyone's balance is exactly zero, as a currency change with payments needs.
+    var isEveryoneSettled: Bool {
+        (balances ?? [:]).values.allSatisfy { $0 == 0 }
+    }
 
     /// Current members in the order they joined. A member whose entry is missing or
     /// unreadable is left out rather than shown blank.
