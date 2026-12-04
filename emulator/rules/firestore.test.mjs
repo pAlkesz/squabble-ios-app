@@ -343,6 +343,15 @@ describe("squabbles: settings", () => {
     await assertFails(reportSquabble(bela, "bela", { name: 1 }));
     await assertFails(reportSquabble(bela, "bela", { messageId: "m" }));
   });
+  test("a note, only for a calculation error or something else", async () => {
+    await assertSucceeds(reportSquabble(bela, "bela", { reason: "technical" }));
+    await assertSucceeds(reportSquabble(bela, "bela", { reason: "technical", note: "The pizza is counted twice" }));
+    await assertSucceeds(reportSquabble(bela, "bela", { reason: "other", note: "Hmm" }));
+    await assertFails(reportSquabble(bela, "bela", { note: "Rude" }));
+    await assertFails(reportSquabble(bela, "bela", { reason: "other", note: "" }));
+    await assertFails(reportSquabble(bela, "bela", { reason: "other", note: "x".repeat(501) }));
+    await assertFails(reportSquabble(bela, "bela", { reason: "other", note: 1 }));
+  });
 });
 
 describe("chat", () => {
@@ -422,6 +431,8 @@ describe("chat", () => {
     await assertFails(report(cili, "cili"));
     await assertFails(report(bela, "bela", { extra: 1 }));
     await assertFails(report(bela, "bela", { reason: "boring" }));
+    await assertSucceeds(report(bela, "bela", { reason: "other", note: "Weird vibes" }));
+    await assertFails(report(bela, "bela", { note: "Weird vibes" }));
     await assertFails(addDoc(collection(bela, "reports"), {
       groupId: "g", messageId: "m", authorId: "anna", text: "Hi", reportedBy: "bela", createdAt: serverTimestamp(),
     }));

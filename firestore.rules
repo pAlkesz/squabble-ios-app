@@ -421,13 +421,18 @@ service cloud.firestore {
     // A message, or a squabble itself (its name and picture copied, so the report survives an edit).
     match /reports/{reportId} {
       allow create: if signedIn()
-        && (request.resource.data.keys().hasOnly(['groupId', 'messageId', 'authorId', 'text', 'reason', 'reportedBy', 'createdAt'])
-          || (request.resource.data.keys().hasOnly(['groupId', 'name', 'image', 'reason', 'reportedBy', 'createdAt'])
+        && (request.resource.data.keys().hasOnly(['groupId', 'messageId', 'authorId', 'text', 'reason', 'note', 'reportedBy', 'createdAt'])
+          || (request.resource.data.keys().hasOnly(['groupId', 'name', 'image', 'reason', 'note', 'reportedBy', 'createdAt'])
             && request.resource.data.name is string
             && request.resource.data.name.size() <= 100
             && request.resource.data.image is map))
-        // ChatReportReason's raw values.
-        && request.resource.data.reason in ['harassment', 'hate', 'scam', 'spam', 'sexual', 'violence', 'other']
+        // ChatReportReason's raw values; the user's own words only for the vague ones.
+        && request.resource.data.reason in ['harassment', 'hate', 'scam', 'spam', 'sexual', 'violence', 'technical', 'other']
+        && (!('note' in request.resource.data)
+          || (request.resource.data.reason in ['technical', 'other']
+            && request.resource.data.note is string
+            && request.resource.data.note.size() > 0
+            && request.resource.data.note.size() <= 500))
         && request.resource.data.reportedBy == request.auth.uid
         && request.resource.data.createdAt == request.time
         && request.auth.uid in get(/databases/$(database)/documents/groups/$(request.resource.data.groupId)).data.memberIds;

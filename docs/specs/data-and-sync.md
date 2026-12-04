@@ -62,7 +62,7 @@ the rules and this spec in the same commit.
 | `invites/{code}` | nobody | nobody (functions only) |
 | `groups/{id}/messages/{m}` | current members | create: as yourself, text ≤ 4,000, no reactions. Update: your own reaction, or the author soft-deletes. Not while archived |
 | `groups/{id}/bills/{b}` | current members | any member creates, edits or soft-deletes, as themselves; shape-checked. Not while archived |
-| `reports/{id}` | nobody | create: members of the reported squabble, as themselves |
+| `reports/{id}` | nobody | create: members of the reported squabble, as themselves; an optional `note` (≤ 500) only for `technical` or `other` |
 | `avatars/{uid}/*` | any signed-in user | owner; `.jpg`, `image/jpeg`, < 1 MB |
 | `groupImages/{uid}/*` | any signed-in user | uploader; `.jpg`, `image/jpeg`, < 1 MB |
 
