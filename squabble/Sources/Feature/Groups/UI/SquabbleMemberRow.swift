@@ -2,13 +2,16 @@ import SwiftUI
 
 /// A member on a squabble's info page: their avatar, name and where they stand ("Owes 12 €",
 /// "Settled up" with a check on the avatar). With a balance, tapping opens who they pay or who
-/// pays them, from the fewest-payments plan.
+/// pays them, from the fewest-payments plan, as indented rows like Revolut's; under the user's
+/// own row, the people who owe them get a Remind button.
 struct SquabbleMemberRow: View {
     let member: GroupMember
     let group: SquabbleGroup
     let me: String?
     let plan: SettleUpPlan
     @Binding var isExpanded: Bool
+    /// Sends the debtor a nudge about the amount.
+    let onRemind: (_ debtor: String, _ amount: Money) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -20,14 +23,12 @@ struct SquabbleMemberRow: View {
             .buttonStyle(.plain)
             .disabled(transfers.isEmpty)
             if isExpanded, !transfers.isEmpty {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 0) {
                     ForEach(transfers, id: \.self) { transfer in
-                        transferLine(transfer)
+                        transferRow(transfer)
                     }
                 }
-                .padding(.leading, 74)
-                .padding(.trailing, 16)
-                .padding(.bottom, 14)
+                .padding(.bottom, 4)
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
@@ -52,7 +53,7 @@ struct SquabbleMemberRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(verbatim: BillText.name(of: member.id, in: group, me: me))
-                        .font(.body.weight(.semibold))
+                        .font(.callout.weight(.semibold))
                         .lineLimit(1)
                     if member.id == group.createdBy {
                         Text("Started it", comment: "Squabble page: tag on the row of whoever created (and runs) the squabble.")
@@ -64,7 +65,7 @@ struct SquabbleMemberRow: View {
                 }
                 if let standing {
                     Text(verbatim: standing)
-                        .font(.subheadline)
+                        .font(.footnote)
                         .monospacedDigit()
                         .foregroundStyle(.white.opacity(0.65))
                         .lineLimit(1)
@@ -83,23 +84,61 @@ struct SquabbleMemberRow: View {
         .contentShape(.rect)
     }
 
-    private func transferLine(_ transfer: SettleUpPlan.Transfer) -> some View {
-        let isPaying = transfer.from == member.id
-        let other = isPaying ? transfer.to : transfer.from
-        let amount = Money(minorUnits: transfer.amountMinor, currencyCode: group.currencyCode).formatted()
-        let name = BillText.nameInPhrase(of: other, in: group, me: me)
+    /// One payment in the plan, from the other person's side: "Owes 12 €" for whoever pays
+    /// this member, "Is owed 12 €" for whoever they pay.
+    private func transferRow(_ transfer: SettleUpPlan.Transfer) -> some View {
+        let otherPays = transfer.to == member.id
+        let other = otherPays ? transfer.from : transfer.to
+        let amount = Money(minorUnits: transfer.amountMinor, currencyCode: group.currencyCode)
+        let canRemind = member.id == me && otherPays && !group.isArchived
         return HStack(spacing: 10) {
-            AvatarView(BillText.avatar(of: other, in: group), size: 24)
-            Group {
-                if isPaying {
-                    Text("Pays \(name) \(amount)", comment: "Squabble info, a member's row opened: they should pay someone; the receiver's name ('you' for the user), then the amount.")
-                } else {
-                    Text("Gets \(amount) from \(name)", comment: "Squabble info, a member's row opened: someone should pay them; the amount, then the payer's name ('you' for the user).")
-                }
+            Image(systemName: otherPays ? "arrow.turn.left.up" : "arrow.turn.down.right")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.white.opacity(0.45))
+                .frame(width: 20)
+                .accessibilityHidden(true)
+            AvatarView(BillText.avatar(of: other, in: group), size: 30)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: BillText.name(of: other, in: group, me: me))
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                Text(verbatim: Self.standing(of: other, paying: otherPays, amount: amount.formatted(), me: me))
+                    .font(.footnote)
+                    .monospacedDigit()
+                    .foregroundStyle(.white.opacity(0.65))
+                    .lineLimit(1)
             }
-            .font(.subheadline)
-            .monospacedDigit()
+            Spacer(minLength: 8)
+            if canRemind {
+                Button {
+                    onRemind(other, amount)
+                } label: {
+                    Text("Remind", comment: "Settle up: button that sends the person who owes a cheeky reminder in the chat.")
+                        .font(.footnote.weight(.semibold))
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .background(.white.opacity(0.14), in: .capsule)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(Text("Sends them a nudge in the chat", comment: "Settle up: VoiceOver hint on Remind."))
+            }
         }
+        .padding(.leading, 40)
+        .padding(.trailing, 16)
+        .padding(.vertical, 8)
+        .accessibilityElement(children: .combine)
+    }
+
+    private static func standing(of uid: String, paying: Bool, amount: String, me: String?) -> String {
+        let isMe = uid == me
+        if paying {
+            return isMe
+                ? String(localized: "Owe \(amount)", comment: "Squabble info: under 'You', what the user owes altogether.")
+                : String(localized: "squabbleInfo.memberOwes", defaultValue: "Owes \(amount)", comment: "Squabble info: under a member's name, what they owe altogether.")
+        }
+        return isMe
+            ? String(localized: "Are owed \(amount)", comment: "Squabble info: under 'You', what the user is owed altogether.")
+            : String(localized: "Is owed \(amount)", comment: "Squabble info: under a member's name, what they're owed altogether.")
     }
 
     private var transfers: [SettleUpPlan.Transfer] {
@@ -117,17 +156,9 @@ struct SquabbleMemberRow: View {
 
     /// The user's own row reads as a reply to "You" ("Owe 12 €"), as in Revolut's.
     private var standing: String? {
-        let isMe = member.id == me
         let amount = Money(minorUnits: abs(balance.minorUnits), currencyCode: balance.currencyCode).formatted()
-        if balance.minorUnits < 0 {
-            return isMe
-                ? String(localized: "Owe \(amount)", comment: "Squabble info: under 'You', what the user owes altogether.")
-                : String(localized: "squabbleInfo.memberOwes", defaultValue: "Owes \(amount)", comment: "Squabble info: under a member's name, what they owe altogether.")
-        }
-        if balance.minorUnits > 0 {
-            return isMe
-                ? String(localized: "Are owed \(amount)", comment: "Squabble info: under 'You', what the user is owed altogether.")
-                : String(localized: "Is owed \(amount)", comment: "Squabble info: under a member's name, what they're owed altogether.")
+        if balance.minorUnits != 0 {
+            return Self.standing(of: member.id, paying: balance.minorUnits < 0, amount: amount, me: me)
         }
         if group.isInvolved(member.id) {
             return String(localized: "Settled up", comment: "Squabble row: the user's balance in the squabble is exactly zero.")

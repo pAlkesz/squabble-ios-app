@@ -24,5 +24,5 @@ nonisolated protocol GroupRepository: Sendable {
     func delete(_ groupID: String) throws
 
     /// Files the squabble's name and picture with the reason, for the developer to look at.
-    func report(_ group: SquabbleGroup, reason: ChatReportReason, by uid: String) throws
+    func report(_ group: SquabbleGroup, _ report: ChatReport, by uid: String) throws
 }

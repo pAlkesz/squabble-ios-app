@@ -112,9 +112,9 @@ final class GroupsStore {
         try repository.delete(group.id)
     }
 
-    func report(_ group: SquabbleGroup, reason: ChatReportReason) throws {
+    func report(_ group: SquabbleGroup, _ report: ChatReport) throws {
         guard let uid else { throw GroupError.notSignedIn }
-        try repository.report(group, reason: reason, by: uid)
+        try repository.report(group, report, by: uid)
     }
 
     /// Newest activity first; a group without a timestamp yet was only just created.

@@ -1,18 +1,21 @@
 import SwiftUI
 
 /// Opened from Report in a message's long-press menu, or Report an issue on a squabble's info
-/// page: pick what's wrong, then send. Nothing is written until Send report.
+/// page: pick what's wrong, add a few words for the vague reasons if wanted, then send. Nothing
+/// is written until Send report.
 struct ChatReportSheet: View {
     enum Subject {
         case message
-        /// Its name or picture.
+        /// Its name or picture, or wrong numbers.
         case squabble
     }
 
     var subject: Subject = .message
-    let onReport: (ChatReportReason) -> Void
+    let onReport: (ChatReport) -> Void
 
     @State private var reason: ChatReportReason?
+    @State private var note = ""
+    @FocusState private var isNoteFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -21,7 +24,7 @@ struct ChatReportSheet: View {
             // a footer, as in the app's other lists.
             List {
                 Section {
-                    ForEach(ChatReportReason.allCases) { reason in
+                    ForEach(ChatReportReason.reasons(for: subject)) { reason in
                         row(reason)
                             // The account screen's cards: the system's grey rows read as a
                             // different surface on these backdrops.
@@ -42,12 +45,16 @@ struct ChatReportSheet: View {
                         case .message:
                             Text("We'll take a look. The author won't know it was you.", comment: "Report sheet: note under the reasons.")
                         case .squabble:
-                            Text("We'll take a look at its name and picture. Nobody will know it was you.", comment: "Report sheet, from a squabble's info page: note under the reasons.")
+                            Text("We'll take a look. Nobody will know it was you.", comment: "Report sheet, from a squabble's info page: note under the reasons.")
                         }
                     }
                     .foregroundStyle(.white.opacity(0.7))
                 }
+                if let reason, reason.takesNote {
+                    noteSection(for: reason)
+                }
             }
+            .animation(.snappy, value: reason)
             .scrollContentBackground(.hidden)
             .scrollBounceBehavior(.basedOnSize)
             .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
@@ -92,10 +99,30 @@ struct ChatReportSheet: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
+    private func noteSection(for reason: ChatReportReason) -> some View {
+        Section {
+            TextField(text: $note, axis: .vertical) {
+                if reason == .technical {
+                    Text("Which bill, and what looks off? (optional)", comment: "Report sheet: placeholder of the note field for a calculation error or bug.")
+                } else {
+                    Text("Tell us what's going on (optional)", comment: "Report sheet: placeholder of the note field for 'Something else'.")
+                }
+            }
+            .lineLimit(3...6)
+            .focused($isNoteFocused)
+            .onChange(of: note) { _, text in
+                if text.count > ChatReport.maxNoteLength { note = String(text.prefix(ChatReport.maxNoteLength)) }
+            }
+            .padding(.vertical, 10)
+            .listRowBackground(Color.white.opacity(0.08))
+            .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+        }
+    }
+
     private var sendButton: some View {
         Button {
             guard let reason else { return }
-            onReport(reason)
+            onReport(ChatReport(reason: reason, note: note))
             dismiss()
         } label: {
             Text("Send report", comment: "Report sheet: button that sends the report.")

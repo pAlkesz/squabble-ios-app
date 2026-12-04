@@ -507,6 +507,17 @@
         }
       }
     },
+    "Calculation error or bug" : {
+      "comment" : "Report sheet, from a squabble's info page: reason for reporting wrong numbers or something broken.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hibás számolás vagy hiba"
+          }
+        }
+      }
+    },
     "Can't reach the server. The messages will turn up as soon as it answers." : {
       "comment" : "Chat: under the loading bird when the messages still haven't arrived after a long wait, most likely with no connection.",
       "localizations" : {
@@ -525,6 +536,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Akkor is módosítom"
+          }
+        }
+      }
+    },
+    "Changes the squabble's currency" : {
+      "comment" : "Squabble info, VoiceOver: hint on the currency tile.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megváltoztatja a veszekedés pénznemét"
           }
         }
       }
@@ -800,17 +822,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Baráti emlékeztető"
-          }
-        }
-      }
-    },
-    "Gets %@ from %@" : {
-      "comment" : "Squabble info, a member's row opened: someone should pay them; the amount, then the payer's name ('you' for the user).",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kap: %1$@ · tőle: %2$@"
           }
         }
       }
@@ -1124,6 +1135,17 @@
         }
       }
     },
+    "Nudge sent" : {
+      "comment" : "Toast after reminding someone who owes the user from a squabble's info page.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megbökve. Finoman."
+          }
+        }
+      }
+    },
     "Objects" : {
       "comment" : "Emoji picker: group heading.",
       "localizations" : {
@@ -1219,17 +1241,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fizette: %@"
-          }
-        }
-      }
-    },
-    "Pays %@ %@" : {
-      "comment" : "Squabble info, a member's row opened: they should pay someone; the receiver's name ('you' for the user), then the amount.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fizet neki: %1$@ · %2$@"
           }
         }
       }
@@ -1802,6 +1813,17 @@
         }
       }
     },
+    "Tell us what's going on (optional)" : {
+      "comment" : "Report sheet: placeholder of the note field for 'Something else'.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesélj, mi a helyzet (nem kötelező)"
+          }
+        }
+      }
+    },
     "The chat stopped updating" : {
       "comment" : "Chat: notice at the top when new messages stopped arriving because of an error.",
       "localizations" : {
@@ -1990,13 +2012,13 @@
         }
       }
     },
-    "We'll take a look at its name and picture. Nobody will know it was you." : {
+    "We'll take a look. Nobody will know it was you." : {
       "comment" : "Report sheet, from a squabble's info page: note under the reasons.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Megnézzük a nevét és a képét. Senki nem tudja meg, hogy te voltál."
+            "value" : "Megnézzük. Senki sem fogja tudni, hogy te voltál."
           }
         }
       }
@@ -2019,6 +2041,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mi a baj ezzel a veszekedéssel?"
+          }
+        }
+      }
+    },
+    "Which bill, and what looks off? (optional)" : {
+      "comment" : "Report sheet: placeholder of the note field for a calculation error or bug.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melyik számla, és mi nem stimmel? (nem kötelező)"
           }
         }
       }

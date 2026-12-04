@@ -89,6 +89,10 @@ struct HomeView: View {
                     SquabbleInfoView(groupID: id)
                         .background { SquabbleMoodBackdrop(groupID: id, isDimmed: true) }
                         .containerBackground(.clear, for: .navigation)
+                case .squabbleTransactions(let id):
+                    SquabbleTransactionsView(groupID: id)
+                        .background { SquabbleMoodBackdrop(groupID: id, isDimmed: true) }
+                        .containerBackground(.clear, for: .navigation)
                 case .account(let page):
                     accountPage(page)
                         .background { ProfileBackdrop() }

@@ -187,20 +187,24 @@ Laid out like Revolut's group pages (Nov 2026):
 bottom, in cards with `SquabbleMetrics.cornerRadius`; section titles are big and bold, as in
 Revolut's, rather than the small uppercase headers elsewhere.
 
-- **Header:** the 120 pt picture, the name, the invite link. The name scrolls under the bar,
+Laid out tight like Revolut's, with Revolut-sized text (rows in callout and footnote, not
+body), section headers in the app's usual style (`SquabbleSectionHeader`), and each prompt
+pointing at the row that asked for it.
+
+- **Header:** the 88 pt picture, the name, the invite link. The name scrolls under the bar,
   and the bar's title fades in once it has passed.
-- **Three tiles** in a row (icon over label):
+- **Three tiles** in a row (icon over a one-line label, so all three line up):
   - **Invite** opens the invite sheet.
   - **Edit** opens a sheet for the name (presets as on creation) and the picture (photo or
     drawing, the same picker as creation). Any member can, as the rules already allow.
     A photo needs a connection, as at creation.
-  - **Currency** shows the squabble's currency code and opens the currency picker (the
+  - **Currency** shows the currency's flag over its code and opens the currency picker (the
     currencies with rates); once it closes, a prompt says what will happen (bills converted
     again, or the books closed when there are payments) and the change goes through
     `changeGroupCurrency` (see "Currency"). Needs a connection: offline, it says so instead
     of opening. With payments and open balances it says to settle up first.
   - All three are disabled on an archived squabble.
-- **Totals card:** **Total spent by the group** (every counted bill, in the squabble's
+- **Totals card**, each line with a small green icon: **Total spent by the group** (every counted bill, in the squabble's
   currency) and **Total spent by you** (your own shares of them, not what you paid out).
   Settlements aren't spending and don't count. Both cover the current chapter. Kept by the
   balance functions (`totals` below), never added up on the device. Hidden for a squabble
@@ -210,17 +214,27 @@ Revolut's, rather than the small uppercase headers elsewhere.
 - **Transactions**, only once there are bills or payments: the latest three of either,
   newest first, as rows with an icon or the payer's avatar, the title ("Dinner", "Anna paid
   you"), the time and the user's part ("You lent 12,00 €", "You owe 4,00 €"), and the amount
-  on the right. A bill opens its details sheet. Read with two `limit(3)` listeners while the
-  page is open, merged on the device.
+  on the right, on the same line as the title (as in Revolut's). A bill or payment opens its
+  details sheet. Read with two `limit(10)` listeners while the page is open (deleted ones
+  come back too), merged on the device. With more than three, **See all** closes the card
+  and pushes **Transactions**: every bill and payment grouped by day ("Today", "Yesterday",
+  the weekday, then the date), with the time on each row, 50 at a time as the end scrolls
+  into view. Only what's newer than both lists' oldest is shown, so a page boundary never
+  shows them out of order.
 - **Members · N**, with each row's standing under the name: "Owes 12,00 €", "Is owed
   30,00 €", "Settled up" with a check badge on the avatar (only once they're involved, as on
   the list rows), and "You" in place of the user's name. A member with a balance has a
-  chevron: tapping the row expands who they pay or who pays them, from `SettleUpPlan`.
+  chevron: tapping the row expands who they pay or who pays them, from `SettleUpPlan`, as
+  indented rows like Revolut's: a corner arrow, the other person's avatar and name, and
+  their side ("Owes 14,00 €", "Is owed 14,00 €"). Several can be open at once. Under the
+  user's own row, everyone who owes them gets a **Remind** button, which posts the same
+  escalating reminder as the settle-up sheet's (level from the latest 20 reminders; offline
+  it starts polite) and says "Nudge sent".
   **Manage** in the header arrives with adding and removing people.
 - **Settings card:**
   - **Pin to favourites** / **Unpin from favourites** (see "Pinning").
   - **Reset invite link** (creator only, with a confirmation; calls `resetInvite`).
-  - **Report an issue** (see "Reporting a squabble").
+  - **Report an issue** (see "Reporting a squabble"); no chevron, since it opens a sheet.
 - **Last card, in red:** **Leave squabble**; for the creator also **Archive squabble** (or
   **Reopen squabble** once archived) and **Delete squabble**. See "Leaving, archiving,
   deleting".
@@ -236,11 +250,16 @@ Revolut's, rather than the small uppercase headers elsewhere.
 
 ### Reporting a squabble
 
-App Review 1.2 again, for an abusive name or picture. **Report an issue** opens the chat's
-report sheet with the same reasons and writes a `reports` document without a message:
-`{ groupId, name, image, reason, reportedBy, createdAt }`, the name and picture copied so the
-report survives a later edit. Same toast, same rules (members of that squabble, as
-themselves, create-only).
+App Review 1.2 again, for an abusive name or picture, and a way to flag wrong numbers.
+**Report an issue** opens the chat's report sheet with **Calculation error or bug**
+(`technical`, squabbles only) first, then the same reasons as a message, and writes a
+`reports` document without a message: `{ groupId, name, image, reason, note?, reportedBy,
+createdAt }`, the name and picture copied so the report survives a later edit. Same toast,
+same rules (members of that squabble, as themselves, create-only).
+
+For **Calculation error or bug** and **Something else** (message reports too), a field
+under the reasons takes an optional note: trimmed, at most 500 characters, stored as
+`note` only when not empty. The rules allow `note` only with those two reasons.
 
 ### Leaving, archiving, deleting
 

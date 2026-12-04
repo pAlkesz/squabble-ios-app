@@ -29,7 +29,7 @@ struct ChatMessageMenu<Lifted: View>: View {
     let onReply: () -> Void
     let onCopy: () -> Void
     let onDelete: () -> Void
-    let onReport: (ChatReportReason) -> Void
+    let onReport: (ChatReport) -> Void
     /// Sends a refused message again.
     let onRetry: () -> Void
     /// Once the copy is on screen, so the original can be hidden behind it.
@@ -44,7 +44,7 @@ struct ChatMessageMenu<Lifted: View>: View {
     @State private var isPickingEmoji = false
     @State private var isReporting = false
     /// Sent once the report sheet is gone, so the menu closes after it rather than under it.
-    @State private var reportReason: ChatReportReason?
+    @State private var report: ChatReport?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static var spacing: CGFloat { 10 }
@@ -78,11 +78,11 @@ struct ChatMessageMenu<Lifted: View>: View {
         // From the menu itself, like the emoji picker: a sheet can't open until the menu's
         // full-screen cover is gone, which left a noticeable pause after tapping Report.
         .sheet(isPresented: $isReporting, onDismiss: {
-            guard let reason = reportReason else { return }
-            reportReason = nil
-            close { onReport(reason) }
+            guard let report else { return }
+            self.report = nil
+            close { onReport(report) }
         }) {
-            ChatReportSheet { reportReason = $0 }
+            ChatReportSheet { report = $0 }
         }
         .onAppear {
             onShown()

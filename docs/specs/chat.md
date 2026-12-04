@@ -227,10 +227,11 @@ groups/{gid}/messages/{messageId}
   down while the keyboard was still sliding away. The
   empty "ready" state is a plain centred view (a scroll view only when it can't fit): one
   sized to the screen snapped to the keyboard instead of riding up with it.
-- `reports/{id}`: `{ groupId, messageId, authorId, text, reason, reportedBy, createdAt }`,
+- `reports/{id}`: `{ groupId, messageId, authorId, text, reason, note?, reportedBy, createdAt }`,
   create-only for members of that squabble; nobody reads it from the app. `reason` is a
   `ChatReportReason` raw value (`harassment`, `hate`, `scam`, `spam`, `sexual`, `violence`,
-  `other`), required and checked by the rules; never rename one.
+  `technical` (squabble reports only), `other`), required and checked by the rules; never
+  rename one. `note` (≤ 500 characters) only with `technical` or `other`.
 - **Rules:** members read; a member creates messages as themselves; only the author
   soft-deletes; any member edits only their own key in `reactions`; nothing while the
   squabble is archived.
@@ -247,7 +248,8 @@ content and to keep away from abusive users.
 - **Report** (built Nov 2026): from the long-press menu on someone else's message,
   `ChatReportSheet` (presented by the menu itself, like the emoji picker, so it opens at once
   rather than after the menu's cover is gone) asks what's wrong with it: Harassment or bullying, Hate speech, Scam or
-  fraud, Spam, Sexual content, Violence or threats, Something else. Send report stays
+  fraud, Spam, Sexual content, Violence or threats, Something else; for Something else, a
+  field for an optional note appears under the list (Dec 2026). Send report stays
   disabled until one is picked; nothing is written before it. It writes one `reports`
   document (offline too, synced later) and, once the sheet and then the menu are gone, a
   "Reported" toast shows. Closing the sheet without sending leaves the menu up. The author is never told, and nobody is notified: reports are read in the Firebase

@@ -109,16 +109,16 @@ nonisolated final class FirestoreGroupRepository: GroupRepository {
         }
     }
 
-    func report(_ group: SquabbleGroup, reason: ChatReportReason, by uid: String) throws {
+    func report(_ group: SquabbleGroup, _ report: ChatReport, by uid: String) throws {
         guard let db else { throw GroupError.unavailable }
-        db.collection("reports").addDocument(data: [
+        let fields: [String: Any] = [
             "groupId": group.id,
             "name": group.name,
             "image": group.image.firestoreData,
-            "reason": reason.rawValue,
             "reportedBy": uid,
             "createdAt": FieldValue.serverTimestamp(),
-        ]) { error in
+        ]
+        db.collection("reports").addDocument(data: fields.merging(report.firestoreFields) { $1 }) { error in
             if let error { AppLog.error(error, "Squabble report failed") }
         }
     }

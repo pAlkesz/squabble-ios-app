@@ -91,17 +91,17 @@ nonisolated final class FirestoreChatRepository: ChatRepository {
         }
     }
 
-    func report(_ message: ChatMessage, reason: ChatReportReason, in groupID: String, by uid: String) throws {
+    func report(_ message: ChatMessage, _ report: ChatReport, in groupID: String, by uid: String) throws {
         guard let db else { throw ChatError.unavailable }
-        db.collection("reports").addDocument(data: [
+        let fields: [String: Any] = [
             "groupId": groupID,
             "messageId": message.id,
             "authorId": message.authorID,
             "text": message.text,
-            "reason": reason.rawValue,
             "reportedBy": uid,
             "createdAt": FieldValue.serverTimestamp(),
-        ]) { error in
+        ]
+        db.collection("reports").addDocument(data: fields.merging(report.firestoreFields) { $1 }) { error in
             if let error { AppLog.error(error, "Report failed") }
         }
     }

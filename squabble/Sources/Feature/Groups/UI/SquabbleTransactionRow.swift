@@ -6,6 +6,8 @@ struct SquabbleTransactionRow: View {
     let item: SquabbleTransactions.Item
     let group: SquabbleGroup
     let me: String?
+    /// In the full list the day is in the section header, so only the time is needed.
+    var showsTimeOnly = false
 
     var body: some View {
         HStack(spacing: 14) {
@@ -13,16 +15,16 @@ struct SquabbleTransactionRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Text(verbatim: title)
-                        .font(.body.weight(.semibold))
+                        .font(.callout.weight(.semibold))
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(verbatim: amount.formatted())
-                        .font(.body)
+                        .font(.callout)
                         .monospacedDigit()
                         .fixedSize()
                 }
                 Text(verbatim: subtitle)
-                    .font(.subheadline)
+                    .font(.footnote)
                     .monospacedDigit()
                     .foregroundStyle(.white.opacity(0.65))
                     .lineLimit(1)
@@ -81,7 +83,9 @@ struct SquabbleTransactionRow: View {
     }
 
     private var subtitle: String {
-        let when = ActivityDate.text(for: item.date)
+        let when = showsTimeOnly
+            ? item.date.formatted(date: .omitted, time: .shortened)
+            : ActivityDate.text(for: item.date)
         guard case .bill(let bill) = item else { return when }
         let side = BillSide(bill: bill, uid: me)
         let part = switch side {

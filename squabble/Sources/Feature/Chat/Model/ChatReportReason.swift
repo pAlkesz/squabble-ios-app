@@ -1,7 +1,7 @@
 import Foundation
 
-/// Why a message was reported, picked in `ChatReportSheet`. Raw values are stored in
-/// `reports/` and checked by the rules: never rename one.
+/// Why a message or squabble was reported, picked in `ChatReportSheet`. Raw values are stored
+/// in `reports/` and checked by the rules: never rename one.
 nonisolated enum ChatReportReason: String, CaseIterable, Identifiable, Sendable {
     case harassment
     case hate
@@ -9,7 +9,22 @@ nonisolated enum ChatReportReason: String, CaseIterable, Identifiable, Sendable 
     case spam
     case sexual
     case violence
+    /// Squabbles only: wrong numbers or something broken, rather than anyone's behaviour.
+    case technical
     case other
+
+    /// The reasons offered for each kind of report.
+    static func reasons(for subject: ChatReportSheet.Subject) -> [ChatReportReason] {
+        switch subject {
+        case .message: [.harassment, .hate, .scam, .spam, .sexual, .violence, .other]
+        case .squabble: [.technical, .harassment, .hate, .scam, .spam, .sexual, .violence, .other]
+        }
+    }
+
+    /// Too vague to act on without a few words from the user.
+    var takesNote: Bool {
+        self == .technical || self == .other
+    }
 
     var id: String { rawValue }
 
@@ -21,6 +36,7 @@ nonisolated enum ChatReportReason: String, CaseIterable, Identifiable, Sendable 
         case .spam: LocalizedStringResource("Spam", comment: "Report sheet: reason for reporting a message.")
         case .sexual: LocalizedStringResource("Sexual content", comment: "Report sheet: reason for reporting a message.")
         case .violence: LocalizedStringResource("Violence or threats", comment: "Report sheet: reason for reporting a message.")
+        case .technical: LocalizedStringResource("Calculation error or bug", comment: "Report sheet, from a squabble's info page: reason for reporting wrong numbers or something broken.")
         case .other: LocalizedStringResource("Something else", comment: "Report sheet: reason for reporting a message that fits none of the others.")
         }
     }
@@ -33,6 +49,7 @@ nonisolated enum ChatReportReason: String, CaseIterable, Identifiable, Sendable 
         case .spam: "envelope.badge.fill"
         case .sexual: "eye.slash.fill"
         case .violence: "bolt.fill"
+        case .technical: "exclamationmark.triangle.fill"
         case .other: "ellipsis.circle.fill"
         }
     }

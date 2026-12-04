@@ -782,9 +782,9 @@ struct SquabbleView: View {
                         }
                     }
                 },
-                onReport: { reason in
+                onReport: { report in
                     closeMenu {
-                        if let uid { chat.report(message, reason: reason, by: uid) }
+                        if let uid { chat.report(message, report, by: uid) }
                         toast = .reported
                     }
                 },

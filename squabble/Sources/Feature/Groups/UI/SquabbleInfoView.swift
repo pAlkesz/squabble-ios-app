@@ -18,15 +18,14 @@ struct SquabbleInfoView: View {
     @Injected(\.connectivityMonitor) private var connectivity
     @State private var transactions: SquabbleTransactions
     @State private var isTitleInBar = false
-    @State private var expandedMemberID: String?
+    @State private var expandedMemberIDs: Set<String> = []
     @State private var isInviting = false
     @State private var isEditing = false
     @State private var isPickingCurrency = false
     @State private var pickedCurrency = ""
     @State private var isChangingCurrency = false
     @State private var isReporting = false
-    @State private var openBillID: OpenItem?
-    @State private var openSettlementID: OpenItem?
+    @State private var openTransaction: SquabbleTransactions.Item?
     @State private var confirming: Confirmation?
     @State private var failure: Failure?
     @State private var toast: SquabbleToast?
@@ -61,11 +60,13 @@ struct SquabbleInfoView: View {
 
     private func content(_ group: SquabbleGroup) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
-                header(group)
-                VStack(spacing: 16) {
-                    tiles(group)
-                    totals(group)
+            VStack(alignment: .leading, spacing: 24) {
+                VStack(spacing: 20) {
+                    header(group)
+                    VStack(spacing: 12) {
+                        tiles(group)
+                        totals(group)
+                    }
                 }
                 transactionsSection(group)
                 membersSection(group)
@@ -81,7 +82,7 @@ struct SquabbleInfoView: View {
         .scrollEdgeEffectStyle(.soft, for: .top)
         // The name moves up into the bar once the big one has scrolled under it.
         .onScrollGeometryChange(for: Bool.self) { geometry in
-            geometry.contentOffset.y + geometry.contentInsets.top > 190
+            geometry.contentOffset.y + geometry.contentInsets.top > 140
         } action: { _, isPast in
             withAnimation(.easeInOut(duration: 0.2)) { isTitleInBar = isPast }
         }
@@ -112,48 +113,12 @@ struct SquabbleInfoView: View {
             .tint(.white)
         }
         .sheet(isPresented: $isReporting) {
-            ChatReportSheet(subject: .squabble) { reason in
-                perform { try groups.report(group, reason: reason) }
+            ChatReportSheet(subject: .squabble) { report in
+                perform { try groups.report(group, report) }
                 toast = .reported
             }
         }
-        .sheet(item: $openBillID) { open in
-            if let uid = me, let bill = transactions.bill(id: open.id), !bill.isDeleted {
-                BillDetailView(
-                    bill: bill,
-                    group: group,
-                    uid: uid,
-                    onSave: { transactions.save($0) },
-                    onDelete: { transactions.delete(bill, by: uid) }
-                )
-                .presentationBackground(Color.backdropDeep)
-            }
-        }
-        .sheet(item: $openSettlementID) { open in
-            if let uid = me, let settlement = transactions.settlement(id: open.id), !settlement.isDeleted {
-                SettlementDetailView(settlement: settlement, group: group, uid: uid) {
-                    transactions.delete(settlement, by: uid)
-                }
-                .presentationBackground(Color.backdropDeep)
-            }
-        }
-        .confirmationDialog(
-            confirming.map { title(of: $0, in: group) } ?? Text(verbatim: ""),
-            isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
-            titleVisibility: .visible,
-            presenting: confirming
-        ) { confirmation in
-            Button(role: confirmation.isDestructive ? .destructive : nil) {
-                act(on: confirmation, in: group)
-            } label: {
-                buttonLabel(of: confirmation, in: group)
-            }
-            Button(role: .cancel) {} label: {
-                Text("Never mind", comment: "Squabble settings: cancel button in a confirmation prompt.")
-            }
-        } message: { confirmation in
-            Text(verbatim: message(of: confirmation, in: group))
-        }
+        .transactionDetails($openTransaction, in: transactions, group: group, uid: me)
         .alert(
             Text(failure?.title ?? Failure.genericTitle),
             isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })
@@ -167,10 +132,11 @@ struct SquabbleInfoView: View {
     // MARK: - Header and tiles
 
     private func header(_ group: SquabbleGroup) -> some View {
-        VStack(spacing: 10) {
-            SquabbleImageView(group.image, size: 120)
+        VStack(spacing: 4) {
+            SquabbleImageView(group.image, size: 88)
+                .padding(.bottom, 8)
             Text(verbatim: group.name)
-                .font(.largeTitle.bold())
+                .font(.title.bold())
                 .multilineTextAlignment(.center)
             if group.isArchived {
                 Label {
@@ -185,7 +151,6 @@ struct SquabbleInfoView: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 8)
     }
 
     private func tiles(_ group: SquabbleGroup) -> some View {
@@ -202,19 +167,26 @@ struct SquabbleInfoView: View {
             ) {
                 isEditing = true
             }
-            SquabbleInfoTile(
-                title: Text("Currency", comment: "Squabble info: tile that changes the squabble's currency; its code shows under it."),
-                systemImage: isChangingCurrency ? "hourglass" : "dollarsign.arrow.circlepath",
-                detail: Text(verbatim: group.currencyCode)
-            ) {
+            // The flag and code say what it is; the label says what tapping does.
+            SquabbleInfoTile(title: Text(verbatim: group.currencyCode)) {
                 guard isOnline else {
                     failure = Failure(message: CurrencyChangeError.needsInternet.localizedDescription)
                     return
                 }
                 pickedCurrency = group.currencyCode
                 isPickingCurrency = true
+            } icon: {
+                if isChangingCurrency {
+                    ProgressView()
+                        .tint(.white)
+                } else {
+                    CurrencyFlag(option: CurrencyOption(code: group.currencyCode), size: 26)
+                }
             }
             .disabled(isChangingCurrency)
+            .accessibilityLabel(Text("Currency: \(group.currencyCode)", comment: "Squabble info, VoiceOver: the currency tile; the squabble's currency code."))
+            .accessibilityHint(Text("Changes the squabble's currency", comment: "Squabble info, VoiceOver: hint on the currency tile."))
+            .modifier(prompt(for: { if case .changeCurrency = $0 { true } else { false } }, in: group))
         }
         .disabled(group.isArchived)
     }
@@ -229,10 +201,12 @@ struct SquabbleInfoView: View {
             VStack(spacing: 0) {
                 totalRow(
                     Text("Total spent by the group", comment: "Squabble info: what all the squabble's bills add up to."),
+                    systemImage: "person.3.fill",
                     Money(minorUnits: spent, currencyCode: group.currencyCode)
                 )
                 totalRow(
                     Text("Total spent by you", comment: "Squabble info: the user's own shares of the squabble's bills."),
+                    systemImage: "person.fill",
                     Money(minorUnits: mine, currencyCode: group.currencyCode)
                 )
             }
@@ -241,16 +215,26 @@ struct SquabbleInfoView: View {
         }
     }
 
-    private func totalRow(_ title: Text, _ amount: Money) -> some View {
-        HStack {
+    private func totalRow(_ title: Text, systemImage: String, _ amount: Money) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: systemImage)
+                .font(.footnote.weight(.semibold))
+                // The asset, not the tint: this page tints white.
+                .foregroundStyle(Color.backdropTop)
+                .frame(width: 32, height: 32)
+                .background(Color.accent.opacity(0.25), in: .circle)
+                .accessibilityHidden(true)
             title
-                .foregroundStyle(.white.opacity(0.75))
+                .font(.callout)
+                .foregroundStyle(.white.opacity(0.8))
             Spacer(minLength: 12)
             Text(verbatim: amount.formatted())
+                .font(.callout.weight(.semibold))
                 .monospacedDigit()
         }
         .padding(.horizontal, 16)
-        .frame(minHeight: 48)
+        .padding(.vertical, 8)
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: - Transactions and members
@@ -262,12 +246,19 @@ struct SquabbleInfoView: View {
             section(Text("Transactions", comment: "Squabble info: header above the latest bills and payments.")) {
                 ForEach(items) { item in
                     Button {
-                        switch item {
-                        case .bill(let bill): openBillID = OpenItem(id: bill.id)
-                        case .settlement(let settlement): openSettlementID = OpenItem(id: settlement.id)
-                        }
+                        openTransaction = item
                     } label: {
                         SquabbleTransactionRow(item: item, group: group, me: me)
+                    }
+                    .buttonStyle(.plain)
+                }
+                if transactions.hasMoreThanShown {
+                    NavigationLink(value: HomeRoute.squabbleTransactions(id: group.id)) {
+                        Text("See all", comment: "Home: button at the bottom of a tile that opens the full list.")
+                            .font(.callout.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
                 }
@@ -285,10 +276,14 @@ struct SquabbleInfoView: View {
                     me: me,
                     plan: plan,
                     isExpanded: Binding(
-                        get: { expandedMemberID == member.id },
-                        set: { expandedMemberID = $0 ? member.id : nil }
+                        get: { expandedMemberIDs.contains(member.id) },
+                        set: { isExpanded in
+                            if isExpanded { expandedMemberIDs.insert(member.id) } else { expandedMemberIDs.remove(member.id) }
+                        }
                     )
-                )
+                ) { debtor, amount in
+                    remind(debtor, of: amount)
+                }
             }
         }
     }
@@ -314,12 +309,12 @@ struct SquabbleInfoView: View {
                     ) {
                         confirming = .resetLink
                     }
+                    .modifier(prompt(for: { $0 == .resetLink }, in: group))
                 }
             }
             settingsRow(
                 Text("Report an issue", comment: "Squabble info: opens the sheet to report the squabble's name or picture."),
-                systemImage: "flag",
-                hasChevron: true
+                systemImage: "flag"
             ) {
                 isReporting = true
             }
@@ -333,6 +328,7 @@ struct SquabbleInfoView: View {
                 endRow(Text("Leave squabble", comment: "Squabble info: leaves the squabble.")) {
                     startLeaving(group)
                 }
+                .modifier(prompt(for: { $0 == .leave }, in: group))
             }
             if isCreator {
                 if group.isArchived {
@@ -347,10 +343,12 @@ struct SquabbleInfoView: View {
                     endRow(Text("Archive squabble", comment: "Squabble info: creator only; makes the squabble read-only.")) {
                         confirming = .archive
                     }
+                    .modifier(prompt(for: { $0 == .archive }, in: group))
                 }
                 endRow(Text("Delete squabble", comment: "Squabble info: creator only; deletes the squabble for everyone.")) {
                     confirming = .delete
                 }
+                .modifier(prompt(for: { $0 == .delete }, in: group))
             }
         }
         .padding(.vertical, 6)
@@ -358,10 +356,8 @@ struct SquabbleInfoView: View {
     }
 
     private func section(_ title: Text, @ViewBuilder rows: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            title
-                .font(.title2.bold())
-                .accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: 8) {
+            SquabbleSectionHeader(title)
             VStack(spacing: 0) {
                 rows()
             }
@@ -370,20 +366,16 @@ struct SquabbleInfoView: View {
         }
     }
 
-    private func settingsRow(_ title: Text, systemImage: String, hasChevron: Bool = false, action: @escaping () -> Void) -> some View {
+    private func settingsRow(_ title: Text, systemImage: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 14) {
                 Image(systemName: systemImage)
-                    .font(.body.weight(.medium))
-                    .frame(width: 44, height: 44)
+                    .font(.callout.weight(.medium))
+                    .frame(width: 40, height: 40)
                     .background(.white.opacity(0.1), in: .circle)
                 title
+                    .font(.callout)
                 Spacer(minLength: 8)
-                if hasChevron {
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.white.opacity(0.5))
-                }
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
@@ -395,8 +387,9 @@ struct SquabbleInfoView: View {
     private func endRow(_ title: Text, isDestructive: Bool = true, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             title
+                .font(.callout)
                 .foregroundStyle(isDestructive ? Color.red : .white)
-                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
                 .padding(.horizontal, 16)
                 .contentShape(.rect)
         }
@@ -405,11 +398,7 @@ struct SquabbleInfoView: View {
 
     // MARK: - Actions
 
-    private struct OpenItem: Identifiable {
-        let id: String
-    }
-
-    private enum Confirmation: Identifiable {
+    private enum Confirmation: Identifiable, Equatable {
         case leave
         case archive
         case delete
@@ -532,7 +521,59 @@ struct SquabbleInfoView: View {
         }
     }
 
+    private func remind(_ debtor: String, of amount: Money) {
+        guard let me else { return }
+        Task { await transactions.remind(debtor, of: amount, by: me) }
+        toast = SquabbleToast(
+            title: LocalizedStringResource("Nudge sent", comment: "Toast after reminding someone who owes the user from a squabble's info page."),
+            systemImage: "bell.fill"
+        )
+    }
+
     // MARK: - Prompts
+
+    private func prompt(for matches: @escaping (Confirmation) -> Bool, in group: SquabbleGroup) -> ConfirmationAnchor {
+        ConfirmationAnchor(
+            matches: matches,
+            confirming: $confirming,
+            title: { title(of: $0, in: group) },
+            buttonLabel: { buttonLabel(of: $0, in: group) },
+            message: { message(of: $0, in: group) },
+            act: { act(on: $0, in: group) }
+        )
+    }
+
+    /// Each prompt hangs off the row that asked for it: on iOS 26 and later a confirmation
+    /// dialog is a popover pointing at the view it's attached to.
+    private struct ConfirmationAnchor: ViewModifier {
+        let matches: (Confirmation) -> Bool
+        @Binding var confirming: Confirmation?
+        let title: (Confirmation) -> Text
+        let buttonLabel: (Confirmation) -> Text
+        let message: (Confirmation) -> String
+        let act: (Confirmation) -> Void
+
+        func body(content: Content) -> some View {
+            let shown = confirming.flatMap { matches($0) ? $0 : nil }
+            content.confirmationDialog(
+                shown.map(title) ?? Text(verbatim: ""),
+                isPresented: Binding(get: { shown != nil }, set: { if !$0 { confirming = nil } }),
+                titleVisibility: .visible,
+                presenting: shown
+            ) { confirmation in
+                Button(role: confirmation.isDestructive ? .destructive : nil) {
+                    act(confirmation)
+                } label: {
+                    buttonLabel(confirmation)
+                }
+                Button(role: .cancel) {} label: {
+                    Text("Never mind", comment: "Squabble settings: cancel button in a confirmation prompt.")
+                }
+            } message: { confirmation in
+                Text(verbatim: message(confirmation))
+            }
+        }
+    }
 
     private func title(of confirmation: Confirmation, in group: SquabbleGroup) -> Text {
         switch confirmation {
