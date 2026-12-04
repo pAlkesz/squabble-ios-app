@@ -204,8 +204,9 @@ Revolut's, rather than the small uppercase headers elsewhere.
   currency) and **Total spent by you** (your own shares of them, not what you paid out).
   Settlements aren't spending and don't count. Both cover the current chapter. Kept by the
   balance functions (`totals` below), never added up on the device. Hidden for a squabble
-  with bills whose totals the server hasn't counted yet (from before totals), rather than
-  showing a wrong zero.
+  with bills whose totals the server hasn't counted yet, rather than showing a wrong zero.
+  Squabbles from before totals were backfilled once (Dec 4, 2026, by a temporary scheduled
+  function, since deleted), so this is only a fallback.
 - **Transactions**, only once there are bills or payments: the latest three of either,
   newest first, as rows with an icon or the payer's avatar, the title ("Dinner", "Anna paid
   you"), the time and the user's part ("You lent 12,00 €", "You owe 4,00 €"), and the amount
