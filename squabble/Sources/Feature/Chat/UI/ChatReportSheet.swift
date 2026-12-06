@@ -20,60 +20,69 @@ struct ChatReportSheet: View {
 
     var body: some View {
         NavigationStack {
-            // A native section, so the question and the note sit where iOS puts a header and
-            // a footer, as in the app's other lists.
-            List {
-                Section {
-                    ForEach(ChatReportReason.reasons(for: subject)) { reason in
-                        row(reason)
-                            // The account screen's cards: the system's grey rows read as a
-                            // different surface on these backdrops.
-                            .listRowBackground(Color.white.opacity(0.08))
-                            .listRowSeparatorTint(.white.opacity(0.12))
-                            .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
-                    }
-                } header: {
-                    switch subject {
-                    case .message:
-                        Text("What's wrong with this message?", comment: "Report sheet: question above the list of reasons.")
-                    case .squabble:
-                        Text("What's wrong with this squabble?", comment: "Report sheet, from a squabble's info page: question above the list of reasons (its name or picture).")
-                    }
-                } footer: {
-                    Group {
+            ScrollViewReader { proxy in
+                // A native section, so the question and the note sit where iOS puts a header and
+                // a footer, as in the app's other lists.
+                List {
+                    Section {
+                        ForEach(ChatReportReason.reasons(for: subject)) { reason in
+                            row(reason)
+                                // The account screen's cards: the system's grey rows read as a
+                                // different surface on these backdrops.
+                                .listRowBackground(Color.white.opacity(0.08))
+                                .listRowSeparatorTint(.white.opacity(0.12))
+                                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+                        }
+                    } header: {
                         switch subject {
                         case .message:
-                            Text("We'll take a look. The author won't know it was you.", comment: "Report sheet: note under the reasons.")
+                            Text("What's wrong with this message?", comment: "Report sheet: question above the list of reasons.")
                         case .squabble:
-                            Text("We'll take a look. Nobody will know it was you.", comment: "Report sheet, from a squabble's info page: note under the reasons.")
+                            Text("What's wrong with this squabble?", comment: "Report sheet, from a squabble's info page: question above the list of reasons (its name or picture).")
                         }
+                    } footer: {
+                        Group {
+                            switch subject {
+                            case .message:
+                                Text("We'll take a look. The author won't know it was you.", comment: "Report sheet: note under the reasons.")
+                            case .squabble:
+                                Text("We'll take a look. Nobody will know it was you.", comment: "Report sheet, from a squabble's info page: note under the reasons.")
+                            }
+                        }
+                        .foregroundStyle(.white.opacity(0.7))
                     }
-                    .foregroundStyle(.white.opacity(0.7))
+                    if let reason, reason.takesNote {
+                        noteSection(for: reason)
+                    }
                 }
-                if let reason, reason.takesNote {
-                    noteSection(for: reason)
+                .animation(.snappy, value: reason)
+                // The list doesn't bring the note above the keyboard and the Send bar by itself.
+                .onChange(of: isNoteFocused) { _, isFocused in
+                    if isFocused { revealNote(with: proxy) }
                 }
+                .onChange(of: note) {
+                    if isNoteFocused { revealNote(with: proxy, delay: .zero) }
+                }
+                .scrollContentBackground(.hidden)
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity)
+                .navigationTitle(subject == .message
+                    ? Text("Report message", comment: "Report sheet: title.")
+                    : Text("Report squabble", comment: "Report sheet, from a squabble's info page: title."))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(role: .close) { dismiss() }
+                    }
+                }
+                .safeAreaBar(edge: .bottom) { sendButton }
             }
-            .animation(.snappy, value: reason)
-            .scrollContentBackground(.hidden)
-            .scrollBounceBehavior(.basedOnSize)
-            .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
-            .frame(maxWidth: 560)
-            .frame(maxWidth: .infinity)
-            .navigationTitle(subject == .message
-                ? Text("Report message", comment: "Report sheet: title.")
-                : Text("Report squabble", comment: "Report sheet, from a squabble's info page: title."))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(role: .close) { dismiss() }
-                }
-            }
-            .safeAreaBar(edge: .bottom) { sendButton }
         }
         .foregroundStyle(.white)
         .presentationDetents([.large])
-        .presentationBackground { ProfileBackdrop() }
+        .presentationBackground(Color.backdropDeep)
         .sensoryFeedback(.selection, trigger: reason)
     }
 
@@ -116,6 +125,17 @@ struct ChatReportSheet: View {
             .padding(.vertical, 10)
             .listRowBackground(Color.white.opacity(0.08))
             .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+            .id(Self.noteID)
+        }
+    }
+
+    private static let noteID = "note"
+
+    /// Waits for the keyboard's inset to land before scrolling, the first time.
+    private func revealNote(with proxy: ScrollViewProxy, delay: Duration = .milliseconds(350)) {
+        Task {
+            try? await Task.sleep(for: delay)
+            withAnimation(.snappy) { proxy.scrollTo(Self.noteID, anchor: .bottom) }
         }
     }
 

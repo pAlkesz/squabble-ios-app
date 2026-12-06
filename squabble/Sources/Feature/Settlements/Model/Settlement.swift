@@ -32,4 +32,22 @@ nonisolated struct Settlement: Identifiable, Equatable, Sendable {
     }
 }
 
+extension Settlement {
+    /// A payment `uid` records now: `from` paid `to` today, in the amount's currency.
+    init(id: String, from: String, to: String, amount: Money, recordedBy uid: String) {
+        self.init(
+            id: id,
+            from: from,
+            to: to,
+            amountMinor: amount.minorUnits,
+            currencyCode: amount.currencyCode,
+            date: CalendarDay(.now),
+            createdBy: uid,
+            createdAt: .now,
+            updatedBy: uid,
+            updatedAt: .now
+        )
+    }
+}
+
 extension Settlement: FeedItem {}

@@ -105,6 +105,12 @@ final class SquabbleTransactions {
         perform("Deleting a payment failed") { try settlementRepository.delete(settlement, by: uid, in: groupID) }
     }
 
+    /// Records that `from` paid `to`, today, as Settle up in the chat does.
+    func recordSettlement(from: String, to: String, amount: Money, by uid: String) {
+        let settlement = Settlement(id: settlementRepository.newSettlementID(in: groupID), from: from, to: to, amount: amount, recordedBy: uid)
+        perform("Recording a payment failed") { try settlementRepository.add(settlement, in: groupID) }
+    }
+
     /// Nudges `debtor` about `amount` in the chat, a little pettier than the user's last nudge
     /// to them. The level comes from the latest reminders; without them (offline, say) it
     /// starts polite.

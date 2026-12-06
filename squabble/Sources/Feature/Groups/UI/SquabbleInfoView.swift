@@ -22,9 +22,11 @@ struct SquabbleInfoView: View {
     @State private var isInviting = false
     @State private var isEditing = false
     @State private var isPickingCurrency = false
-    @State private var pickedCurrency = ""
     @State private var isChangingCurrency = false
     @State private var isReporting = false
+    @State private var isSettlingUp = false
+    @State private var settleUpCreditor: String?
+    @State private var isShowingSettledStamp = false
     @State private var openTransaction: SquabbleTransactions.Item?
     @State private var confirming: Confirmation?
     @State private var failure: Failure?
@@ -63,11 +65,9 @@ struct SquabbleInfoView: View {
             VStack(alignment: .leading, spacing: 24) {
                 VStack(spacing: 20) {
                     header(group)
-                    VStack(spacing: 12) {
-                        tiles(group)
-                        totals(group)
-                    }
+                    tiles(group)
                 }
+                totals(group)
                 transactionsSection(group)
                 membersSection(group)
                 settingsSection(group)
@@ -104,13 +104,32 @@ struct SquabbleInfoView: View {
                 .presentationBackground(Color.backdropDeep)
                 .tint(.white)
         }
-        .sheet(isPresented: $isPickingCurrency, onDismiss: { confirmCurrency(in: group) }) {
-            NavigationStack {
-                SquabbleCurrencyPicker(selection: $pickedCurrency, allowed: currencies(for: group))
-                    .background { Color.backdropDeep.ignoresSafeArea() }
+        .sheet(isPresented: $isPickingCurrency) {
+            SquabbleCurrencyChangeSheet(
+                group: group,
+                allowed: currencies(for: group),
+                hasPayments: hasPayments(in: group)
+            ) { code in
+                Task { await changeCurrency(of: group, to: code) }
             }
-            .presentationBackground(Color.backdropDeep)
-            .tint(.white)
+        }
+        .sheet(isPresented: $isSettlingUp) {
+            if let me {
+                SettleUpSheet(
+                    group: group,
+                    uid: me,
+                    preselected: settleUpCreditor,
+                    onRemind: { debtor, amount in remind(debtor, of: amount) }
+                ) { from, to, amount in
+                    record(from: from, to: to, amount: amount, in: group, by: me)
+                }
+                .presentationBackground(Color.backdropDeep)
+            }
+        }
+        .overlay {
+            if isShowingSettledStamp {
+                SettledStamp { isShowingSettledStamp = false }
+            }
         }
         .sheet(isPresented: $isReporting) {
             ChatReportSheet(subject: .squabble) { report in
@@ -173,7 +192,6 @@ struct SquabbleInfoView: View {
                     failure = Failure(message: CurrencyChangeError.needsInternet.localizedDescription)
                     return
                 }
-                pickedCurrency = group.currencyCode
                 isPickingCurrency = true
             } icon: {
                 if isChangingCurrency {
@@ -186,7 +204,6 @@ struct SquabbleInfoView: View {
             .disabled(isChangingCurrency)
             .accessibilityLabel(Text("Currency: \(group.currencyCode)", comment: "Squabble info, VoiceOver: the currency tile; the squabble's currency code."))
             .accessibilityHint(Text("Changes the squabble's currency", comment: "Squabble info, VoiceOver: hint on the currency tile."))
-            .modifier(prompt(for: { if case .changeCurrency = $0 { true } else { false } }, in: group))
         }
         .disabled(group.isArchived)
     }
@@ -283,6 +300,9 @@ struct SquabbleInfoView: View {
                     )
                 ) { debtor, amount in
                     remind(debtor, of: amount)
+                } onSettleUp: { creditor in
+                    settleUpCreditor = creditor
+                    isSettlingUp = true
                 }
             }
         }
@@ -325,14 +345,14 @@ struct SquabbleInfoView: View {
         let isCreator = group.createdBy == me
         return VStack(spacing: 0) {
             if !group.isArchived {
-                endRow(Text("Leave squabble", comment: "Squabble info: leaves the squabble.")) {
+                endRow(Text("Leave squabble", comment: "Squabble info: leaves the squabble."), systemImage: "rectangle.portrait.and.arrow.right") {
                     startLeaving(group)
                 }
                 .modifier(prompt(for: { $0 == .leave }, in: group))
             }
             if isCreator {
                 if group.isArchived {
-                    endRow(Text("Reopen squabble", comment: "Squabble info: creator only; un-archives the squabble."), isDestructive: false) {
+                    endRow(Text("Reopen squabble", comment: "Squabble info: creator only; un-archives the squabble."), systemImage: "tray.and.arrow.up", isDestructive: false) {
                         perform { try groups.setArchived(false, group) }
                         toast = SquabbleToast(
                             title: LocalizedStringResource("Back in business", comment: "Toast after reopening an archived squabble."),
@@ -340,12 +360,12 @@ struct SquabbleInfoView: View {
                         )
                     }
                 } else {
-                    endRow(Text("Archive squabble", comment: "Squabble info: creator only; makes the squabble read-only.")) {
+                    endRow(Text("Archive squabble", comment: "Squabble info: creator only; makes the squabble read-only."), systemImage: "archivebox") {
                         confirming = .archive
                     }
                     .modifier(prompt(for: { $0 == .archive }, in: group))
                 }
-                endRow(Text("Delete squabble", comment: "Squabble info: creator only; deletes the squabble for everyone.")) {
+                endRow(Text("Delete squabble", comment: "Squabble info: creator only; deletes the squabble for everyone."), systemImage: "trash") {
                     confirming = .delete
                 }
                 .modifier(prompt(for: { $0 == .delete }, in: group))
@@ -384,14 +404,23 @@ struct SquabbleInfoView: View {
         .buttonStyle(.plain)
     }
 
-    private func endRow(_ title: Text, isDestructive: Bool = true, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            title
-                .font(.callout)
-                .foregroundStyle(isDestructive ? Color.red : .white)
-                .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-                .padding(.horizontal, 16)
-                .contentShape(.rect)
+    /// Like a settings row, in red: the icon on a faint red disc.
+    private func endRow(_ title: Text, systemImage: String, isDestructive: Bool = true, action: @escaping () -> Void) -> some View {
+        let color = isDestructive ? Color.red : .white
+        return Button(action: action) {
+            HStack(spacing: 14) {
+                Image(systemName: systemImage)
+                    .font(.callout.weight(.medium))
+                    .frame(width: 40, height: 40)
+                    .background(color.opacity(isDestructive ? 0.16 : 0.1), in: .circle)
+                title
+                    .font(.callout)
+                Spacer(minLength: 8)
+            }
+            .foregroundStyle(color)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
     }
@@ -403,7 +432,6 @@ struct SquabbleInfoView: View {
         case archive
         case delete
         case resetLink
-        case changeCurrency(String)
 
         var id: String {
             switch self {
@@ -411,14 +439,6 @@ struct SquabbleInfoView: View {
             case .archive: "archive"
             case .delete: "delete"
             case .resetLink: "resetLink"
-            case .changeCurrency(let code): "currency-\(code)"
-            }
-        }
-
-        var isDestructive: Bool {
-            switch self {
-            case .leave, .archive, .delete, .resetLink: true
-            case .changeCurrency: false
             }
         }
     }
@@ -450,17 +470,6 @@ struct SquabbleInfoView: View {
         confirming = .leave
     }
 
-    /// Asked once the currency list has gone, so the prompt doesn't fight the sheet.
-    private func confirmCurrency(in group: SquabbleGroup) {
-        let code = pickedCurrency
-        guard !code.isEmpty, code != group.currencyCode else { return }
-        if hasPayments(in: group), !group.isEveryoneSettled {
-            failure = Failure(title: Failure.notSoFastTitle, message: CurrencyChangeError.unsettled.localizedDescription)
-            return
-        }
-        confirming = .changeCurrency(code)
-    }
-
     private func hasPayments(in group: SquabbleGroup) -> Bool {
         transactions.settlements.contains { !$0.isDeleted && !group.isClosed(chapter: $0.chapter) }
     }
@@ -481,8 +490,6 @@ struct SquabbleInfoView: View {
             popToHome()
         case .resetLink:
             Task { await resetLink(of: group) }
-        case .changeCurrency(let code):
-            Task { await changeCurrency(of: group, to: code) }
         }
     }
 
@@ -519,6 +526,14 @@ struct SquabbleInfoView: View {
             AppLog.error(error, "Squabble settings action failed")
             failure = Failure(message: error.localizedDescription)
         }
+    }
+
+    /// Stamps "SETTLED" when this payment brings the user to zero, as in the chat.
+    private func record(from: String, to: String, amount: Money, in group: SquabbleGroup, by uid: String) {
+        let before = group.balance(of: uid).minorUnits
+        let after = before + (from == uid ? amount.minorUnits : 0) - (to == uid ? amount.minorUnits : 0)
+        transactions.recordSettlement(from: from, to: to, amount: amount, by: uid)
+        if before != 0, after == 0 { isShowingSettledStamp = true }
     }
 
     private func remind(_ debtor: String, of amount: Money) {
@@ -561,7 +576,7 @@ struct SquabbleInfoView: View {
                 titleVisibility: .visible,
                 presenting: shown
             ) { confirmation in
-                Button(role: confirmation.isDestructive ? .destructive : nil) {
+                Button(role: .destructive) {
                     act(confirmation)
                 } label: {
                     buttonLabel(confirmation)
@@ -587,8 +602,6 @@ struct SquabbleInfoView: View {
             Text("Delete “\(group.name)” for everyone?", comment: "Delete prompt: title; the squabble's name.")
         case .resetLink:
             Text("Reset the invite link?", comment: "Reset link prompt: title.")
-        case .changeCurrency(let code):
-            Text("Switch to \(code)?", comment: "Currency change prompt: title; the new currency's code.")
         }
     }
 
@@ -602,8 +615,6 @@ struct SquabbleInfoView: View {
             Text("Delete for everyone", comment: "Delete prompt: the button that deletes the squabble.")
         case .resetLink:
             Text("Reset link", comment: "Reset link prompt: the button that resets it.")
-        case .changeCurrency(let code):
-            Text("Switch to \(code)", comment: "Currency change prompt: the button that changes it; the new currency's code.")
         }
     }
 
@@ -630,14 +641,6 @@ struct SquabbleInfoView: View {
             return base + "\n\n" + warning + "\n" + debts.joined(separator: "\n")
         case .resetLink:
             return String(localized: "The old link and QR code stop working. Anyone already in stays in.", comment: "Reset link prompt: what resetting does.")
-        case .changeCurrency(let code):
-            if hasPayments(in: group) {
-                return String(
-                    localized: "Everyone's settled, so the books close: bills and payments so far stay in \(group.currencyCode) as history, and the squabble starts again at zero in \(code).",
-                    comment: "Currency change prompt when there are payments: the old currency's code, then the new one's."
-                )
-            }
-            return String(localized: "Every bill is converted again at the rate of its own day. Switching back gives the same numbers.", comment: "Currency change prompt when there are no payments.")
         }
     }
 

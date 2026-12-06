@@ -149,18 +149,7 @@ final class ChatStore {
 
     /// Records that `from` paid `to`, today, in the squabble's currency.
     func recordSettlement(from: String, to: String, amount: Money, by uid: String) {
-        let settlement = Settlement(
-            id: settlementRepository.newSettlementID(in: groupID),
-            from: from,
-            to: to,
-            amountMinor: amount.minorUnits,
-            currencyCode: amount.currencyCode,
-            date: CalendarDay(.now),
-            createdBy: uid,
-            createdAt: .now,
-            updatedBy: uid,
-            updatedAt: .now
-        )
+        let settlement = Settlement(id: settlementRepository.newSettlementID(in: groupID), from: from, to: to, amount: amount, recordedBy: uid)
         perform { try settlementRepository.add(settlement, in: groupID) }
     }
 

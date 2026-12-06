@@ -199,12 +199,14 @@ pointing at the row that asked for it.
     drawing, the same picker as creation). Any member can, as the rules already allow.
     A photo needs a connection, as at creation.
   - **Currency** shows the currency's flag over its code and opens the currency picker (the
-    currencies with rates); once it closes, a prompt says what will happen (bills converted
-    again, or the books closed when there are payments) and the change goes through
-    `changeGroupCurrency` (see "Currency"). Needs a connection: offline, it says so instead
-    of opening. With payments and open balances it says to settle up first.
+    currencies with rates, with a close button). Picking one asks right there, over the open
+    list, what will happen (bills converted again, or the books closed when there are
+    payments); cancelling leaves the list open for another pick, confirming closes it and the
+    change goes through `changeGroupCurrency` (see "Currency"). With payments and open
+    balances the prompt says to settle up first instead. Needs a connection: offline, it
+    says so instead of opening.
   - All three are disabled on an archived squabble.
-- **Totals card**, each line with a small green icon: **Total spent by the group** (every counted bill, in the squabble's
+- **Totals card**, as far below the tiles as one section is from the next, each line with a small green icon: **Total spent by the group** (every counted bill, in the squabble's
   currency) and **Total spent by you** (your own shares of them, not what you paid out).
   Settlements aren't spending and don't count. Both cover the current chapter. Kept by the
   balance functions (`totals` below), never added up on the device. Hidden for a squabble
@@ -226,17 +228,21 @@ pointing at the row that asked for it.
   the list rows), and "You" in place of the user's name. A member with a balance has a
   chevron: tapping the row expands who they pay or who pays them, from `SettleUpPlan`, as
   indented rows like Revolut's: a corner arrow, the other person's avatar and name, and
-  their side ("Owes 14,00 €", "Is owed 14,00 €"). Several can be open at once. Under the
-  user's own row, everyone who owes them gets a **Remind** button, which posts the same
-  escalating reminder as the settle-up sheet's (level from the latest 20 reminders; offline
-  it starts polite) and says "Nudge sent".
+  their side ("Owes 14,00 €", "Is owed 14,00 €"). Several can be open at once; the rows are
+  uncovered in place from the top as the card grows, fully opaque (a slide-and-fade showed
+  them see-through behind the row above). A payment to the user gets a **Remind** button,
+  which posts the same escalating reminder as the settle-up sheet's (level from the latest
+  20 reminders; offline it starts polite) and says "Nudge sent". A payment the user owes
+  gets **Settle up**, opening the settle-up sheet with that payment picked; marking it paid
+  records the payment and stamps "SETTLED" at zero, as from the chat.
   **Manage** in the header arrives with adding and removing people.
 - **Settings card:**
   - **Pin to favourites** / **Unpin from favourites** (see "Pinning").
   - **Reset invite link** (creator only, with a confirmation; calls `resetInvite`).
   - **Report an issue** (see "Reporting a squabble"); no chevron, since it opens a sheet.
-- **Last card, in red:** **Leave squabble**; for the creator also **Archive squabble** (or
-  **Reopen squabble** once archived) and **Delete squabble**. See "Leaving, archiving,
+- **Last card, in red, each row with an icon on a faint red disc:** **Leave squabble**; for
+  the creator also **Archive squabble** (or **Reopen squabble** once archived, in white) and
+  **Delete squabble**. See "Leaving, archiving,
   deleting".
 
 ### Pinning

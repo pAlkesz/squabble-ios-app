@@ -2,8 +2,8 @@ import SwiftUI
 
 /// A member on a squabble's info page: their avatar, name and where they stand ("Owes 12 €",
 /// "Settled up" with a check on the avatar). With a balance, tapping opens who they pay or who
-/// pays them, from the fewest-payments plan, as indented rows like Revolut's; under the user's
-/// own row, the people who owe them get a Remind button.
+/// pays them, from the fewest-payments plan, as indented rows like Revolut's. A payment the
+/// user is owed gets a Remind button; one the user owes, Settle up.
 struct SquabbleMemberRow: View {
     let member: GroupMember
     let group: SquabbleGroup
@@ -12,6 +12,8 @@ struct SquabbleMemberRow: View {
     @Binding var isExpanded: Bool
     /// Sends the debtor a nudge about the amount.
     let onRemind: (_ debtor: String, _ amount: Money) -> Void
+    /// Opens Settle up with the payment to the creditor picked.
+    let onSettleUp: (_ creditor: String) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -29,7 +31,7 @@ struct SquabbleMemberRow: View {
                     }
                 }
                 .padding(.bottom, 4)
-                .transition(.opacity.combined(with: .move(edge: .top)))
+                .transition(.reveal)
             }
         }
         .clipped()
@@ -90,7 +92,7 @@ struct SquabbleMemberRow: View {
         let otherPays = transfer.to == member.id
         let other = otherPays ? transfer.from : transfer.to
         let amount = Money(minorUnits: transfer.amountMinor, currencyCode: group.currencyCode)
-        let canRemind = member.id == me && otherPays && !group.isArchived
+        let canAct = me != nil && !group.isArchived
         return HStack(spacing: 10) {
             Image(systemName: otherPays ? "arrow.turn.left.up" : "arrow.turn.down.right")
                 .font(.footnote.weight(.semibold))
@@ -109,24 +111,32 @@ struct SquabbleMemberRow: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 8)
-            if canRemind {
-                Button {
-                    onRemind(other, amount)
-                } label: {
-                    Text("Remind", comment: "Settle up: button that sends the person who owes a cheeky reminder in the chat.")
-                        .font(.footnote.weight(.semibold))
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 8)
-                        .background(.white.opacity(0.14), in: .capsule)
+            if canAct, transfer.to == me {
+                actionButton(Text("Remind", comment: "Settle up: button that sends the person who owes a cheeky reminder in the chat.")) {
+                    onRemind(transfer.from, amount)
                 }
-                .buttonStyle(.plain)
                 .accessibilityHint(Text("Sends them a nudge in the chat", comment: "Settle up: VoiceOver hint on Remind."))
+            } else if canAct, transfer.from == me {
+                actionButton(Text("Settle up", comment: "Settle up: the composer's button and the title of its sheet.")) {
+                    onSettleUp(transfer.to)
+                }
             }
         }
         .padding(.leading, 40)
         .padding(.trailing, 16)
         .padding(.vertical, 8)
         .accessibilityElement(children: .combine)
+    }
+
+    private func actionButton(_ title: Text, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            title
+                .font(.footnote.weight(.semibold))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .background(.white.opacity(0.14), in: .capsule)
+        }
+        .buttonStyle(.plain)
     }
 
     private static func standing(of uid: String, paying: Bool, amount: String, me: String?) -> String {

@@ -7,6 +7,9 @@ import SwiftUI
 struct SettleUpSheet: View {
     let group: SquabbleGroup
     let uid: String
+    /// The member whose payment starts picked (from a member's row on the info page); the
+    /// plan's first payment otherwise.
+    var preselected: String?
     /// Sends `debtor` a reminder about `amount` in the chat.
     let onRemind: (_ debtor: String, _ amount: Money) -> Void
     let onRecord: (_ from: String, _ to: String, _ amount: Money) -> Void
@@ -88,7 +91,7 @@ struct SettleUpSheet: View {
     }
 
     private var selected: Payment? {
-        payments.first { $0.id == selectedID } ?? payments.first
+        payments.first { $0.id == (selectedID ?? preselected) } ?? payments.first
     }
 
     /// Every receiver's details laid over each other, only the selected one showing: the stack

@@ -1,10 +1,12 @@
 import SwiftUI
 
 /// Pushed from the new-squabble screen and the bill form: every common currency, or just
-/// those `allowed`, searchable. Choosing one pops back.
+/// those `allowed`, searchable. Choosing one pops back, unless `onPick` takes over (the info
+/// page asks before switching).
 struct SquabbleCurrencyPicker: View {
     @Binding var selection: String
     var allowed: Set<String>?
+    var onPick: ((String) -> Void)?
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
 
@@ -20,8 +22,12 @@ struct SquabbleCurrencyPicker: View {
                     detail: CurrencyRow.detail(for: option),
                     isSelected: option.code == selection
                 ) {
-                    selection = option.code
-                    dismiss()
+                    if let onPick {
+                        onPick(option.code)
+                    } else {
+                        selection = option.code
+                        dismiss()
+                    }
                 }
             }
         }
