@@ -309,7 +309,8 @@ entry in any group where it differs (the rules allow a member to edit only their
     `#1A6670` at zero, pale green, amber `#C25E14`, red `#B3261E` (the `High` values).
     The brand `Backdrop*` set is the fully-owed end.
   - `QuietTop` `#3A4257`, `QuietDeep` `#12151D` — `QuietBackdrop`, the plain slate blue fade
-    behind money pages without a balance (the squabbles list).
+    behind money pages without a balance (the squabbles list). `ArchivedTop` `#252A37`,
+    `ArchivedDeep` `#0B0D12` — the same fade turned down, for the archived squabbles page.
   - `ReceiptPaper` `#F4F0E4`, `ReceiptInk` `#271814` — prop-receipt paper and its ink.
   - `Squabble<Name>Top` / `Squabble<Name>Bottom` (in `SquabbleArt/`) — the two stops of each
     squabble picture gradient (`SquabbleBackground`: mint, sky, peach, lilac, sunrise,

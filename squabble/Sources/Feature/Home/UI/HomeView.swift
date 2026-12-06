@@ -93,6 +93,12 @@ struct HomeView: View {
                     SquabbleTransactionsView(groupID: id)
                         .background { SquabbleMoodBackdrop(groupID: id, isDimmed: true) }
                         .containerBackground(.clear, for: .navigation)
+                case .account(.archivedSquabbles):
+                    // A list of squabbles, like the full list's slate rather than the account's
+                    // green, which would blur into the owed rows; dimmer, as nothing goes on there.
+                    ArchivedSquabblesView()
+                        .background { QuietBackdrop(isArchived: true) }
+                        .containerBackground(.clear, for: .navigation)
                 case .account(let page):
                     accountPage(page)
                         .background { ProfileBackdrop() }
