@@ -97,8 +97,9 @@ export async function unlinkPeople(uid: string): Promise<number> {
 }
 
 /**
- * Builds the lists from squabbles that existed before `linkPeople` did: every pair of
- * current members, last shared when the later of the two joined. Safe to run again.
+ * Builds every list from scratch, for the emulator's seed (which writes squabbles without
+ * the triggers running): every pair of current members, last shared when the later of the
+ * two joined. Safe to run again.
  */
 export async function linkAllPeople(db: Firestore): Promise<{ groups: number; pairs: number }> {
   const groups = await db.collection("groups").get();

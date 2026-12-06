@@ -17,6 +17,6 @@ test("a squabble's creator alone links nobody", () => {
   assert.deepEqual(pairsToLink(["anna"], ["anna"]), []);
 });
 
-test("every pair of a squabble, for the backfill", () => {
+test("every pair of a squabble, for the seed", () => {
   assert.equal(pairsToLink(["a", "b", "c", "d"], ["a", "b", "c", "d"]).length, 6);
 });

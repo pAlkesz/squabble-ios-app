@@ -62,9 +62,6 @@ has A on their list" is A's own list, and no collection-group query (or its inde
   most about 100). A profile edit takes one write per person on the user's list.
 - All triggers are safe to repeat (they set values, they don't count), so retries are
   harmless.
-- **Backfill:** `functions/scripts/backfillPeople.mjs` builds the lists from the squabbles
-  that existed before the triggers did, linking every pair of current members. Run once per
-  project; running it again does no harm.
 
 ## Behaviour in the app
 
