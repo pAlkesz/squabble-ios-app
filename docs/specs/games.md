@@ -64,6 +64,40 @@ recap, made to share.
 Start with something tiny: rock-paper-scissors, or who taps fastest when the screen
 changes. More formats only if duels catch on.
 
+### Trivia
+
+Quick rounds of questions, either multiple choice (A–D) or "what year?", where the closest
+guess wins.
+
+**Where questions come from** (researched Dec 6, 2026, from memory: check each source's
+current terms before using it):
+
+| Source | Licence | Use |
+| --- | --- | --- |
+| Our own, written with Claude in both languages | Ours | The main set: any category (money and food suit Squabble), in the app's voice. Every answer fact-checked |
+| [Wikidata](https://www.wikidata.org) | CC0 (public domain) | "What year?" questions generated from structured facts (events, inventions, releases). Copy freely, no credit needed. Only the structured data is CC0: Wikipedia text and Commons images are not |
+| [Open Trivia Database](https://opentdb.com) | CC BY-SA 4.0 | Filling gaps in the A–D set. Commercial use allowed if we credit it (`THIRD_PARTY_NOTICES.md` and an in-app credits line) and say what we changed; questions we adapt or translate must also be CC BY-SA. The app's code is unaffected. Its API is for a few questions at a time: don't scrape the whole set through it |
+| The Trivia API | Free tier non-commercial | Not used unless paid for |
+| Jeopardy archives (jService and similar) | Someone else's copyright | Never |
+
+Facts can't be copyrighted, but a question's wording can, and a crowd-sourced set is only as
+clean as its contributors. That's one more reason to write our own.
+
+**Curate, never copy a whole set.** Crowd-sourced sets have wrong and outdated answers ("who
+is the current…"), near-duplicates, US-centric topics and questions too niche for friends at
+a dinner, and everything shipped has to be translated into Hungarian (wordplay often can't
+be). So:
+
+1. Pull a few categories.
+2. Filter automatically: drop time-sensitive questions, duplicates and long answers.
+3. A Claude pass flags doubtful answers, rates how well each question plays, and drafts the
+   Hungarian translation in the app's tone.
+4. A person skims and approves the shortlist.
+5. Ship that set, each question keeping its source, so credit and fixes stay easy.
+
+A few hundred questions per language is enough to start. Kept in Firestore rather than the
+app bundle, new batches need no app update.
+
 ## Leaderboard
 
 Friends only: the people on your [People](people.md) list. It ranks wins, crowns and
@@ -73,6 +107,7 @@ debt would expose them.
 ## Open questions
 
 - Which idea to try first. Objection! and Guess the total fit what the app already has.
+- Trivia: which categories, how many questions a round, and whether a round is a duel or the whole squabble plays.
 - How a duel is played: both people at the same moment (needs both online), or turn-based
   in the chat?
 - Can the challenged person decline a duel, and what happens if they ignore it?
