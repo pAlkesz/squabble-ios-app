@@ -74,11 +74,13 @@ ObjC-based SDK, NoSQL modeling, `Sendable` friction under Swift 6.
 - **Cloud Functions** live in `functions/` (TypeScript, Node 22, `firebase-functions` +
   `firebase-admin`; `node_modules/` and the compiled `lib/` are gitignored). Deploy with
   `firebase deploy --only functions` — Claude deploys them itself, like the rules. Functions:
-  `updateBalances`, `updateBalancesForSettlement` and `createInviteForNewGroup` and `deleteGroupData` (Firestore triggers, retries on), `updateRates` (scheduled), the callables (`createInvite`, `resetInvite`, `previewInvite`, `joinGroup`, `changeGroupCurrency`, also
+  `updateBalances`, `updateBalancesForSettlement`, `createInviteForNewGroup`, `deleteGroupData`, `linkPeople`,
+  `updatePeopleCopies` and `invitationGone` (Firestore triggers, retries on), `updateRates` (scheduled), the callables (`createInvite`, `resetInvite`, `previewInvite`, `joinGroup`, `addMember`, `acceptInvitation`, `changeGroupCurrency`, also
   first-generation, as the same service account) and `deleteUserData`, a first-generation `auth.user().onDelete` trigger (the
   newer API has no Auth delete trigger) with retries on, running as the Firebase Admin SDK
   service account (the project has no default Compute Engine account), which wipes `users/{uid}` and its
-  subcollections, the user's `handles/` lock, `avatars/{uid}/` and the reports they filed. Admin SDK, so the
+  subcollections, the user's `handles/` lock, `avatars/{uid}/`, the reports they filed and their copy on other
+  people's People lists. Admin SDK, so the
   security rules don't apply to it.
 - **Security rules** live in the repo: `firestore.rules`, `storage.rules`, wired up by
   `firebase.json`. Deploy with `firebase deploy --only firestore:rules,storage`
@@ -144,6 +146,10 @@ users/{uid}/private/payment      owner-only: { methods: [ {id, kind: bankAccount
                                                | {id, kind: link, provider, username} ] }
 users/{uid}/private/preferences  owner-only: { homeCurrency? } — no field means "follow the
                                  device's region"; only written once the user picks one
+users/{uid}/people/{otherUid}    owner reads, functions write: people you've squabbled with
+                                 (symmetric; docs/specs/people.md)
+users/{uid}/invitations/{gid}    owner reads and declines, `addMember` writes: an invitation from
+                                 someone not on your People list
 handles/{handle}                 { uid } — uniqueness lock, claimed in the same
                                  transaction as the profile (rules enforce both ways)
 avatars/{uid}/{random}.jpg       Storage: 512px square JPEG, < 1 MB
@@ -156,6 +162,7 @@ Bills always belong to a group (a one-off dinner is a small group):
 groups/{groupId}                 name, currency, createdBy, createdAt,
   memberIds: [uid]               ← rules + "my groups" query (array-contains)
   members: { uid: { displayName, handle, avatar, payment?, ... } }
+  invited?: { uid: { displayName, handle, avatar, invitedBy, invitedAt } }  ← functions only
                                  ← members are always app users (no guests, Nov 2026);
                                    payment details are copied here so group-mates can
                                    read them. balances + chapter: functions only (bills.md).
@@ -503,8 +510,13 @@ stutters on a device even when the simulator looks smooth.
   Dec 2026) is the squabble's settings, like Revolut's: Invite / Edit / Currency tiles, totals,
   the latest transactions, members' standing, pin to favourites (`PreferencesStore`, the full
   list's Pinned card), report, reset link, leave, archive (read-only; listed under Archived squabbles on the account page, not in the
-  full list) and delete. Leaving or deleting pops the squabble's pages off home's stack (`\.closeSquabble`), back to where it was opened from. Not yet:
-  adding people by handle, removing others.
+  full list) and delete. Leaving or deleting pops the squabble's pages off home's stack (`\.closeSquabble`), back to where it was opened from.
+  **Adding people** (Dec 6, 2026): the info page's Add tile opens `AddPeopleSheet`: the People
+  list (`Feature/People`: `PeopleStore`, owned by home, over `users/{uid}/people`), an exact handle
+  lookup, the invite link. Someone on the People list goes straight in (`addMember`); anyone else
+  gets an invitation, shown on home's Invitations tile (`SquabbleInvitationsTile`) to Join
+  (`acceptInvitation`) or decline. Not yet: removing others, withdrawing an invitation, the People
+  screen (spec in `docs/specs/people.md`).
 - Scrolling screens opt into `.scrollEdgeEffectStyle(.soft, for: .top)`: iOS 26's soft
   fade under the bar, which iOS 27 no longer applies by default. Add it to every new
   scrolling page.

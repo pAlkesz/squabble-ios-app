@@ -12,6 +12,7 @@ struct HomeView: View {
     @Environment(\.isMembershipWelcomeShowing) private var isWelcomeShowing
     @State private var preferences = PreferencesStore()
     @State private var groups = GroupsStore()
+    @State private var people = PeopleStore()
     @State private var rates = RatesStore()
     @State private var path: [HomeRoute] = []
     @State private var isCreatingSquabble = false
@@ -28,8 +29,9 @@ struct HomeView: View {
                 guard let uid = session.user?.id else { return }
                 async let preferences: Void = preferences.observe(uid: uid)
                 async let groups: Void = groups.observe(uid: uid)
+                async let people: Void = people.observe(uid: uid)
                 async let rates: Void = rates.observe()
-                _ = await (preferences, groups, rates)
+                _ = await (preferences, groups, people, rates)
             }
             .onChange(of: session.profile, initial: true) { _, profile in
                 groups.profile = profile
@@ -63,6 +65,7 @@ struct HomeView: View {
                     #if DEBUG
                     debugBalanceSlider
                     #endif
+                    invitations
                     squabbleList
                 }
                 .padding(.horizontal, 16)
@@ -131,6 +134,7 @@ struct HomeView: View {
         .tint(.white)
         .environment(preferences)
         .environment(groups)
+        .environment(people)
         .environment(rates)
         #if DEBUG
         .environment(debugBalances)
@@ -197,6 +201,16 @@ struct HomeView: View {
     private func push(_ route: HomeRoute) {
         guard path.last != route else { return }
         path.append(route)
+    }
+
+    /// Only while there are any: invitations from people the user hasn't squabbled with.
+    @ViewBuilder
+    private var invitations: some View {
+        if !groups.invitations.isEmpty {
+            SquabbleInvitationsTile { push(.squabble(id: $0)) }
+                .frame(maxWidth: 640)
+                .transition(.opacity)
+        }
     }
 
     /// Hidden until the first answer, so a returning user never sees the empty state flash.

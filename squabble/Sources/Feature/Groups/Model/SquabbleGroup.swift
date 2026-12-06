@@ -24,6 +24,8 @@ nonisolated struct SquabbleGroup: Identifiable, Equatable, Sendable {
     var memberIds: [String]
     /// Current, former and deleted members, by uid.
     var members: [String: GroupMember]
+    /// Open invitations, by uid; written only by the server (`addMember`).
+    var invited: [String: InvitedPerson] = [:]
     /// Minted by the server when the squabble reaches it; see `InviteLink`.
     var inviteCode: String?
     /// Minor units of `currencyCode` by uid, kept by the server; zeros are left out. Nil until
@@ -63,6 +65,16 @@ nonisolated struct SquabbleGroup: Identifiable, Equatable, Sendable {
 
     func isMember(_ uid: String) -> Bool {
         memberIds.contains(uid)
+    }
+
+    /// Open invitations, oldest first.
+    var invitedPeople: [InvitedPerson] {
+        invited.values.sorted { ($0.invitedAt ?? .distantFuture) < ($1.invitedAt ?? .distantFuture) }
+    }
+
+    /// Members and open invitations alike take a place (`addMember` counts both).
+    var isFull: Bool {
+        memberIds.count + invited.count >= Self.maxMembers
     }
 
     /// Who takes over when `uid`, the creator, goes: the earliest to join of those who stay,

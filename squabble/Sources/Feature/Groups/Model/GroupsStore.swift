@@ -2,12 +2,14 @@ import FactoryKit
 import Foundation
 import Observation
 
-/// The signed-in user's squabbles, kept live for as long as home is up and shared with the
-/// pages pushed from it. Also keeps the user's own entry in each squabble in step with
+/// The signed-in user's squabbles and invitations to others, kept live for as long as home is
+/// up and shared with the pages pushed from it. Also keeps the user's own entry in each squabble in step with
 /// their profile and payment details, which is how profile edits reach group-mates.
 @Observable
 final class GroupsStore {
     private(set) var groups: [SquabbleGroup] = []
+    /// Invitations to squabbles from people the user hasn't squabbled with, newest first.
+    private(set) var invitations: [SquabbleInvitation] = []
     /// False until the first answer, so home doesn't flash its empty state.
     private(set) var hasLoaded = false
     /// `nil` until the first answer: syncing before then would wipe the copies.
@@ -25,15 +27,21 @@ final class GroupsStore {
     private let repository: GroupRepository
     private let profiles: ProfileRepository
     private let images: GroupImageStore
+    private let invitationRepository: InvitationRepository
+    private let invites: InviteRepository
 
     init(
         repository: GroupRepository = Container.shared.groupRepository(),
         profiles: ProfileRepository = Container.shared.profileRepository(),
-        images: GroupImageStore = Container.shared.groupImageStore()
+        images: GroupImageStore = Container.shared.groupImageStore(),
+        invitations: InvitationRepository = Container.shared.invitationRepository(),
+        invites: InviteRepository = Container.shared.inviteRepository()
     ) {
         self.repository = repository
         self.profiles = profiles
         self.images = images
+        self.invitationRepository = invitations
+        self.invites = invites
     }
 
     func group(id: String) -> SquabbleGroup? {
@@ -53,7 +61,19 @@ final class GroupsStore {
         self.uid = uid
         async let groups: Void = observeGroups(of: uid)
         async let payment: Void = observePaymentMethods(of: uid)
-        _ = await (groups, payment)
+        async let invitations: Void = observeInvitations(of: uid)
+        _ = await (groups, payment, invitations)
+    }
+
+    /// Needs a connection. The squabble then arrives through the groups listener.
+    func accept(_ invitation: SquabbleInvitation) async throws(InviteError) {
+        try await invites.acceptInvitation(to: invitation.id)
+    }
+
+    /// Cache first: the invitation goes at once, offline too.
+    func decline(_ invitation: SquabbleInvitation) throws {
+        guard let uid else { throw GroupError.notSignedIn }
+        try invitationRepository.decline(invitation.id, uid: uid)
     }
 
     /// Uploads the photo if there is one (that part needs a connection), then saves the new
@@ -138,6 +158,17 @@ final class GroupsStore {
             // Signing out kills the listener with a permission error; that's not a failure.
             guard !Task.isCancelled else { return }
             AppLog.error(error, "Groups listener failed")
+        }
+    }
+
+    private func observeInvitations(of uid: String) async {
+        do {
+            for try await invitations in invitationRepository.invitationChanges(for: uid) {
+                self.invitations = invitations
+            }
+        } catch {
+            guard !Task.isCancelled else { return }
+            AppLog.error(error, "Invitations listener failed")
         }
     }
 

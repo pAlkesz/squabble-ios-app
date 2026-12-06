@@ -1,8 +1,8 @@
 # People
 
-**Status:** Draft. Not built. Depends on [Groups](groups.md). The list and how it's kept
-were settled in Nov 2026; the People screen and a person's page (Dec 2026) still have open
-questions.
+**Status:** Partly built (Dec 2026). **Built:** the list, the functions that keep it, and
+adding people to a squabble from it. **Draft:** the People screen and a person's page, which
+still have open questions.
 
 ## Summary
 
@@ -20,11 +20,14 @@ social network: there are no friend requests, followers or feeds.
 - **No hiding in v1.** Add it later if it's wanted.
 - New people arrive by **exact handle** or an **invite link**. Contact matching stays
   deferred (see [Profile](profile.md#handles)).
+- **Only people on your list are added straight in** (Dec 6, 2026). Someone found by handle
+  who isn't gets an **invitation** they accept or decline, so a stranger can't drop you into
+  a squabble and put a bill on you ([Groups](groups.md#adding-people)).
 
 ## Where it shows up
 
-- **New squabble → add members:** people first, then handle lookup, then an invite link.
-  This is the main use.
+- **Adding people to a squabble** (the info page's **Add** tile): people first, then handle
+  lookup, then the invite link. This is the main use.
 - **Home search:** results across squabbles and people.
 - **The People screen** and **a person's page** (below).
 - **Later:** the friends leaderboard ([Games](games.md#leaderboard)).
@@ -33,7 +36,6 @@ social network: there are no friend requests, followers or feeds.
 
 ```
 users/{uid}/people/{otherUid}
-  uid                    ← the other user's uid, repeated so collection-group queries can find it
   displayName, handle, avatar
   firstSharedAt          ← when you first became members of the same squabble
   lastSharedAt           ← the last time you became members of the same squabble
@@ -42,27 +44,34 @@ users/{uid}/people/{otherUid}
 **Rules:** only the owner can read it. **Nobody writes it from the app**: only Cloud
 Functions (Admin SDK) do.
 
+**The lists are symmetric** (Dec 6, 2026): `users/A/people/B` exists exactly when
+`users/B/people/A` does, as both are always written and deleted together. So "everyone who
+has A on their list" is A's own list, and no collection-group query (or its index) is needed.
+
 ## Keeping it up to date (Cloud Functions)
 
 | Trigger | Does |
 | --- | --- |
-| A group's `memberIds` gains uids | For each new member *N* and each existing member *M*, write `users/M/people/N` and `users/N/people/M`, setting `lastSharedAt` (and `firstSharedAt` if new) |
-| A user's profile (`users/{uid}`) changes name, handle or avatar | Update every `people` document about them (collection-group query on `uid`) |
-| A user's account is deleted (`deleteUserData`) | Delete every `people` document about them (collection-group query on `uid`). Their own `people` list goes with `users/{uid}` |
+| `linkPeople`: a group's `memberIds` gains uids | For each new member *N* and each other current member *M*, write `users/M/people/N` and `users/N/people/M` from the group's member entries, setting `lastSharedAt` (and `firstSharedAt` if new) |
+| `updatePeopleCopies`: a user's profile (`users/{uid}`) changes name, handle or avatar | Rewrite the copy in the list of everyone on the user's own list |
+| `deleteUserData` | Delete the user's copy from the list of everyone on their own list, before their own list goes with `users/{uid}` |
 
 - **Leaving a group removes nobody from anyone's list.** That's the point of a server-kept
   list.
-- **Cost:** someone joining a squabble of *n* members takes 2*n* writes (at most about
-  100). A profile edit takes one write per person who has that user in their list.
+- **Cost:** someone joining a squabble of *n* members takes *n* reads and 2*n* writes (at
+  most about 100). A profile edit takes one write per person on the user's list.
 - All triggers are safe to repeat (they set values, they don't count), so retries are
   harmless.
+- **Backfill:** `functions/scripts/backfillPeople.mjs` builds the lists from the squabbles
+  that existed before the triggers did, linking every pair of current members. Run once per
+  project; running it again does no harm.
 
 ## Behaviour in the app
 
 - **One listener** on `users/{uid}/people`, ordered by `lastSharedAt` (most recent
-  first). It works offline from the cache.
-- **Search:** a local filter on display name and handle, ignoring case and diacritics.
-  If the query is a valid handle that isn't in the list, also offer an exact
+  first), in `PeopleStore`, owned by home. It works offline from the cache.
+- **Search** (`PeopleSearch`): a local filter on display name and handle, ignoring case and
+  diacritics. If the query is a valid handle that isn't in the list, also offer an exact
   `handles/{handle}` lookup in the same results.
 - Behind a protocol-typed `PeopleRepository`, like the other data layers.
 - **Privacy:** only people you've shared a squabble with are listed, using profile fields

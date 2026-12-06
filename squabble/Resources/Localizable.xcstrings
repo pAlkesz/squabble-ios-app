@@ -232,6 +232,17 @@
         }
       }
     },
+    "%@ wants you in" : {
+      "comment" : "Home: under an invitation to a squabble; the inviter's name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ számít rád"
+          }
+        }
+      }
+    },
     "%@ · %@" : {
       "comment" : "Squabble info, a bill in Transactions: when it was added, then the user's part in it ('You lent 12 €').",
       "localizations" : {
@@ -371,6 +382,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tevékenységek"
+          }
+        }
+      }
+    },
+    "Add" : {
+      "comment" : "Squabble info: tile that opens the sheet to add people. Add people sheet: button that adds someone from the People list to the squabble.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hozzáadás"
+          }
+        }
+      }
+    },
+    "Add people" : {
+      "comment" : "Add people sheet: title.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emberek hozzáadása"
+          }
+        }
+      }
+    },
+    "Added" : {
+      "comment" : "Add people sheet: the person is now in the squabble.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hozzáadva"
           }
         }
       }
@@ -595,6 +639,39 @@
         }
       }
     },
+    "Couldn't add them" : {
+      "comment" : "Add people sheet: title of the alert when adding someone failed.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem sikerült hozzáadni"
+          }
+        }
+      }
+    },
+    "Couldn't join" : {
+      "comment" : "Home: title of the alert when accepting an invitation failed.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem sikerült beszállni"
+          }
+        }
+      }
+    },
+    "Couldn't look that up. Handles need an internet connection." : {
+      "comment" : "Add people sheet: the handle lookup failed, usually offline.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem sikerült megkeresni. A felhasználónevekhez internet kell."
+          }
+        }
+      }
+    },
     "Counts as %@ in this squabble" : {
       "comment" : "Bill details: a bill in another currency, converted at its day's rate; the converted total.",
       "localizations" : {
@@ -624,6 +701,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tizedesjel"
+          }
+        }
+      }
+    },
+    "Decline" : {
+      "comment" : "Home, VoiceOver: the button that declines an invitation to a squabble.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elutasítás"
           }
         }
       }
@@ -804,6 +892,17 @@
         }
       }
     },
+    "For anyone not on Squabble yet" : {
+      "comment" : "Add people sheet: under 'Invite with a link'.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annak, aki még nincs a Squabble-ön"
+          }
+        }
+      }
+    },
     "Friendly reminder" : {
       "comment" : "Reminder in the chat: the pill on a first nudge to pay.",
       "localizations" : {
@@ -837,8 +936,19 @@
         }
       }
     },
+    "Invitations" : {
+      "comment" : "Home: title of the tile listing invitations to squabbles.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meghívások"
+          }
+        }
+      }
+    },
     "Invite" : {
-      "comment" : "Squabble info: tile that opens the invite sheet.",
+      "comment" : "Add people sheet: button that invites someone found by handle, who then accepts or declines.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
@@ -855,6 +965,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hívj meg valakit veszekedni"
+          }
+        }
+      }
+    },
+    "Invite with a link" : {
+      "comment" : "Add people sheet: row that opens the invite link and QR code.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meghívás linkkel"
+          }
+        }
+      }
+    },
+    "Invited" : {
+      "comment" : "Add people sheet: the person has an open invitation to the squabble.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meghívva"
+          }
+        }
+      }
+    },
+    "Invited, thinking about it" : {
+      "comment" : "Squabble info: under someone with an open invitation to the squabble.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meghívva, még gondolkodik"
           }
         }
       }
@@ -877,6 +1020,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eltűnik a listádról. A számlái maradnak, ahogy vannak."
+          }
+        }
+      }
+    },
+    "Join" : {
+      "comment" : "Home: button that accepts an invitation to a squabble.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beszállok"
           }
         }
       }
@@ -1002,6 +1156,17 @@
         }
       }
     },
+    "Name or @handle" : {
+      "comment" : "Add people sheet: placeholder of the search field.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Név vagy @felhasználónév"
+          }
+        }
+      }
+    },
     "New link, who dis?" : {
       "comment" : "Toast after resetting a squabble's invite link; the old one no longer works.",
       "localizations" : {
@@ -1057,6 +1222,17 @@
         }
       }
     },
+    "Nobody by that name. Try their exact @handle." : {
+      "comment" : "Add people sheet: the search matched nobody on the People list.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senki ilyen néven. Próbáld a pontos @felhasználónevével."
+          }
+        }
+      }
+    },
     "Nobody can add anything any more, but the balances still count. It moves to Archived squabbles on your account page, where you can reopen it." : {
       "comment" : "Archive prompt: what archiving does.",
       "localizations" : {
@@ -1064,6 +1240,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Senki nem tehet hozzá semmit, de a tartozások továbbra is számítanak. Átkerül a fiókod oldalán az Archivált veszekedések közé, ott újranyithatod."
+          }
+        }
+      }
+    },
+    "Nobody goes by %@. Check the spelling, or send them the link." : {
+      "comment" : "Add people sheet: no user holds the handle typed; the handle with its @.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs ilyen felhasználó: %@. Nézd meg, jól írtad-e, vagy küldd el neki a linket."
+          }
+        }
+      }
+    },
+    "Nobody yet. Find someone by their @handle, or send them the link." : {
+      "comment" : "Add people sheet: the People list is empty.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Még senki. Keress rá valakire a @felhasználónevével, vagy küldd el neki a linket."
           }
         }
       }
@@ -1274,6 +1472,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ki mennyit áll · %lld"
+          }
+        }
+      }
+    },
+    "People you've squabbled with" : {
+      "comment" : "Add people sheet: header above the user's People list.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akikkel már összekaptál"
           }
         }
       }
@@ -1835,6 +2044,28 @@
         }
       }
     },
+    "That squabble is gone. Someone deleted it before you got there." : {
+      "comment" : "Invitation error: the squabble was deleted.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez a squabble már nincs meg. Valaki kitörölte, mielőtt odaértél."
+          }
+        }
+      }
+    },
+    "That's you" : {
+      "comment" : "Add people sheet: the handle looked up is the user's own.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez te vagy"
+          }
+        }
+      }
+    },
     "The chat stopped updating" : {
       "comment" : "Chat: notice at the top when new messages stopped arriving because of an error.",
       "localizations" : {
@@ -2228,6 +2459,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Magadnak válaszoltál"
+          }
+        }
+      }
+    },
+    "You're invited. Nobody's paying for you, though." : {
+      "comment" : "Home: under an invitation whose inviter's account is gone.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meghívtak. Azért fizetni nem fog helyetted senki."
           }
         }
       }

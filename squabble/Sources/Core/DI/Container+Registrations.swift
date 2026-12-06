@@ -17,6 +17,14 @@ extension Container {
         self { FirebaseGroupImageStore() }.singleton
     }
 
+    var invitationRepository: Factory<InvitationRepository> {
+        self { FirestoreInvitationRepository() }.singleton
+    }
+
+    var peopleRepository: Factory<PeopleRepository> {
+        self { FirestorePeopleRepository() }.singleton
+    }
+
     var inviteRepository: Factory<InviteRepository> {
         self { FirebaseInviteRepository() }.singleton
     }

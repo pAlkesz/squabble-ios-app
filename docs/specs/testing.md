@@ -41,6 +41,7 @@ phone over Wi-Fi.
 | Béla | Flat, Vienna weekend |
 | Cili | Vienna weekend, Ghosted dinner (started it) |
 | Dóra | Nothing, for joining: `local-flat`, `local-vienna`, `local-ghost` |
+| Zoli | Zoli's housewarming (alone), invited to Flat; shares nothing with Emma, so she finds him by handle (`zoli_example`) |
 | Someone new | A fresh account without a profile, for onboarding |
 
 Emma's squabbles, one per state a screen can be in:
@@ -70,6 +71,10 @@ Emma's squabbles, one per state a screen can be in:
 | Book club | Emma owes only Béla, who has no payment details |
 | Every which way | Payments both ways, each the plan's full amount, recorded once by the payer and once by the receiver, and reminders both ways; Béla owes Emma 5 € at the end |
 | Reply all | Replies every way: Emma to Anna, Anna to Emma, Béla to Anna, Emma to herself, and to a bill and a payment |
+| Zoli's housewarming | Not Emma's yet: Zoli's invitation to it waits on her home. Flat lists Zoli as invited |
+
+Everyone's People list is built at the end of the seed (`linkAllPeople`), from the squabbles
+above.
 
 Concert tickets, Vienna weekend, Ski trip and Road trip still hold partial payments, written
 before Settle up was limited to the plan's amounts (Dec 2, 2026); the app can't record those any

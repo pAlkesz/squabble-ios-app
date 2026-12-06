@@ -37,6 +37,29 @@ nonisolated final class FirebaseInviteRepository: InviteRepository {
         return groupID
     }
 
+    func addMember(_ uid: String, to groupID: String) async throws(InviteError) -> AddMemberResult {
+        let data: [String: Any]
+        do {
+            data = try await call("addMember", ["groupId": groupID, "uid": uid])
+        } catch .invalidLink {
+            // Here it means the person has no profile any more.
+            throw .unavailable
+        }
+        switch data["status"] as? String {
+        case "added": return .added
+        case "invited": return .invited
+        default: throw .unavailable
+        }
+    }
+
+    func acceptInvitation(to groupID: String) async throws(InviteError) {
+        do {
+            _ = try await call("acceptInvitation", ["groupId": groupID])
+        } catch .invalidLink {
+            throw .gone
+        }
+    }
+
     private func code(in data: [String: Any]) throws(InviteError) -> String {
         guard let code = data["code"] as? String else { throw .unavailable }
         return code

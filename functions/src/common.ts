@@ -1,0 +1,52 @@
+import { type DocumentData, FieldValue } from "firebase-admin/firestore";
+import * as functions from "firebase-functions/v1";
+
+/**
+ * Every function runs as the Firebase Admin SDK account, which already has Firestore and
+ * Storage access: the project has no default Compute Engine account for first-generation
+ * functions to use.
+ */
+export const serviceAccount = "firebase-adminsdk-fbsvc@squabble-9c1df.iam.gserviceaccount.com";
+
+export const callable = functions.runWith({ serviceAccount }).https;
+
+/** Triggers retry until they succeed, so each must be safe to run twice. */
+export const retrying = functions.runWith({ failurePolicy: true, serviceAccount });
+
+/** Members and open invitations together (docs/specs/groups.md). */
+export const maxMembers = 50;
+
+export function requireUid(context: functions.https.CallableContext): string {
+  const uid = context.auth?.uid;
+  if (!uid) throw new functions.https.HttpsError("unauthenticated", "Sign in first.");
+  return uid;
+}
+
+export function requireString(value: unknown, name: string): string {
+  if (typeof value !== "string" || value.length === 0 || value.length > 200) {
+    throw new functions.https.HttpsError("invalid-argument", `Missing ${name}.`);
+  }
+  return value;
+}
+
+/**
+ * A member's entry as the app writes the creator's: their public profile and payment
+ * details, which group-mates can't read anywhere else.
+ */
+export function memberEntry(profile: DocumentData, payment: DocumentData | undefined): Record<string, unknown> {
+  const entry: Record<string, unknown> = {
+    displayName: profile.displayName,
+    avatar: profile.avatar,
+    payment: payment?.methods ?? [],
+    joinedAt: FieldValue.serverTimestamp(),
+  };
+  if (typeof profile.handle === "string") entry.handle = profile.handle;
+  return entry;
+}
+
+/** The public part of a profile, as copied into People lists and invitations. */
+export function publicProfile(source: DocumentData): Record<string, unknown> {
+  const copy: Record<string, unknown> = { displayName: source.displayName, avatar: source.avatar };
+  if (typeof source.handle === "string") copy.handle = source.handle;
+  return copy;
+}

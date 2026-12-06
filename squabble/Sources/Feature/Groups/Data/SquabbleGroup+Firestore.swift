@@ -14,6 +14,7 @@ nonisolated extension SquabbleGroup {
         static let archivedAt = "archivedAt"
         static let memberIds = "memberIds"
         static let members = "members"
+        static let invited = "invited"
         static let inviteCode = "inviteCode"
         static let balances = "balances"
         static let lastActivity = "lastActivity"
@@ -46,6 +47,9 @@ nonisolated extension SquabbleGroup {
             archivedAt: data[Field.archivedAt] as? Date,
             memberIds: memberIds,
             members: members,
+            invited: Dictionary(uniqueKeysWithValues: (data[Field.invited] as? [String: Any] ?? [:]).compactMap { uid, entry in
+                (entry as? [String: Any]).map { (uid, InvitedPerson(id: uid, firestoreData: $0)) }
+            }),
             inviteCode: data[Field.inviteCode] as? String,
             balances: data[Field.balances] as? [String: Int64],
             involvedIDs: (data[Field.involvedIDs] as? [String]).map(Set.init),

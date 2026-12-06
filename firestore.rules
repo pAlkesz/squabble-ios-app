@@ -3,6 +3,8 @@ rules_version = '2';
 // Layout (see CLAUDE.md, "Firestore data model"):
 //   users/{uid}                 public profile — any signed-in user can read it
 //   users/{uid}/private/payment owner-only payment methods
+//   users/{uid}/people          people you've squabbled with — owner reads, functions write (docs/specs/people.md)
+//   users/{uid}/invitations     invitations to squabbles — owner reads and declines, functions write
 //   users/{uid}/private/preferences owner-only settings (home currency, pinned squabbles)
 //   handles/{handle}            { uid } — the lock that keeps handles unique
 //   groups/{groupId}            a squabble — readable by its current members (docs/specs/groups.md)
@@ -92,6 +94,16 @@ service cloud.firestore {
               || (request.resource.data.pinnedGroupIds is list
                 && request.resource.data.pinnedGroupIds.size() <= 50)))
         );
+      }
+
+      // Kept by Cloud Functions only (docs/specs/people.md).
+      match /people/{otherUid} {
+        allow read: if isUser(uid);
+      }
+
+      // Written by `addMember`; deleting one declines it (docs/specs/groups.md, "Adding people").
+      match /invitations/{groupId} {
+        allow read, delete: if isUser(uid);
       }
     }
 

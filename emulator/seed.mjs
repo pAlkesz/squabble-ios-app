@@ -40,6 +40,8 @@ const people = {
   ] },
   bela: { name: "Béla Example", persona: "afterPayday", color: "lagoon", payment: [] },
   cili: { name: "Cili Example", persona: "artExpert", color: "plum", payment: [{ id: "c1", kind: "link", provider: "revolut", username: "ciliexample" }] },
+  // Shares no squabble with Emma, so she can find him by handle and gets invited by him.
+  zoli: { name: "Zoli Stranger", persona: "methodActor", color: "slate", payment: [] },
   dora: { name: "Dóra Example", persona: "debtSpiral", color: "olive", payment: [
     { id: "d1", kind: "link", provider: "paypal", username: "doraexample" },
     { id: "d2", kind: "link", provider: "wise", username: "dorae" },
@@ -430,4 +432,25 @@ for (const group of (await db.collection("groups").get()).docs) {
   if (latest) await group.ref.update({ lastActivity: latest.activity });
 }
 
-console.log(`Seeded ${Object.keys(people).length} people and 23 squabbles. Sign in as Emma to see them all.`);
+// Invitations (docs/specs/groups.md, "Adding people"): Zoli invites Emma to his squabble, and
+// Emma has invited Zoli to the flat, so it lists him as invited.
+await squabble("stranger", {
+  name: "Zoli's housewarming", currency: "HUF", artwork: "trio", background: "sunrise",
+  members: ["zoli"], createdAt: ago(2 * day), updatedAt: ago(2 * day),
+});
+const invite = async (groupId, uid, by, name, at) => {
+  await db.doc(`users/${uid}/invitations/${groupId}`).set({
+    name, image: (await db.doc(`groups/${groupId}`).get()).get("image"),
+    invitedBy: by, invitedByName: people[by].name, invitedByAvatar: profile(by).avatar, invitedAt: at,
+  });
+  await db.doc(`groups/${groupId}`).update({ [`invited.${uid}`]: { ...profile(uid), invitedBy: by, invitedAt: at } });
+};
+await invite("stranger", "emma", "zoli", "Zoli's housewarming", ago(3 * hour));
+await invite("flat", "zoli", "emma", "Flat", ago(25));
+
+// People lists, as `linkPeople` keeps them. The functions emulator would build them too, from
+// the writes above, but not before this script ends.
+const { linkAllPeople } = require("./lib/people.js");
+await linkAllPeople(db);
+
+console.log(`Seeded ${Object.keys(people).length} people and 24 squabbles. Sign in as Emma to see them all.`);

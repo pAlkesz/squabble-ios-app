@@ -20,7 +20,7 @@ struct SquabbleInfoView: View {
     @State private var isTitleInBar = false
     @State private var expandedMemberIDs: Set<String> = []
     @State private var showsAllMembers = false
-    @State private var isInviting = false
+    @State private var isAddingPeople = false
     @State private var isEditing = false
     @State private var isPickingCurrency = false
     @State private var isChangingCurrency = false
@@ -97,8 +97,8 @@ struct SquabbleInfoView: View {
             }
         }
         .squabbleToast($toast)
-        .sheet(isPresented: $isInviting) {
-            SquabbleInviteSheet(groupID: group.id)
+        .sheet(isPresented: $isAddingPeople) {
+            AddPeopleSheet(groupID: group.id)
         }
         .sheet(isPresented: $isEditing) {
             SquabbleEditView(group: group)
@@ -176,10 +176,10 @@ struct SquabbleInfoView: View {
     private func tiles(_ group: SquabbleGroup) -> some View {
         HStack(spacing: 10) {
             SquabbleInfoTile(
-                title: Text("Invite", comment: "Squabble info: tile that opens the invite sheet."),
-                systemImage: "square.and.arrow.up"
+                title: Text("Add", comment: "Squabble info: tile that opens the sheet to add people, by People list, handle or invite link."),
+                systemImage: "person.badge.plus"
             ) {
-                isInviting = true
+                isAddingPeople = true
             }
             SquabbleInfoTile(
                 title: Text("Edit", comment: "Squabble info: tile that opens the sheet to rename the squabble or change its picture."),
@@ -309,8 +309,35 @@ struct SquabbleInfoView: View {
                 seeAllButton {
                     withAnimation(.snappy) { showsAllMembers = true }
                 }
+            } else {
+                ForEach(group.invitedPeople) { person in
+                    invitedRow(person)
+                }
             }
         }
+    }
+
+    /// Someone with an open invitation: shown, dimmed, until they accept or decline.
+    private func invitedRow(_ person: InvitedPerson) -> some View {
+        HStack(spacing: 14) {
+            AvatarView(person.avatar, size: 44)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: person.displayName)
+                    .font(.callout.weight(.semibold))
+                    .lineLimit(1)
+                Text("Invited, thinking about it", comment: "Squabble info: under someone with an open invitation to the squabble.")
+                    .font(.footnote)
+                    .foregroundStyle(.white.opacity(0.65))
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "envelope")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.white.opacity(0.5))
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        // Quieter than the members: not in yet.
+        .opacity(0.5)
     }
 
     /// The rest open in place: it's one card, not a page of its own.

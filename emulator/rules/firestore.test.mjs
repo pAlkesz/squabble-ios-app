@@ -133,6 +133,37 @@ describe("private documents", () => {
   });
 });
 
+describe("people and invitations", () => {
+  beforeEach(() => seed(environment, {
+    "users/anna/people/bela": { ...entry("bela"), firstSharedAt: joinedAt, lastSharedAt: joinedAt },
+    "users/anna/invitations/g": { name: "Flat", invitedBy: "bela", invitedByName: "bela", invitedAt: joinedAt },
+  }));
+
+  test("the owner reads their People list, nobody else does", async () => {
+    await assertSucceeds(getDoc(doc(anna, "users/anna/people/bela")));
+    await assertSucceeds(getDocs(query(collection(anna, "users/anna/people"), orderBy("lastSharedAt", "desc"))));
+    await assertFails(getDoc(doc(bela, "users/anna/people/bela")));
+    await assertFails(getDoc(doc(guest, "users/anna/people/bela")));
+  });
+  test("nobody writes a People list from the app", async () => {
+    await assertFails(setDoc(doc(anna, "users/anna/people/cili"), entry("cili")));
+    await assertFails(updateDoc(doc(anna, "users/anna/people/bela"), { displayName: "x" }));
+    await assertFails(deleteDoc(doc(anna, "users/anna/people/bela")));
+    await assertFails(setDoc(doc(bela, "users/anna/people/bela"), entry("bela")));
+  });
+  test("the owner reads and declines their invitations", async () => {
+    await assertSucceeds(getDocs(collection(anna, "users/anna/invitations")));
+    await assertFails(getDoc(doc(bela, "users/anna/invitations/g")));
+    await assertFails(deleteDoc(doc(bela, "users/anna/invitations/g")));
+    await assertSucceeds(deleteDoc(doc(anna, "users/anna/invitations/g")));
+  });
+  test("nobody sends or edits an invitation from the app", async () => {
+    await assertFails(setDoc(doc(bela, "users/anna/invitations/h"), { name: "Trip", invitedBy: "bela" }));
+    await assertFails(setDoc(doc(anna, "users/anna/invitations/h"), { name: "Trip", invitedBy: "bela" }));
+    await assertFails(updateDoc(doc(anna, "users/anna/invitations/g"), { name: "Trip" }));
+  });
+});
+
 describe("squabbles: reading", () => {
   beforeEach(() => seed(environment, { "groups/g": group(), "invites/code": { groupId: "g" } }));
 
@@ -218,6 +249,10 @@ describe("squabbles: updating", () => {
   const update = (db, fields, id = "g") => updateDoc(doc(db, `groups/${id}`), fields);
 
   test("your own entry", () => assertSucceeds(update(bela, { "members.bela.displayName": "Béla" })));
+  test("not adding someone, nor inviting them", async () => {
+    await assertFails(update(bela, { memberIds: ["anna", "bela", "cili"], "members.cili": { ...entry("cili"), joinedAt } }));
+    await assertFails(update(bela, { "invited.cili": { ...entry("cili"), invitedBy: "bela", invitedAt: joinedAt } }));
+  });
   test("not someone else's", () => assertFails(update(bela, { "members.anna.displayName": "Hacked" })));
   test("not your join date", () => assertFails(update(bela, { "members.bela.joinedAt": Timestamp.now() })));
   test("not the server's fields on your entry", () => assertFails(update(bela, { "members.bela.deleted": true })));

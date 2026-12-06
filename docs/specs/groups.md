@@ -11,8 +11,9 @@
   rename and picture, changing the currency (`changeGroupCurrency`, chapters), totals,
   the latest transactions, members' standing, pinning, reporting a squabble, resetting the
   link, leaving, archiving and deleting (`deleteGroupData`).
-- **Not built yet:** adding people by handle or from People, removing others (**Manage**).
-  Until adding people lands, a new squabble holds only its creator.
+- **Built since (Dec 6, 2026):** adding people from People or by handle, and invitations
+  (see "Adding people").
+- **Not built yet:** removing others (**Manage**), withdrawing an invitation.
 
 In code a squabble is `SquabbleGroup` (`Feature/Groups`), because `Group` is taken by
 SwiftUI.
@@ -34,8 +35,12 @@ and in Firestore it's called a *group*; in the UI it's a *squabble*.
   with a friend can't be recorded until they join.
 - **Invite links are part of v1.** Without guests, they're the only way to bring in
   someone new.
-- **Users already on Squabble are added directly** (from People or by exact handle), with
-  no accept step. Someone added against their will can leave, as long as they're settled.
+- **People you've squabbled with are added directly; anyone else is invited** (Dec 6, 2026,
+  replacing "everyone added directly"). Someone on the adder's [People](people.md) list goes
+  straight in, with no accept step, and can leave once settled. Someone found by handle who
+  isn't gets an invitation to accept or decline. Adding strangers straight in was rejected:
+  combined with "leave only when settled", anyone who knew your handle could add you, put a
+  bill on you, and you couldn't leave.
 - **Invite links work until they're reset.** Each squabble has one reusable link, which
   any member can share. Joining goes through a **callable Cloud Function**, which checks
   the code server-side.
@@ -80,6 +85,12 @@ groups/{groupId}
   members: {
     uid: { displayName, handle, avatar, payment?, joinedAt, leftAt?, deleted? }
   }                                      ← former and deleted members stay for history
+  invited?: {
+    uid: { displayName, handle, avatar, invitedBy, invitedAt }
+  }                                      ← open invitations; functions only ("Adding people")
+users/{uid}/invitations/{gid}            an invitation to join: { name, image, invitedBy,
+                                         invitedByName, invitedByAvatar?, invitedAt }; the
+                                         owner reads and deletes (declines), functions write
 groups/{gid}/bills/{billId}              see bills.md
 groups/{gid}/settlements/{id}            see bills.md
 groups/{gid}/reminders/{id}              see bills.md
@@ -194,7 +205,8 @@ pointing at the row that asked for it.
 - **Header:** the 88 pt picture, the name, the invite link. The name scrolls under the bar,
   and the bar's title fades in once it has passed.
 - **Three tiles** in a row (icon over a one-line label, so all three line up):
-  - **Invite** opens the invite sheet.
+  - **Add** opens the add-people sheet ("Adding people"), which also leads to the invite
+    link.
   - **Edit** opens a sheet for the name (presets as on creation) and the picture (photo or
     drawing, the same picker as creation). Any member can, as the rules already allow.
     A photo needs a connection, as at creation.
@@ -293,12 +305,45 @@ under the reasons takes an optional note: trimmed, at most 500 characters, store
   `invites/{code}` (decided Dec 2026 over a callable, which would need a connection).
   Reports about it stay.
 
-Adding people (planned, from the info page):
+## Adding people
 
-- **People you've squabbled with before** (see [People](people.md))
-- **Exact handle lookup** (`handles/{handle}` → `users/{uid}`;
-  `ProfileRepository.profile(forHandle:)` already exists)
-- **Invite link** for anyone else, shared via the share sheet or a QR code
+**Built Dec 6, 2026.** The info page's **Add** tile opens `AddPeopleSheet`:
+
+- **Your People list** ([People](people.md)), current members left out, with the system
+  search field filtering it (`PeopleSearch`).
+- **An exact handle lookup** when the search is a valid handle nobody on the list has.
+- **The invite link** at the bottom, for anyone else, opening the invite sheet.
+
+Tapping a person calls the **`addMember`** callable (needs a connection; the sheet says so
+offline). The adder can't write someone else's entry (only their own) or read their payment
+details, so the server does it:
+
+- **On the adder's People list:** added straight in, with an entry built like `joinGroup`'s
+  (profile and payment details copied, `joinedAt` now). An open invitation for them goes.
+- **Not on it:** an **invitation**: `users/{uid}/invitations/{gid}` for them, holding a copy
+  of the squabble's name and picture (they can't read the group) and the inviter's name and
+  avatar, and `invited.{uid}` on the group so members see who's pending. Inviting again is a
+  no-op.
+- Refused: the adder isn't a current member, the squabble is archived, it's full (members
+  and open invitations together are at most 50), or the person has no profile.
+- Rows show **Added** or **Invited** once done; open invitations show at the end of the info
+  page's member list as "Invited".
+
+**Answering an invitation** (home shows open ones in an **Invitations** tile above the
+squabbles, each with Join and a decline button):
+
+- **Join** calls **`acceptInvitation`** (needs a connection), which adds them as `joinGroup`
+  does and deletes the invitation, then opens the squabble. Refused when archived or full;
+  an invitation whose squabble is gone is deleted and says so.
+- **Decline** deletes the invitation document, which works offline.
+- **`invitationGone`**, a delete trigger on `users/{uid}/invitations/{gid}`, takes
+  `invited.{uid}` off the group, however the invitation went (accepted, declined, the
+  account deleted).
+- The squabble's copy on an invitation isn't kept current: a rename after inviting shows
+  the old name until they join. Accepted as minor.
+- Deleting a squabble (`deleteGroupData`) deletes its open invitations.
+- **Not yet:** withdrawing an invitation, and a push to the invited person (waits for
+  Firebase Messaging): they see it next time they open the app.
 
 ## Picture
 
@@ -419,8 +464,8 @@ Rules around it:
 ## Rules
 
 **Deployed:** read, create, updating your own entry (Nov 2026); renaming and the picture,
-leaving, archiving and reopening, deleting, and closed chapters (Dec 3, 2026). Adding and
-removing others is still planned.
+leaving, archiving and reopening, deleting, and closed chapters (Dec 3, 2026); invitations
+and People lists (Dec 6, 2026). Removing others is still planned.
 
 - At creation, the picture is shape-checked: a drawing id of the right shape on a known
   background,
@@ -434,7 +479,6 @@ removing others is still planned.
   most 50 members.
 - **Update by a member** (not allowed while `archivedAt` is set):
   - edit their own `members[uid]` entry
-  - add members (each added uid must exist)
   - remove themselves (the app checks they're settled): out of `memberIds`, their entry
     kept with `leftAt` set to now and nothing else changed; a creator leaving hands
     `createdBy` to someone who stays
@@ -445,6 +489,10 @@ removing others is still planned.
   may delete it too, by leaving.
 - **No `inviteCode` reads for non-members.** Joining only happens through `joinGroup`,
   which runs as the Admin SDK, so the rules never let a non-member write.
+- **Adding others goes through `addMember` and `acceptInvitation`**, never a member's
+  write: the rules don't allow adding uids, and `invited` is written by functions only.
+- **Invitations:** the owner reads and deletes `users/{uid}/invitations/*`; nobody writes
+  them from the app.
 
 ## Creator succession
 
@@ -463,6 +511,7 @@ If no members remain, the group is deleted.
 - remove the uid from `memberIds`
 - replace `members[uid]` with `{ deleted: true }`
 - hand `createdBy` on if the user was the creator (see "Creator succession" above)
+- strip their name and avatar from invitations they sent that are still open
 
 The Cloud Function runs with admin rights, so the security rules don't constrain it.
 Before deletion, the app shows the user's open balances as a warning (see

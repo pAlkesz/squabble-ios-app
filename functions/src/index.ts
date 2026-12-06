@@ -6,6 +6,12 @@ import { getStorage } from "firebase-admin/storage";
 import * as functions from "firebase-functions/v1";
 import { type BillData, computeBalances, type SettlementData, currentFrozen, freeze, isInChapter, refreshedFrozen, sameBalances, sameIDs, sameTotals } from "./balances";
 import { parseRates, parseWideRates, type Rates, withWideRates } from "./rates";
+import { callable, maxMembers, memberEntry, requireString, requireUid } from "./common";
+import { deleteInvitations, stripInviter } from "./members";
+import { unlinkPeople } from "./people";
+
+export { linkPeople, updatePeopleCopies } from "./people";
+export { acceptInvitation, addMember, invitationGone } from "./members";
 
 initializeApp();
 
@@ -258,10 +264,14 @@ export const deleteUserData = functions
     handles.docs.forEach((handle) => batch.delete(handle.ref));
     await batch.commit();
 
+    // Found through the user's own list, so this goes first.
+    const people = await unlinkPeople(uid);
+    // Their open invitations go too, and `invitationGone` tidies the squabbles.
     await db.recursiveDelete(db.doc(`users/${uid}`));
 
     const groups = await db.collection("groups").where("memberIds", "array-contains", uid).get();
     for (const group of groups.docs) {
+      await stripInviter(group.id, group.data(), uid);
       await scrubMessages(group.ref, uid);
       await leaveAsDeletedMember(group.ref, uid);
     }
@@ -270,7 +280,7 @@ export const deleteUserData = functions
 
     await getStorage().bucket().deleteFiles({ prefix: `avatars/${uid}/` });
 
-    functions.logger.info("Deleted user data", { uid, handles: handles.size, groups: groups.size });
+    functions.logger.info("Deleted user data", { uid, handles: handles.size, groups: groups.size, people });
   });
 
 /**
@@ -371,6 +381,7 @@ async function cleanUpGroup(group: FirebaseFirestore.DocumentReference, data: Do
   if (typeof data?.inviteCode === "string") {
     await getFirestore().doc(`invites/${data.inviteCode}`).delete();
   }
+  await deleteInvitations(group.id, data);
   if (image?.kind === "photo" && typeof image.path === "string" && image.path.startsWith("groupImages/")) {
     // Already gone on a retry; that's fine.
     await getStorage().bucket().file(image.path).delete({ ignoreNotFound: true });
@@ -402,21 +413,6 @@ function earliestJoined(memberIds: string[], members: Record<string, { joinedAt?
 // the group (`inviteCode`, so members can show it offline) and in invites/{code} -> groupId,
 // which only these functions read or write. Callables run as the Admin SDK account, like
 // deleteUserData, because the project has no default Compute Engine account.
-const callable = functions.runWith({ serviceAccount: "firebase-adminsdk-fbsvc@squabble-9c1df.iam.gserviceaccount.com" }).https;
-const maxMembers = 50;
-
-function requireUid(context: functions.https.CallableContext): string {
-  const uid = context.auth?.uid;
-  if (!uid) throw new functions.https.HttpsError("unauthenticated", "Sign in first.");
-  return uid;
-}
-
-function requireString(value: unknown, name: string): string {
-  if (typeof value !== "string" || value.length === 0 || value.length > 200) {
-    throw new functions.https.HttpsError("invalid-argument", `Missing ${name}.`);
-  }
-  return value;
-}
 
 /** 128 random bits, URL-safe. */
 function newInviteCode(): string {
@@ -531,22 +527,23 @@ export const joinGroup = callable.onCall(async (data, context) => {
     const memberIds: string[] = groupData.memberIds ?? [];
     if (memberIds.includes(uid)) return;
     if (groupData.archivedAt) throw new functions.https.HttpsError("failed-precondition", "archived");
-    if (memberIds.length >= maxMembers) throw new functions.https.HttpsError("resource-exhausted", "full");
+    // Someone invited who joins by link takes their invitation's seat.
+    const isInvited = groupData.invited?.[uid] !== undefined;
+    const seats = memberIds.length + Object.keys(groupData.invited ?? {}).length - (isInvited ? 1 : 0);
+    if (seats >= maxMembers) throw new functions.https.HttpsError("resource-exhausted", "full");
     const profile = profileSnapshot.data();
     if (!profile) throw new functions.https.HttpsError("failed-precondition", "no-profile");
 
-    const entry: Record<string, unknown> = {
-      displayName: profile.displayName,
-      avatar: profile.avatar,
-      payment: paymentSnapshot.data()?.methods ?? [],
-      joinedAt: FieldValue.serverTimestamp(),
-    };
-    if (typeof profile.handle === "string") entry.handle = profile.handle;
-    transaction.update(group, {
+    const update: Record<string, unknown> = {
       memberIds: FieldValue.arrayUnion(uid),
-      [`members.${uid}`]: entry,
+      [`members.${uid}`]: memberEntry(profile, paymentSnapshot.data()),
       updatedAt: FieldValue.serverTimestamp(),
-    });
+    };
+    if (isInvited) {
+      update[`invited.${uid}`] = FieldValue.delete();
+      transaction.delete(db.doc(`users/${uid}/invitations/${group.id}`));
+    }
+    transaction.update(group, update);
   });
   return { groupId: group.id };
 });
