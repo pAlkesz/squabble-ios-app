@@ -202,7 +202,8 @@ pointing at the row that asked for it.
     currencies with rates, with a close button). Picking one asks right there, over the open
     list, what will happen (bills converted again, or the books closed when there are
     payments); cancelling leaves the list open for another pick, confirming closes it and the
-    change goes through `changeGroupCurrency` (see "Currency"). With payments and open
+    change goes through `changeGroupCurrency` (see "Currency"). The prompt names the currency
+  in full ("Switch to British Pound?") and its button is a red **Switch**. With payments and open
     balances the prompt says to settle up first instead. Needs a connection: offline, it
     says so instead of opening.
   - All three are disabled on an archived squabble.
@@ -216,14 +217,16 @@ pointing at the row that asked for it.
 - **Transactions**, only once there are bills or payments: the latest three of either,
   newest first, as rows with an icon or the payer's avatar, the title ("Dinner", "Anna paid
   you"), the time and the user's part ("You lent 12,00 €", "You owe 4,00 €"), and the amount
-  on the right, on the same line as the title (as in Revolut's). A bill or payment opens its
+  on the right, on the same line as the title (as in Revolut's). The user's part is green
+  when they lent and red when they owe. A bill or payment opens its
   details sheet. Read with two `limit(10)` listeners while the page is open (deleted ones
   come back too), merged on the device. With more than three, **See all** closes the card
   and pushes **Transactions**: every bill and payment grouped by day ("Today", "Yesterday",
   the weekday, then the date), with the time on each row, 50 at a time as the end scrolls
   into view. Only what's newer than both lists' oldest is shown, so a page boundary never
   shows them out of order.
-- **Members · N**, with each row's standing under the name: "Owes 12,00 €", "Is owed
+- **Members · N**, the first five, then **See all**, which opens the rest in the same card
+  (however many); with each row's standing under the name: "Owes 12,00 €", "Is owed
   30,00 €", "Settled up" with a check badge on the avatar (only once they're involved, as on
   the list rows), and "You" in place of the user's name. A member with a balance has a
   chevron: tapping the row expands who they pay or who pays them, from `SettleUpPlan`, as
@@ -250,7 +253,8 @@ pointing at the row that asked for it.
 - Per user and private: `users/{uid}/private/preferences.pinnedGroupIds` (≤ 50 ids). It
   roams with the account and is wiped with it.
 - Only the full list shows pins (decided Dec 2026): a **Pinned** section at the top, then the
-  rest, each most recently active first. Home's tile stays the 3 most recently active.
+  rest, each most recently active first. Long-pressing an open squabble there gives a menu
+  with **Pin to favourites** / **Unpin from favourites**; home's tile has no menu. Home's tile stays the 3 most recently active.
 - A pin to a squabble the user is no longer in is ignored, and dropped the next time the
   pins are written.
 
@@ -269,17 +273,19 @@ under the reasons takes an optional note: trimmed, at most 500 characters, store
 
 ### Leaving, archiving, deleting
 
-- **Leave:** only when the user's balance is exactly zero; otherwise an alert says who they
-  still owe or who owes them (settling up is on the squabble's page). Not offered while
+- **Leave:** only when the user's balance is exactly zero; otherwise an alert says to settle
+  up first, without listing the debts (the members card shows them). Not offered while
   archived. Confirmed first, naming who takes over for the creator. One write: the uid leaves
   `memberIds`, `members[uid].leftAt` is set and, for the creator, `createdBy` passes on
   ("Creator succession"). The last member leaving deletes the squabble instead. The page
   pops back to home.
-- **Archive** (creator): confirmed first, listing who owes whom if anything is open. Sets
+- **Archive** (creator): confirmed first; the prompt says balances still count, without
+  listing them. Sets
   `archivedAt`; the composer gives way to an "Archived" note, the tiles are disabled, and
   **Reopen** clears it. Home's tile leaves archived squabbles out; the full list shows them
   in an **Archived** section at the bottom. Their balances still count on home.
-- **Delete** (creator): confirmed first, with the open balances listed. The app deletes the
+- **Delete** (creator): confirmed first; with balances open, the prompt adds one line saying
+  they go too (no list: it read badly in a prompt). The app deletes the
   group document (offline too); `deleteGroupData`, a Firestore delete trigger with retries
   on, then deletes its messages, bills, settlements and reminders, its photo, and its
   `invites/{code}` (decided Dec 2026 over a callable, which would need a connection).

@@ -19,6 +19,7 @@ struct SquabbleInfoView: View {
     @State private var transactions: SquabbleTransactions
     @State private var isTitleInBar = false
     @State private var expandedMemberIDs: Set<String> = []
+    @State private var showsAllMembers = false
     @State private var isInviting = false
     @State private var isEditing = false
     @State private var isPickingCurrency = false
@@ -271,11 +272,7 @@ struct SquabbleInfoView: View {
                 }
                 if transactions.hasMoreThanShown {
                     NavigationLink(value: HomeRoute.squabbleTransactions(id: group.id)) {
-                        Text("See all", comment: "Home: button at the bottom of a tile that opens the full list.")
-                            .font(.callout.weight(.semibold))
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .contentShape(.rect)
+                        seeAllLabel
                     }
                     .buttonStyle(.plain)
                 }
@@ -285,8 +282,10 @@ struct SquabbleInfoView: View {
 
     private func membersSection(_ group: SquabbleGroup) -> some View {
         let plan = SettleUpPlan(balances: group.balances ?? [:])
-        return section(Text("Members · \(group.currentMembers.count)", comment: "Squabble page: header above the members, with how many there are.")) {
-            ForEach(group.currentMembers) { member in
+        let members = group.currentMembers
+        let isCut = !showsAllMembers && members.count > Self.membersShown
+        return section(Text("Members · \(members.count)", comment: "Squabble page: header above the members, with how many there are.")) {
+            ForEach(isCut ? Array(members.prefix(Self.membersShown)) : members) { member in
                 SquabbleMemberRow(
                     member: member,
                     group: group,
@@ -304,9 +303,18 @@ struct SquabbleInfoView: View {
                     settleUpCreditor = creditor
                     isSettlingUp = true
                 }
+                .transition(.reveal)
+            }
+            if isCut {
+                seeAllButton {
+                    withAnimation(.snappy) { showsAllMembers = true }
+                }
             }
         }
     }
+
+    /// The rest open in place: it's one card, not a page of its own.
+    private static let membersShown = 5
 
     // MARK: - Settings
 
@@ -373,6 +381,19 @@ struct SquabbleInfoView: View {
         }
         .padding(.vertical, 6)
         .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
+    }
+
+    private var seeAllLabel: some View {
+        Text("See all", comment: "Home: button at the bottom of a tile that opens the full list.")
+            .font(.callout.weight(.semibold))
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(.rect)
+    }
+
+    private func seeAllButton(action: @escaping () -> Void) -> some View {
+        Button(action: action) { seeAllLabel }
+            .buttonStyle(.plain)
     }
 
     private func section(_ title: Text, @ViewBuilder rows: () -> some View) -> some View {
@@ -456,15 +477,11 @@ struct SquabbleInfoView: View {
             : SquabbleToast(title: LocalizedStringResource("Pinned to the top", comment: "Toast after pinning a squabble."), systemImage: "pin.fill")
     }
 
-    /// Leaving with money still open isn't allowed: it says what's left to settle instead.
+    /// Leaving with money still open isn't allowed: it says to settle up first instead.
     private func startLeaving(_ group: SquabbleGroup) {
         guard let me else { return }
         if group.balance(of: me).minorUnits != 0 {
-            let lines = debtLines(in: group, involving: me)
-            failure = Failure(
-                title: Failure.notSoFastTitle,
-                message: ([GroupError.unsettled.localizedDescription] + lines).joined(separator: "\n\n")
-            )
+            failure = Failure(title: Failure.notSoFastTitle, message: GroupError.unsettled.localizedDescription)
             return
         }
         confirming = .leave
@@ -619,7 +636,6 @@ struct SquabbleInfoView: View {
     }
 
     private func message(of confirmation: Confirmation, in group: SquabbleGroup) -> String {
-        let debts = debtLines(in: group, involving: nil)
         switch confirmation {
         case .leave:
             if group.memberIds == [me] {
@@ -632,36 +648,15 @@ struct SquabbleInfoView: View {
             }
             return base
         case .archive:
-            let base = String(localized: "Nobody can add anything any more, but the balances still count. You can reopen it later.", comment: "Archive prompt: what archiving does.")
-            return debts.isEmpty ? base : base + "\n\n" + debts.joined(separator: "\n")
+            return String(localized: "Nobody can add anything any more, but the balances still count. You can reopen it later.", comment: "Archive prompt: what archiving does.")
         case .delete:
             let base = String(localized: "Every bill, payment and message goes, for everyone. This can't be undone.", comment: "Delete prompt: what deleting does.")
-            guard !debts.isEmpty else { return base }
-            let warning = String(localized: "These debts go with it:", comment: "Delete prompt: before the list of who still owes whom.")
-            return base + "\n\n" + warning + "\n" + debts.joined(separator: "\n")
+            guard !group.isEveryoneSettled else { return base }
+            let warning = String(localized: "Somebody still owes somebody, and that goes with it too.", comment: "Delete prompt: added when balances are still open.")
+            return base + "\n\n" + warning
         case .resetLink:
             return String(localized: "The old link and QR code stop working. Anyone already in stays in.", comment: "Reset link prompt: what resetting does.")
         }
-    }
-
-    /// "Anna owes Béla 12 €", from the fewest-payments plan; only those involving `uid` if given.
-    private func debtLines(in group: SquabbleGroup, involving uid: String?) -> [String] {
-        SettleUpPlan(balances: group.balances ?? [:]).transfers
-            .filter { uid == nil || $0.from == uid || $0.to == uid }
-            .map { transfer in
-                let amount = Money(minorUnits: transfer.amountMinor, currencyCode: group.currencyCode).formatted()
-                if transfer.from == me {
-                    return String(localized: "You owe \(BillText.name(of: transfer.to, in: group)) \(amount)", comment: "Squabble settings prompt: a debt of the user's; who to, then the amount.")
-                }
-                let debtor = BillText.name(of: transfer.from, in: group)
-                if transfer.to == me {
-                    return String(localized: "\(debtor) owes you \(amount)", comment: "Squabble settings prompt: someone owes the user; their name, then the amount.")
-                }
-                return String(
-                    localized: "\(debtor) owes \(BillText.name(of: transfer.to, in: group)) \(amount)",
-                    comment: "Squabble settings prompt: one member owes another; the debtor's name, the creditor's, then the amount."
-                )
-            }
     }
 }
 

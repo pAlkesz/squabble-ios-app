@@ -43,11 +43,11 @@ struct SquabbleCurrencyChangeSheet: View {
                 Button(role: .cancel) {} label: {
                     Text("Never mind", comment: "Squabble settings: cancel button in a confirmation prompt.")
                 }
-                Button {
+                Button(role: .destructive) {
                     onConfirm(code)
                     dismiss()
                 } label: {
-                    Text("Switch to \(code)", comment: "Currency change prompt: the button that changes it; the new currency's code.")
+                    Text("Switch", comment: "Currency change prompt: the button that changes the squabble's currency.")
                 }
             case .unsettled:
                 Button("OK", role: .cancel) {}
@@ -68,7 +68,7 @@ struct SquabbleCurrencyChangeSheet: View {
     private var title: Text {
         switch prompt {
         case .confirm(let code):
-            Text("Switch to \(code)?", comment: "Currency change prompt: title; the new currency's code.")
+            Text("Switch to \(CurrencyOption(code: code).name)?", comment: "Currency change prompt: title; the new currency's full name ('Hungarian Forint').")
         case .unsettled, nil:
             Text("Not so fast", comment: "Squabble settings: alert title when leaving or changing currency is blocked by unsettled money.")
         }

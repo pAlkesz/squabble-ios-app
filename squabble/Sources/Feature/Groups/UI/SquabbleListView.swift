@@ -2,7 +2,8 @@ import SwiftUI
 
 /// Every squabble the user is in, most recently active first, laid out like Revolut's
 /// conversation list: cards of big pictures with the date on the right; pinned ones in their own
-/// card at the top, archived ones last. Pushed from home's tile.
+/// card at the top, archived ones last. Pushed from home's tile. Long-pressing an open one
+/// pins or unpins it.
 /// Its `+` presents the create sheet from this page rather than from home: presented from home,
 /// the zoom out of a pushed page's toolbar button only sometimes happened.
 struct SquabbleListView: View {
@@ -72,6 +73,31 @@ struct SquabbleListView: View {
         groups.openGroups.filter { !preferences.isPinned($0.id) }
     }
 
+    private func pinButton(for group: SquabbleGroup) -> some View {
+        let isPinned = preferences.isPinned(group.id)
+        return Button {
+            do {
+                try preferences.setPinned(!isPinned, groupID: group.id, keeping: Set(groups.groups.map(\.id)))
+            } catch {
+                AppLog.error(error, "Pinning from the squabbles list failed")
+            }
+        } label: {
+            if isPinned {
+                Label {
+                    Text("Unpin from favourites", comment: "Squabble info: takes the squabble out of the pinned ones at the top of the list.")
+                } icon: {
+                    Image(systemName: "pin.slash")
+                }
+            } else {
+                Label {
+                    Text("Pin to favourites", comment: "Squabble info: keeps the squabble at the top of the full list.")
+                } icon: {
+                    Image(systemName: "pin")
+                }
+            }
+        }
+    }
+
     private func card(_ list: [SquabbleGroup], title: Text?) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             if let title {
@@ -83,6 +109,10 @@ struct SquabbleListView: View {
                         SquabbleRow(group: group, secondaryOpacity: 0.8)
                     }
                     .buttonStyle(.plain)
+                    .contentShape(.contextMenuPreview, .rect(cornerRadius: SquabbleMetrics.cornerRadius))
+                    .contextMenu {
+                        if !group.isArchived { pinButton(for: group) }
+                    }
                     .transition(SquabbleRow.arrival)
                 }
             }

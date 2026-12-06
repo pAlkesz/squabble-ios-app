@@ -122,17 +122,6 @@
         }
       }
     },
-    "%@ owes %@ %@" : {
-      "comment" : "Squabble settings prompt: one member owes another; the debtor's name, the creditor's, then the amount.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ tartozik neki: %2$@ · %3$@"
-          }
-        }
-      }
-    },
     "%@ owes you" : {
       "comment" : "Reminder in the chat: the user sent it; the name of who owes.",
       "localizations" : {
@@ -140,17 +129,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ tartozik neked"
-          }
-        }
-      }
-    },
-    "%@ owes you %@" : {
-      "comment" : "Squabble settings prompt: someone owes the user; their name, then the amount.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ tartozik neked: %2$@"
           }
         }
       }
@@ -1674,6 +1652,17 @@
         }
       }
     },
+    "Somebody still owes somebody, and that goes with it too." : {
+      "comment" : "Delete prompt: added when balances are still open.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valaki még tartozik valakinek, és az is megy vele."
+          }
+        }
+      }
+    },
     "Someone still owes something here. Settle up first, then change the currency." : {
       "comment" : "Squabble currency change error: there are payments and balances aren't all zero.",
       "localizations" : {
@@ -1758,19 +1747,19 @@
         }
       }
     },
-    "Switch to %@" : {
-      "comment" : "Currency change prompt: the button that changes it; the new currency's code.",
+    "Switch" : {
+      "comment" : "Currency change prompt: the button that changes the squabble's currency.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Váltás erre: %@"
+            "value" : "Váltás"
           }
         }
       }
     },
     "Switch to %@?" : {
-      "comment" : "Currency change prompt: title; the new currency's code.",
+      "comment" : "Currency change prompt: title; the new currency's full name ('Hungarian Forint').",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
@@ -1864,17 +1853,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A régi link és QR-kód nem működik tovább. Aki már bent van, az bent marad."
-          }
-        }
-      }
-    },
-    "These debts go with it:" : {
-      "comment" : "Delete prompt: before the list of who still owes whom.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ezek a tartozások is mennek vele:"
           }
         }
       }
@@ -2151,17 +2129,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Megbökted: %@"
-          }
-        }
-      }
-    },
-    "You owe %@ %@" : {
-      "comment" : "Squabble settings prompt: a debt of the user's; who to, then the amount.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tartozol neki: %1$@ · %2$@"
           }
         }
       }
