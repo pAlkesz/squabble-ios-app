@@ -63,6 +63,9 @@ enum LocalEmulator {
         settings.isSSLEnabled = false
         Firestore.firestore().settings = settings
         Functions.functions().useEmulator(withHost: host, port: 5001)
+        // Callables refuse to send the sign-in token over plain HTTP to anything but loopback,
+        // so on a phone (the Mac's LAN address) every call failed before leaving the device.
+        Functions.functions().allowInsecureTokenAttachment = true
         Storage.storage().useEmulator(withHost: host, port: 9199)
     }
 }
