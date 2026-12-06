@@ -199,12 +199,13 @@ struct HomeView: View {
         if groups.hasLoaded {
             HomeTile(
                 title: Text("Squabbles", comment: "Home: title of the tile listing the user's squabbles."),
-                destination: groups.groups.isEmpty ? nil : .squabbles
+                destination: groups.openGroups.isEmpty ? nil : .squabbles
             ) {
-                if groups.groups.isEmpty {
+                // Archived squabbles live on the account page, so with only those it's empty here.
+                if groups.openGroups.isEmpty {
                     emptySquabbles
                 } else {
-                    // The most recently active few; the rest, and archived ones, are behind "See all".
+                    // The most recently active few; the rest are behind "See all".
                     ForEach(groups.openGroups.prefix(Self.tileSquabbleCount)) { group in
                         NavigationLink(value: HomeRoute.squabble(id: group.id)) {
                             SquabbleRow(group: group, pictureSize: 48)
@@ -271,6 +272,7 @@ struct HomeView: View {
         case .displayName: DisplayNameEditView()
         case .paymentDetails: PaymentDetailsView()
         case .homeCurrency: HomeCurrencyPicker()
+        case .archivedSquabbles: ArchivedSquabblesView()
         }
     }
 

@@ -11,6 +11,7 @@ import SwiftUI
 struct AccountView: View {
     @Environment(AuthSession.self) private var session
     @Environment(PreferencesStore.self) private var preferences
+    @Environment(GroupsStore.self) private var groups
     @Environment(\.showAccountPage) private var showAccountPage
     @State private var isShowingLibrary = false
     @State private var isShowingCamera = false
@@ -64,6 +65,9 @@ struct AccountView: View {
                 if let profile = session.profile {
                     header(for: profile)
                     settings(for: profile)
+                }
+                if !groups.archivedGroups.isEmpty {
+                    archive
                 }
                 accountActions
             }
@@ -139,6 +143,14 @@ struct AccountView: View {
             link("Default currency", systemImage: "dollarsign.arrow.circlepath", to: .homeCurrency) {
                 Text(verbatim: preferences.homeCurrencyCode)
             }
+        }
+        .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
+    }
+
+    /// Only while there are some: archiving says this is where they go.
+    private var archive: some View {
+        link("Archived squabbles", systemImage: "archivebox", to: .archivedSquabbles) {
+            Text(groups.archivedGroups.count, format: .number)
         }
         .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
     }

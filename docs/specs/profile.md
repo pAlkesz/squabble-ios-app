@@ -72,6 +72,10 @@ Edits go through `ProfileEditor`.
 | Home currency | See [Home](home.md#home-currency) |
 | Handle | Not editable |
 
+Below the edit rows, while the user has archived squabbles, an **Archived squabbles** row
+(with their count) pushes the list of them (see
+[Groups](groups.md#leaving-archiving-deleting)).
+
 Profile and payment edits also reach the user's entry in every squabble they're in. The
 app rewrites entries that differ the next time home's group list loads (see
 [Groups](groups.md#denormalized-member-data)).

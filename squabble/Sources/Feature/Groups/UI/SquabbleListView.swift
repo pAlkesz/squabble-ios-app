@@ -2,8 +2,9 @@ import SwiftUI
 
 /// Every squabble the user is in, most recently active first, laid out like Revolut's
 /// conversation list: cards of big pictures with the date on the right; pinned ones in their own
-/// card at the top, archived ones last. Pushed from home's tile. Long-pressing an open one
-/// pins or unpins it.
+/// card at the top. Archived ones live on the account page instead (`ArchivedSquabblesView`),
+/// so this stays the squabbles still going. Pushed from home's tile. Long-pressing one pins or
+/// unpins it.
 /// Its `+` presents the create sheet from this page rather than from home: presented from home,
 /// the zoom out of a pushed page's toolbar button only sometimes happened.
 struct SquabbleListView: View {
@@ -22,16 +23,17 @@ struct SquabbleListView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 if !pinned.isEmpty {
-                    card(pinned, title: Text("Pinned", comment: "Squabbles list: header above the squabbles the user pinned."))
+                    SquabbleListCard(groups: pinned, title: Text("Pinned", comment: "Squabbles list: header above the squabbles the user pinned.")) {
+                        pinButton(for: $0)
+                    }
                 }
                 if !others.isEmpty {
-                    card(others, title: pinned.isEmpty ? nil : Text("Everything else", comment: "Squabbles list: header above the squabbles that aren't pinned, when some are."))
-                }
-                if !groups.archivedGroups.isEmpty {
-                    card(groups.archivedGroups, title: Text("Archived", comment: "Squabbles list: header above archived squabbles."))
+                    SquabbleListCard(groups: others, title: pinned.isEmpty ? nil : Text("Everything else", comment: "Squabbles list: header above the squabbles that aren't pinned, when some are.")) {
+                        pinButton(for: $0)
+                    }
                 }
             }
-            .animation(SquabbleRow.reorder, value: pinned.map(\.id) + others.map(\.id) + groups.archivedGroups.map(\.id))
+            .animation(SquabbleRow.reorder, value: pinned.map(\.id) + others.map(\.id))
             .padding(16)
             .frame(maxWidth: 640)
             .frame(maxWidth: .infinity)
@@ -95,29 +97,6 @@ struct SquabbleListView: View {
                     Image(systemName: "pin")
                 }
             }
-        }
-    }
-
-    private func card(_ list: [SquabbleGroup], title: Text?) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if let title {
-                SquabbleSectionHeader(title)
-            }
-            LazyVStack(spacing: 0) {
-                ForEach(list) { group in
-                    NavigationLink(value: HomeRoute.squabble(id: group.id)) {
-                        SquabbleRow(group: group, secondaryOpacity: 0.8)
-                    }
-                    .buttonStyle(.plain)
-                    .contentShape(.contextMenuPreview, .rect(cornerRadius: SquabbleMetrics.cornerRadius))
-                    .contextMenu {
-                        if !group.isArchived { pinButton(for: group) }
-                    }
-                    .transition(SquabbleRow.arrival)
-                }
-            }
-            .padding(.vertical, 8)
-            .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
         }
     }
 }

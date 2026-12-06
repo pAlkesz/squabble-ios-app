@@ -501,7 +501,7 @@ stutters on a device even when the simulator looks smooth.
   by `ContentView.onOpenURL` into `InviteInbox`, joined through `JoinSquabbleSheet`. The info page (`SquabbleInfoView`,
   Dec 2026) is the squabble's settings, like Revolut's: Invite / Edit / Currency tiles, totals,
   the latest transactions, members' standing, pin to favourites (`PreferencesStore`, the full
-  list's Pinned card), report, reset link, leave, archive (read-only; an Archived card in the
+  list's Pinned card), report, reset link, leave, archive (read-only; listed under Archived squabbles on the account page, not in the
   full list) and delete. Leaving or deleting pops the squabble's pages off home's stack (`\.closeSquabble`), back to where it was opened from. Not yet:
   adding people by handle, removing others.
 - Scrolling screens opt into `.scrollEdgeEffectStyle(.soft, for: .top)`: iOS 26's soft

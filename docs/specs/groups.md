@@ -280,10 +280,12 @@ under the reasons takes an optional note: trimmed, at most 500 characters, store
   ("Creator succession"). The last member leaving deletes the squabble instead. The page
   pops back to wherever the squabble was opened from (home or the full list).
 - **Archive** (creator): confirmed first; the prompt says balances still count, without
-  listing them. Sets
+  listing them, and that the squabble moves to the account page. Sets
   `archivedAt`; the composer gives way to an "Archived" note, the tiles are disabled, and
-  **Reopen** clears it. Home's tile leaves archived squabbles out; the full list shows them
-  in an **Archived** section at the bottom. Their balances still count on home.
+  **Reopen** clears it. Archived squabbles are out of home's tile and the full list, which
+  stay the squabbles still going (decided Dec 6, 2026): the account page has an **Archived
+  squabbles** row, with their count, while there are any, pushing a list of them
+  (`ArchivedSquabblesView`). Their balances still count on home.
 - **Delete** (creator): confirmed first; with balances open, the prompt adds one line saying
   they go too (no list: it read badly in a prompt). The app deletes the
   group document (offline too); `deleteGroupData`, a Firestore delete trigger with retries

@@ -441,6 +441,17 @@
         }
       }
     },
+    "Archived squabbles" : {
+      "comment" : "Archived squabbles page: navigation title; also its row on the account page.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivált veszekedések"
+          }
+        }
+      }
+    },
     "Archived. Case closed." : {
       "comment" : "Toast after archiving a squabble.",
       "localizations" : {
@@ -1046,13 +1057,13 @@
         }
       }
     },
-    "Nobody can add anything any more, but the balances still count. You can reopen it later." : {
+    "Nobody can add anything any more, but the balances still count. It moves to Archived squabbles on your account page, where you can reopen it." : {
       "comment" : "Archive prompt: what archiving does.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Senki nem tehet hozzá semmit, de a tartozások továbbra is számítanak. Később újranyithatod."
+            "value" : "Senki nem tehet hozzá semmit, de a tartozások továbbra is számítanak. Átkerül a fiókod oldalán az Archivált veszekedések közé, ott újranyithatod."
           }
         }
       }
@@ -1087,6 +1098,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nem ment el. Koppints, és újrapróbáljuk."
+          }
+        }
+      }
+    },
+    "Nothing archived. Every squabble's still very much going." : {
+      "comment" : "Archived squabbles page: shown when there are none.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs semmi archiválva. Minden veszekedés javában zajlik."
           }
         }
       }

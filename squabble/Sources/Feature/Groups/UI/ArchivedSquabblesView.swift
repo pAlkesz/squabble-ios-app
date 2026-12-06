@@ -1,0 +1,39 @@
+import SwiftUI
+
+/// The archived squabbles, most recently active first, pushed from the account page: out of
+/// the way of the ones still going, but their balances still count on home. Each opens its
+/// squabble, read-only, where the creator can reopen or delete it.
+struct ArchivedSquabblesView: View {
+    @Environment(GroupsStore.self) private var groups
+
+    var body: some View {
+        ScrollView {
+            Group {
+                if groups.archivedGroups.isEmpty {
+                    empty
+                } else {
+                    SquabbleListCard(groups: groups.archivedGroups)
+                }
+            }
+            .animation(SquabbleRow.reorder, value: groups.archivedGroups.map(\.id))
+            .padding(16)
+            .frame(maxWidth: 640)
+            .frame(maxWidth: .infinity)
+        }
+        // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it.
+        .scrollEdgeEffectStyle(.soft, for: .top)
+        .navigationTitle(Text("Archived squabbles", comment: "Archived squabbles page: navigation title; also its row on the account page."))
+        .navigationBarTitleDisplayMode(.inline)
+        .foregroundStyle(.white)
+    }
+
+    /// Reached when the last one is reopened while this page is up.
+    private var empty: some View {
+        Text("Nothing archived. Every squabble's still very much going.", comment: "Archived squabbles page: shown when there are none.")
+            .font(.subheadline)
+            .foregroundStyle(.white.opacity(0.7))
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(.top, 40)
+    }
+}
