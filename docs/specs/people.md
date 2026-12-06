@@ -1,7 +1,8 @@
 # People
 
-**Status:** Draft. Not built. Depends on [Groups](groups.md). All product questions
-settled (Nov 2026).
+**Status:** Draft. Not built. Depends on [Groups](groups.md). The list and how it's kept
+were settled in Nov 2026; the People screen and a person's page (Dec 2026) still have open
+questions.
 
 ## Summary
 
@@ -25,8 +26,8 @@ social network: there are no friend requests, followers or feeds.
 - **New squabble → add members:** people first, then handle lookup, then an invite link.
   This is the main use.
 - **Home search:** results across squabbles and people.
-- **Later:** a person's page (shared squabbles, net balance with them) and the "friend
-  leaderboard" on the roadmap.
+- **The People screen** and **a person's page** (below).
+- **Later:** the friends leaderboard ([Games](games.md#leaderboard)).
 
 ## Data model
 
@@ -67,6 +68,56 @@ Functions (Admin SDK) do.
 - **Privacy:** only people you've shared a squabble with are listed, using profile fields
   that are already public. Nothing new is exposed.
 
+## The People screen (Dec 2026)
+
+Proposed Dec 6, 2026. A bare list of names would be thin. Sorted by money, it shows what no
+squabble page can: where you stand with one person across every squabble you share.
+
+- **Three sections:** **Owes you** and **You owe**, each with the amount in the home
+  currency, then **All square**, by `lastSharedAt`.
+- Each row: avatar, display name, handle, and the amount (or nothing when square).
+- Tapping a row pushes the person's page.
+
+## A person's page (Dec 2026)
+
+Proposed Dec 6, 2026.
+
+- **Where you stand:** the total with them, and below it the amount per shared squabble
+  (each row pushes that squabble).
+- **Settle up with them:** one button that steps through each squabble's settle-up with
+  them. Every payment is still recorded in its own squabble, at its plan's amount
+  ([Settling up](settlements.md)), so the money stays exact and no cross-squabble payment
+  type is needed.
+- **Remind them about all of it:** one reminder per squabble where they owe you, sent in one
+  go.
+- **Their payment details**, to copy, as shown in a squabble.
+- **History:** payments between the two of you, the squabbles you share, and how long they
+  usually take to pay you back.
+- **A playful status label** worked out from that history ("Pays before you ask",
+  "Fashionably late", "Chronic 'I'll get you next time'"). The tone rule applies: petty, never
+  mean.
+- **Squabble with them:** opens the two-person squabble with them, or creates one. This stands in
+  for private messages: a two-person squabble is already a chat that can hold bills, which
+  keeps the "every bill belongs to a squabble" rule ([Groups](groups.md#decisions-nov-2026)).
+- **Your record against them**, once [Games](games.md) exist.
+
+### Where the per-person amounts come from
+
+Squabbles store each member's overall balance, not who owes whom. "Anna owes you 34 €" is
+therefore **what each squabble's settle-up plan (`SettleUpPlan`) says**, summed across
+shared squabbles and converted to the home currency like home's total. The plan uses the
+fewest payments, so it can change as bills are added, and it may route money differently
+from who paid what: Anna can owe Bob for a dinner you paid. The screen has to present the
+amount as the plan's, not as a debt between the two of you.
+
 ## Open questions
 
-None at the product level.
+- Is the plan-based per-person amount clear enough, or does the person's page need to say
+  "according to the settle-up plan" in so many words?
+- Working out the amounts needs every shared squabble's balances. Home already listens to
+  all of the user's groups, so this should cost no extra reads; confirm when building.
+- What the history shows, and the thresholds behind each status label.
+- "Squabble with them" when several two-person squabbles with them exist: open the most
+  recently active one, or ask?
+- Where the People screen lives: a home tile with "See all" (today's layout) or a tab, if
+  the tab bar comes ([Home](home.md)).
