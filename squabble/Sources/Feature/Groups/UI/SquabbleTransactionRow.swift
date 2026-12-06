@@ -23,7 +23,7 @@ struct SquabbleTransactionRow: View {
                         .monospacedDigit()
                         .fixedSize()
                 }
-                subtitle
+                Text(verbatim: subtitle)
                     .font(.footnote)
                     .monospacedDigit()
                     .foregroundStyle(.white.opacity(0.65))
@@ -82,21 +82,16 @@ struct SquabbleTransactionRow: View {
         }
     }
 
-    /// The user's part of a bill in colour: green for what they lent, red for what they owe.
-    private var subtitle: Text {
+    private var subtitle: String {
         let when = showsTimeOnly
             ? item.date.formatted(date: .omitted, time: .shortened)
             : ActivityDate.text(for: item.date)
-        guard case .bill(let bill) = item else { return Text(verbatim: when) }
+        guard case .bill(let bill) = item else { return when }
         let side = BillSide(bill: bill, uid: me)
-        let part: Text = switch side {
-        case .youOwe:
-            Text(verbatim: "\(side.title(in: group)) \(side.amount.formatted())").foregroundStyle(Color.balanceRedTop)
-        case .owedToYou:
-            Text(verbatim: "\(side.title(in: group)) \(side.amount.formatted())").foregroundStyle(Color.backdropTop)
-        case .even, .notInvolved:
-            Text(verbatim: side.title(in: group))
+        let part = switch side {
+        case .youOwe, .owedToYou: "\(side.title(in: group)) \(side.amount.formatted())"
+        case .even, .notInvolved: side.title(in: group)
         }
-        return Text("\(when) · \(part)", comment: "Squabble info, a bill in Transactions: when it was added, then the user's part in it ('You lent 12 €').")
+        return String(localized: "\(when) · \(part)", comment: "Squabble info, a bill in Transactions: when it was added, then the user's part in it ('You lent 12 €').")
     }
 }

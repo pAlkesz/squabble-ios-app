@@ -12,7 +12,7 @@ struct SquabbleInfoView: View {
     @Environment(AuthSession.self) private var session
     @Environment(PreferencesStore.self) private var preferences
     @Environment(RatesStore.self) private var rates
-    @Environment(\.popToHome) private var popToHome
+    @Environment(\.closeSquabble) private var closeSquabble
     @Injected(\.inviteRepository) private var invites
     @Injected(\.groupCurrencyService) private var currencyService
     @Injected(\.connectivityMonitor) private var connectivity
@@ -495,7 +495,7 @@ struct SquabbleInfoView: View {
         switch confirmation {
         case .leave:
             perform { try groups.leave(group) }
-            popToHome()
+            closeSquabble(group.id)
         case .archive:
             perform { try groups.setArchived(true, group) }
             toast = SquabbleToast(
@@ -504,7 +504,7 @@ struct SquabbleInfoView: View {
             )
         case .delete:
             perform { try groups.delete(group) }
-            popToHome()
+            closeSquabble(group.id)
         case .resetLink:
             Task { await resetLink(of: group) }
         }

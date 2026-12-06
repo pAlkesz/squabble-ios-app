@@ -502,7 +502,7 @@ stutters on a device even when the simulator looks smooth.
   Dec 2026) is the squabble's settings, like Revolut's: Invite / Edit / Currency tiles, totals,
   the latest transactions, members' standing, pin to favourites (`PreferencesStore`, the full
   list's Pinned card), report, reset link, leave, archive (read-only; an Archived card in the
-  full list) and delete. Leaving or deleting pops home's stack (`\.popToHome`). Not yet:
+  full list) and delete. Leaving or deleting pops the squabble's pages off home's stack (`\.closeSquabble`), back to where it was opened from. Not yet:
   adding people by handle, removing others.
 - Scrolling screens opt into `.scrollEdgeEffectStyle(.soft, for: .top)`: iOS 26's soft
   fade under the bar, which iOS 27 no longer applies by default. Add it to every new

@@ -6,4 +6,12 @@ enum HomeRoute: Hashable {
     case squabbleInfo(id: String)
     case squabbleTransactions(id: String)
     case account(AccountPage)
+
+    /// The squabble a page belongs to, if any.
+    var groupID: String? {
+        switch self {
+        case .squabble(let id), .squabbleInfo(let id), .squabbleTransactions(let id): id
+        case .squabbles, .account: nil
+        }
+    }
 }

@@ -130,7 +130,11 @@ struct HomeView: View {
         .environment(debugBalances)
         #endif
         .environment(\.showAccountPage, ShowAccountPageAction { push(.account($0)) })
-        .environment(\.popToHome, PopToHomeAction { path.removeAll() })
+        .environment(\.closeSquabble, CloseSquabbleAction { groupID in
+            if let first = path.firstIndex(where: { $0.groupID == groupID }) {
+                path.removeSubrange(first...)
+            }
+        })
     }
 
     @ToolbarContentBuilder

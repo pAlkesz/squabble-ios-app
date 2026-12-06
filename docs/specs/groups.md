@@ -217,8 +217,8 @@ pointing at the row that asked for it.
 - **Transactions**, only once there are bills or payments: the latest three of either,
   newest first, as rows with an icon or the payer's avatar, the title ("Dinner", "Anna paid
   you"), the time and the user's part ("You lent 12,00 €", "You owe 4,00 €"), and the amount
-  on the right, on the same line as the title (as in Revolut's). The user's part is green
-  when they lent and red when they owe. A bill or payment opens its
+  on the right, on the same line as the title (as in Revolut's). No colours for lent or owed:
+  they clashed with the balance-tinted backdrop (tried Dec 2026). A bill or payment opens its
   details sheet. Read with two `limit(10)` listeners while the page is open (deleted ones
   come back too), merged on the device. With more than three, **See all** closes the card
   and pushes **Transactions**: every bill and payment grouped by day ("Today", "Yesterday",
@@ -278,7 +278,7 @@ under the reasons takes an optional note: trimmed, at most 500 characters, store
   archived. Confirmed first, naming who takes over for the creator. One write: the uid leaves
   `memberIds`, `members[uid].leftAt` is set and, for the creator, `createdBy` passes on
   ("Creator succession"). The last member leaving deletes the squabble instead. The page
-  pops back to home.
+  pops back to wherever the squabble was opened from (home or the full list).
 - **Archive** (creator): confirmed first; the prompt says balances still count, without
   listing them. Sets
   `archivedAt`; the composer gives way to an "Archived" note, the tiles are disabled, and
