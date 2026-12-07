@@ -35,11 +35,11 @@ struct SquabbleInvitationsTile: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: invitation.name)
                     .font(.body.weight(.semibold))
-                    .lineLimit(2)
+                    .lineLimit(1)
                 Text(verbatim: Self.invitedBy(invitation))
                     .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.6))
-                    .lineLimit(2)
+                    .lineLimit(1)
             }
             Spacer(minLength: 8)
             if joining == invitation.id {
