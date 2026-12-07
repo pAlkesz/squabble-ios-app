@@ -1,13 +1,15 @@
 import SwiftUI
 
 /// An invitation in a list of squabbles (docs/specs/groups.md, "Where invitations show"):
-/// laid out like `SquabbleRow`, with who sent it and when. Where a squabble's row has its balance
-/// tint, this one has a dashed outline, and its picture an envelope: not in yet. Opening it is
-/// how it's answered, so it carries no buttons.
+/// laid out like `SquabbleRow`, with who sent it and when. Its picture has an envelope: not in
+/// yet. Among squabbles (the full list) it also has a dashed outline where their rows have a
+/// balance tint, fading out the same way; home's Invitations tile needs no telling apart.
+/// Opening it is how it's answered, so it carries no buttons.
 struct SquabbleInvitationRow: View {
     let invitation: SquabbleInvitation
     var pictureSize: CGFloat = 56
     var secondaryOpacity = 0.6
+    var showsOutline = true
 
     var body: some View {
         HStack(spacing: 14) {
@@ -35,7 +37,9 @@ struct SquabbleInvitationRow: View {
         .foregroundStyle(.white)
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .background { outline }
+        .background {
+            if showsOutline { outline }
+        }
         .contentShape(.rect)
     }
 
@@ -50,14 +54,28 @@ struct SquabbleInvitationRow: View {
             .accessibilityHidden(true)
     }
 
-    /// Inset like `SquabbleRow`'s tint, and fading the same way from the left.
+    /// Inset like `SquabbleRow`'s tint and fading out to the right with its stops, so the two
+    /// read as the same shape; the dashes fade with it.
     private var outline: some View {
         let shape = RoundedRectangle(cornerRadius: SquabbleMetrics.cornerRadius)
         return shape
-            .fill(LinearGradient(colors: [.white.opacity(0.1), .white.opacity(0)], startPoint: .leading, endPoint: .trailing))
-            .overlay { shape.strokeBorder(.white.opacity(0.4), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])) }
+            .fill(Self.fade(0.12))
+            .overlay { shape.strokeBorder(Self.fade(0.55), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])) }
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
+    }
+
+    /// `SquabbleRow`'s tint stops (full, a third by the middle, none at the end), in white.
+    private static func fade(_ strength: Double) -> LinearGradient {
+        LinearGradient(
+            stops: [
+                .init(color: .white.opacity(strength), location: 0),
+                .init(color: .white.opacity(strength / 3), location: 0.55),
+                .init(color: .white.opacity(0), location: 1),
+            ],
+            startPoint: .leading,
+            endPoint: .trailing
+        )
     }
 
     static func invitedBy(_ invitation: SquabbleInvitation) -> String {

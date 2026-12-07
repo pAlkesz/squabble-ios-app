@@ -384,8 +384,10 @@ details, so the server does it:
   top and one left unanswered sinks. Pinned stays above it all, and an invitation can't be
   pinned.
 - **The row** (`SquabbleInvitationRow`): the picture with an envelope badge, the name, "Zoli
-  wants you in", and when it arrived on the right, on a dashed outline instead of a balance
-  tint, so it reads as not joined yet. One line each, no buttons.
+  wants you in", and when it arrived on the right. One line each, no buttons. In the full list
+  it also sits on a dashed outline where a squabble's row has its balance tint, the same shape
+  and fading out to the right the same way, so it reads as not joined yet among the squabbles.
+  Home's Invitations tile has no outline: everything on it is an invitation.
 
 **Opening an invitation: a read-only look inside** (Dec 7, 2026, after Messenger's message
 requests). The row pushes the squabble's own page (`SquabbleView`), with the chat history, bills

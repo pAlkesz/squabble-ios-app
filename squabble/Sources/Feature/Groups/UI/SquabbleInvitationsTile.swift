@@ -10,7 +10,7 @@ struct SquabbleInvitationsTile: View {
         HomeTile(title: Text("Invitations", comment: "Home: title of the tile listing invitations to squabbles.")) {
             ForEach(groups.invitations) { invitation in
                 NavigationLink(value: HomeRoute.invitation(id: invitation.id)) {
-                    SquabbleInvitationRow(invitation: invitation, pictureSize: 48)
+                    SquabbleInvitationRow(invitation: invitation, pictureSize: 48, showsOutline: false)
                 }
                 .buttonStyle(.plain)
                 .transition(SquabbleRow.arrival)
