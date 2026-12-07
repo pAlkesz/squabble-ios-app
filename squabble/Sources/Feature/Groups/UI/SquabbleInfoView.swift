@@ -284,6 +284,9 @@ struct SquabbleInfoView: View {
                     .padding(.vertical, 14)
                     .contentShape(.rect)
                     .padding(.vertical, -14)
+                    // Optical, not layout: its descender and colour make it read closer to the
+                    // card than the uppercase title beside it, which keeps the usual spacing.
+                    .offset(y: -2)
             }
             .buttonStyle(.plain)
         } rows: {

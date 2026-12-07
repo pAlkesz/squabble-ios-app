@@ -10,6 +10,7 @@ struct SquabbleView: View {
 
     @Environment(GroupsStore.self) private var groups
     @Environment(AuthSession.self) private var session
+    @Environment(NewSquabbleHandoff.self) private var newSquabble
     @State private var chat: ChatStore
     @State private var isNearTop = false
     @State private var isSettled = true
@@ -24,6 +25,7 @@ struct SquabbleView: View {
     @State private var openBill: OpenBill?
     @State private var openSettlement: OpenMessage?
     @State private var isSettlingUp = false
+    @State private var isAddingMembers = false
     /// A payment just brought the user to zero.
     @State private var isShowingSettledStamp = false
     @State private var reactionsOf: OpenMessage?
@@ -254,6 +256,18 @@ struct SquabbleView: View {
             DebugBalanceSlider(groupID: group.id, currencyCode: group.currencyCode)
         }
         #endif
+        .task {
+            // Just created: the add members sheet, to get people in from the start.
+            guard newSquabble.take(groupID) else { return }
+            // After the create sheet has gone and the push has landed: one sheet can't open
+            // while another is still leaving.
+            try? await Task.sleep(for: .milliseconds(650))
+            guard !Task.isCancelled else { return }
+            isAddingMembers = true
+        }
+        .sheet(isPresented: $isAddingMembers) {
+            AddMembersSheet(groupID: group.id)
+        }
         .sheet(item: $billForm, onDismiss: closeBillForm) { draft in
             if let uid = session.user?.id {
                 let form = BillFormView(draft: draft, group: group, uid: uid) { bill, isNew in

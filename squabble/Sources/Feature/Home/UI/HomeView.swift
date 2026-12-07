@@ -16,6 +16,7 @@ struct HomeView: View {
     @State private var rates = RatesStore()
     @State private var path: [HomeRoute] = []
     @State private var isCreatingSquabble = false
+    @State private var newSquabble = NewSquabbleHandoff()
     @State private var newSquabbleSource = NewSquabbleSource.homeToolbar
     @Namespace private var transitions
     #if DEBUG
@@ -80,7 +81,7 @@ struct HomeView: View {
                 switch route {
                 case .squabbles:
                     SquabbleListView(currencyCode: homeCurrencyCode) { id in
-                        push(.squabble(id: id))
+                        openNew(id)
                     }
                         .background { QuietBackdrop() }
                         .containerBackground(.clear, for: .navigation)
@@ -115,7 +116,7 @@ struct HomeView: View {
             .sheet(isPresented: $isCreatingSquabble) {
                 if let profile = session.profile {
                     NewSquabbleView(creator: profile, currencyCode: homeCurrencyCode) { id in
-                        push(.squabble(id: id))
+                        openNew(id)
                     }
                     .presentationBackground(Color.backdropDeep)
                     .tint(.white)
@@ -138,6 +139,7 @@ struct HomeView: View {
         .tint(.white)
         .environment(preferences)
         .environment(groups)
+        .environment(newSquabble)
         .environment(people)
         .environment(rates)
         #if DEBUG
@@ -200,6 +202,11 @@ struct HomeView: View {
     private func startSquabble(from source: NewSquabbleSource) {
         newSquabbleSource = source
         isCreatingSquabble = true
+    }
+
+    private func openNew(_ id: String) {
+        newSquabble.groupID = id
+        push(.squabble(id: id))
     }
 
     private func push(_ route: HomeRoute) {
