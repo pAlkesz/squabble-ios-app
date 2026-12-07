@@ -12,7 +12,7 @@ import { unlinkPeople } from "./people";
 
 export { linkPeople, updatePeopleCopies } from "./people";
 export { acceptInvitation, addMember, invitationGone, membersLeft, removeMember, withdrawInvitation } from "./members";
-export { copyCreatorPayment, migratePaymentCopies, updatePaymentCopies } from "./payments";
+export { copyCreatorPayment, updatePaymentCopies } from "./payments";
 
 initializeApp();
 

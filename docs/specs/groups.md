@@ -134,8 +134,8 @@ and only the Cloud Functions write them, from the member's own `users/{uid}/priv
 - `copyCreatorPayment`: a new squabble's creator (the app writes the squabble, offline too).
 - `addMember`, `acceptInvitation`, `joinGroup`: whoever joins, in the same transaction.
 - `membersLeft`: whoever is out of `memberIds` (left, removed, deleted) loses theirs.
-- Until Dec 2026 they were copied into the member entries; `migratePaymentCopies` (one-off)
-  moved them, and the rules no longer take `payment` on an entry. The app deletes a leftover
+- Until Dec 7, 2026 they were copied into the member entries; a one-off function moved them
+  that day and was deleted, and the rules no longer take `payment` on an entry. The app deletes a leftover
   one whenever it rewrites its entry.
 
 - A stale copy is acceptable: it's only a display name or avatar, and it heals the next
