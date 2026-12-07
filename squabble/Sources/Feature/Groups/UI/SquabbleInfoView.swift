@@ -20,7 +20,6 @@ struct SquabbleInfoView: View {
     @State private var isTitleInBar = false
     @State private var expandedMemberIDs: Set<String> = []
     @State private var showsAllMembers = false
-    @State private var isAddingPeople = false
     @State private var isEditing = false
     @State private var isPickingCurrency = false
     @State private var isChangingCurrency = false
@@ -97,9 +96,6 @@ struct SquabbleInfoView: View {
             }
         }
         .squabbleToast($toast)
-        .sheet(isPresented: $isAddingPeople) {
-            AddPeopleSheet(groupID: group.id)
-        }
         .sheet(isPresented: $isEditing) {
             SquabbleEditView(group: group)
                 .presentationBackground(Color.backdropDeep)
@@ -175,12 +171,7 @@ struct SquabbleInfoView: View {
 
     private func tiles(_ group: SquabbleGroup) -> some View {
         HStack(spacing: 10) {
-            SquabbleInfoTile(
-                title: Text("Add", comment: "Squabble info: tile that opens the sheet to add people, by People list, handle or invite link."),
-                systemImage: "person.badge.plus"
-            ) {
-                isAddingPeople = true
-            }
+            SquabbleInviteTile(group: group)
             SquabbleInfoTile(
                 title: Text("Edit", comment: "Squabble info: tile that opens the sheet to rename the squabble or change its picture."),
                 systemImage: "pencil"
@@ -285,6 +276,15 @@ struct SquabbleInfoView: View {
         let members = group.currentMembers
         let isCut = !showsAllMembers && members.count > Self.membersShown
         return section(Text("Members · \(members.count)", comment: "Squabble page: header above the members, with how many there are.")) {
+            NavigationLink(value: HomeRoute.squabbleMembers(id: group.id)) {
+                Text("Manage", comment: "Squabble info: link beside the members header that opens the members page, to add, remove or leave.")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color.backdropTop)
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+        } rows: {
             ForEach(isCut ? Array(members.prefix(Self.membersShown)) : members) { member in
                 SquabbleMemberRow(
                     member: member,
@@ -309,35 +309,8 @@ struct SquabbleInfoView: View {
                 seeAllButton {
                     withAnimation(.snappy) { showsAllMembers = true }
                 }
-            } else {
-                ForEach(group.invitedPeople) { person in
-                    invitedRow(person)
-                }
             }
         }
-    }
-
-    /// Someone with an open invitation: shown, dimmed, until they accept or decline.
-    private func invitedRow(_ person: InvitedPerson) -> some View {
-        HStack(spacing: 14) {
-            AvatarView(person.avatar, size: 44)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: person.displayName)
-                    .font(.callout.weight(.semibold))
-                    .lineLimit(1)
-                Text("Invited, thinking about it", comment: "Squabble info: under someone with an open invitation to the squabble.")
-                    .font(.footnote)
-                    .foregroundStyle(.white.opacity(0.65))
-            }
-            Spacer(minLength: 0)
-            Image(systemName: "envelope")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.white.opacity(0.5))
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        // Quieter than the members: not in yet.
-        .opacity(0.5)
     }
 
     /// The rest open in place: it's one card, not a page of its own.
@@ -424,8 +397,17 @@ struct SquabbleInfoView: View {
     }
 
     private func section(_ title: Text, @ViewBuilder rows: () -> some View) -> some View {
+        section(title, accessory: { EmptyView() }, rows: rows)
+    }
+
+    private func section(_ title: Text, @ViewBuilder accessory: () -> some View, @ViewBuilder rows: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            SquabbleSectionHeader(title)
+            HStack(alignment: .firstTextBaseline) {
+                SquabbleSectionHeader(title)
+                Spacer(minLength: 8)
+                accessory()
+                    .padding(.trailing, 16)
+            }
             VStack(spacing: 0) {
                 rows()
             }
@@ -637,9 +619,7 @@ struct SquabbleInfoView: View {
     private func title(of confirmation: Confirmation, in group: SquabbleGroup) -> Text {
         switch confirmation {
         case .leave:
-            group.memberIds == [me]
-                ? Text("Leave and delete “\(group.name)”?", comment: "Leave prompt when the user is the last member; the squabble's name.")
-                : Text("Leave “\(group.name)”?", comment: "Leave prompt: title; the squabble's name.")
+            SquabbleLeavePrompt.title(group, me: me)
         case .archive:
             Text("Archive “\(group.name)”?", comment: "Archive prompt: title; the squabble's name.")
         case .delete:
@@ -652,7 +632,7 @@ struct SquabbleInfoView: View {
     private func buttonLabel(of confirmation: Confirmation, in group: SquabbleGroup) -> Text {
         switch confirmation {
         case .leave:
-            Text("Leave", comment: "Leave prompt: the button that leaves.")
+            SquabbleLeavePrompt.buttonLabel
         case .archive:
             Text("Archive", comment: "Archive prompt: the button that archives.")
         case .delete:
@@ -665,15 +645,7 @@ struct SquabbleInfoView: View {
     private func message(of confirmation: Confirmation, in group: SquabbleGroup) -> String {
         switch confirmation {
         case .leave:
-            if group.memberIds == [me] {
-                return String(localized: "You're the last one here, so the squabble and everything in it goes with you.", comment: "Leave prompt when the user is the last member.")
-            }
-            let base = String(localized: "It disappears from your list. Its bills stay as they are.", comment: "Leave prompt: what leaving does.")
-            if group.createdBy == me, let me, let successor = group.successor(to: me) {
-                let name = BillText.name(of: successor, in: group)
-                return base + "\n\n" + String(localized: "\(name) takes over running it.", comment: "Leave prompt, for the creator: who becomes the creator; their name.")
-            }
-            return base
+            return SquabbleLeavePrompt.message(group, me: me)
         case .archive:
             return String(localized: "Nobody can add anything any more, but the balances still count. It moves to Archived squabbles on your account page, where you can reopen it.", comment: "Archive prompt: what archiving does.")
         case .delete:

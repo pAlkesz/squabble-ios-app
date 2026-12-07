@@ -26,8 +26,8 @@ social network: there are no friend requests, followers or feeds.
 
 ## Where it shows up
 
-- **Adding people to a squabble** (the info page's **Add** tile): people first, then handle
-  lookup, then the invite link. This is the main use.
+- **Adding people to a squabble** (**+** on a squabble's members page): the invite link, then
+  people, with a handle lookup when searching. This is the main use.
 - **Home search:** results across squabbles and people.
 - **The People screen** and **a person's page** (below).
 - **Later:** the friends leaderboard ([Games](games.md#leaderboard)).

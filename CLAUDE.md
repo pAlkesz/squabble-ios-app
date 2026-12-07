@@ -75,7 +75,7 @@ ObjC-based SDK, NoSQL modeling, `Sendable` friction under Swift 6.
   `firebase-admin`; `node_modules/` and the compiled `lib/` are gitignored). Deploy with
   `firebase deploy --only functions` — Claude deploys them itself, like the rules. Functions:
   `updateBalances`, `updateBalancesForSettlement`, `createInviteForNewGroup`, `deleteGroupData`, `linkPeople`,
-  `updatePeopleCopies` and `invitationGone` (Firestore triggers, retries on), `updateRates` (scheduled), the callables (`createInvite`, `resetInvite`, `previewInvite`, `joinGroup`, `addMember`, `acceptInvitation`, `changeGroupCurrency`, also
+  `updatePeopleCopies` and `invitationGone` (Firestore triggers, retries on), `updateRates` (scheduled), the callables (`createInvite`, `resetInvite`, `previewInvite`, `joinGroup`, `addMember`, `acceptInvitation`, `removeMember`, `changeGroupCurrency`, also
   first-generation, as the same service account) and `deleteUserData`, a first-generation `auth.user().onDelete` trigger (the
   newer API has no Auth delete trigger) with retries on, running as the Firebase Admin SDK
   service account (the project has no default Compute Engine account), which wipes `users/{uid}` and its
@@ -511,12 +511,15 @@ stutters on a device even when the simulator looks smooth.
   the latest transactions, members' standing, pin to favourites (`PreferencesStore`, the full
   list's Pinned card), report, reset link, leave, archive (read-only; listed under Archived squabbles on the account page, not in the
   full list) and delete. Leaving or deleting pops the squabble's pages off home's stack (`\.closeSquabble`), back to where it was opened from.
-  **Adding people** (Dec 6, 2026): the info page's Add tile opens `AddPeopleSheet`: the People
-  list (`Feature/People`: `PeopleStore`, owned by home, over `users/{uid}/people`), an exact handle
-  lookup, the invite link. Someone on the People list goes straight in (`addMember`); anyone else
-  gets an invitation, shown on home's Invitations tile (`SquabbleInvitationsTile`) to Join
-  (`acceptInvitation`) or decline. Not yet: removing others, withdrawing an invitation, the People
-  screen (spec in `docs/specs/people.md`).
+  The Invite tile shares the link through the system share sheet. **Members** (Dec 7, 2026):
+  **Manage** beside the members header pushes `SquabbleMembersView`, Revolut-style: leave on
+  your own row, remove (creator only, settled members only, `removeMember`) on the others, open
+  invitations below, and **+** opening `AddPeopleSheet` (Dec 6): share the link (QR, copy,
+  share), the People list (`Feature/People`: `PeopleStore`, owned by home, over
+  `users/{uid}/people`), an exact handle lookup. Someone on the People list goes straight in
+  (`addMember`); anyone else gets an invitation, shown on home's Invitations tile
+  (`SquabbleInvitationsTile`) to Join (`acceptInvitation`) or decline. Not yet: withdrawing an
+  invitation, the People screen (spec in `docs/specs/people.md`).
 - Scrolling screens opt into `.scrollEdgeEffectStyle(.soft, for: .top)`: iOS 26's soft
   fade under the bar, which iOS 27 no longer applies by default. Add it to every new
   scrolling page.

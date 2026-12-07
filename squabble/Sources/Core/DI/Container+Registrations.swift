@@ -33,6 +33,10 @@ extension Container {
         self { FirebaseGroupCurrencyService() }.singleton
     }
 
+    var memberRemovalService: Factory<MemberRemovalService> {
+        self { FirebaseMemberRemovalService() }.singleton
+    }
+
     var chatRepository: Factory<ChatRepository> {
         self { FirestoreChatRepository() }.singleton
     }

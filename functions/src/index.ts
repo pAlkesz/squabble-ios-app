@@ -11,7 +11,7 @@ import { deleteInvitations, stripInviter } from "./members";
 import { unlinkPeople } from "./people";
 
 export { linkPeople, updatePeopleCopies } from "./people";
-export { acceptInvitation, addMember, invitationGone } from "./members";
+export { acceptInvitation, addMember, invitationGone, removeMember } from "./members";
 
 initializeApp();
 

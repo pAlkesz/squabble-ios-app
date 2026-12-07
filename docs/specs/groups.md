@@ -13,7 +13,9 @@
   link, leaving, archiving and deleting (`deleteGroupData`).
 - **Built since (Dec 6, 2026):** adding people from People or by handle, and invitations
   (see "Adding people").
-- **Not built yet:** removing others (**Manage**), withdrawing an invitation.
+- **Built since (Dec 7, 2026):** the members page (**Manage**): leaving and removing others
+  (`removeMember`); the add-people sheet moved there, and the Invite tile shares the link.
+- **Not built yet:** withdrawing an invitation.
 
 In code a squabble is `SquabbleGroup` (`Feature/Groups`), because `Group` is taken by
 SwiftUI.
@@ -48,7 +50,9 @@ and in Firestore it's called a *group*; in the UI it's a *squabble*.
   squabble must be zero, so totals never break. Bills they were part of stay unchanged.
   **The app enforces this check, not the server.** A tampered app could skip it, but the
   bills stay intact either way, so no money record is lost.
-- **Only the creator can remove other members.** Any member can remove themselves.
+- **Only the creator can remove other members.** Any member can remove themselves. Removing
+  someone goes through the `removeMember` function, which checks they're settled (Dec 7,
+  2026), unlike leaving.
 - **The creator role passes on.** If the creator leaves or deletes their account, the
   member who joined earliest becomes the creator. A squabble always has someone in charge.
 - **The creator can delete or archive a squabble at any time, even with open balances.**
@@ -205,8 +209,10 @@ pointing at the row that asked for it.
 - **Header:** the 88 pt picture, the name, the invite link. The name scrolls under the bar,
   and the bar's title fades in once it has passed.
 - **Three tiles** in a row (icon over a one-line label, so all three line up):
-  - **Add** opens the add-people sheet ("Adding people"), which also leads to the invite
-    link.
+  - **Invite** opens the system share sheet with the invite link and a line of text
+    ("Join … on Squabble. Bring your wallet."). Until the link is known (never made, and
+    offline) it opens the invite sheet instead, which can retry. Adding people by name or
+    handle is on the members page (decided Dec 7, 2026: it was an **Add** tile for a day).
   - **Edit** opens a sheet for the name (presets as on creation) and the picture (photo or
     drawing, the same picker as creation). Any member can, as the rules already allow.
     A photo needs a connection, as at creation.
@@ -250,7 +256,8 @@ pointing at the row that asked for it.
   20 reminders; offline it starts polite) and says "Nudge sent". A payment the user owes
   gets **Settle up**, opening the settle-up sheet with that payment picked; marking it paid
   records the payment and stamps "SETTLED" at zero, as from the chat.
-  **Manage** in the header arrives with adding and removing people.
+  **Manage**, a green link on the right of the header, pushes the members page ("Members
+  page"). Open invitations show there, not here.
 - **Settings card:**
   - **Pin to favourites** / **Unpin from favourites** (see "Pinning").
   - **Reset invite link** (creator only, with a confirmation; calls `resetInvite`).
@@ -305,14 +312,42 @@ under the reasons takes an optional note: trimmed, at most 500 characters, store
   `invites/{code}` (decided Dec 2026 over a callable, which would need a connection).
   Reports about it stay.
 
+## Members page
+
+**Built Dec 7, 2026** (`SquabbleMembersView`, after Revolut's). Pushed from **Manage** on the
+info page: a large "Members" title, **+** in the bar (opens the add-people sheet; not while
+archived), then one card of every current member: avatar, name ("You" for the user), the
+"Started it" tag on the creator, the handle. On the right:
+
+- **The user's own row:** a leave button (door icon). Same rules and prompt as **Leave
+  squabble** on the info page ("Leaving, archiving, deleting").
+- **Everyone else's, for the creator only:** a remove button (bin icon). Someone who still owes
+  or is owed gets the "Not so fast" alert instead; otherwise a confirmation ("Remove Anna from
+  …?": the squabble leaves their list, their bills stay, they can be added back), then the
+  **`removeMember`** callable. Needs a connection.
+- No buttons on an archived squabble.
+
+Below, an **Invited** card lists open invitations, dimmed, with "Invited, thinking about it".
+
+**`removeMember`** (creator only) does what leaving does, for someone else: the uid leaves
+`memberIds` and their entry gets `leftAt`. It refuses anyone but the creator, removing
+yourself (that's leaving), an archived squabble, and a member whose balance isn't zero (the
+server checks this, unlike leaving). Removing someone already gone does nothing. A function
+rather than a rule: a rule can't tell which member's entry it should check. They stay on
+People lists, so adding them back puts them straight in.
+
 ## Adding people
 
-**Built Dec 6, 2026.** The info page's **Add** tile opens `AddPeopleSheet`:
+**Built Dec 6, 2026; laid out like Revolut's since Dec 7.** **+** on the members page opens
+`AddPeopleSheet`: a large "Add people" title with "Invite anyone, even if they're not on
+Squabble yet" under it, the system search field ("Name or @handle"), then:
 
-- **Your People list** ([People](people.md)), current members left out, with the system
-  search field filtering it (`PeopleSearch`).
+- **Share with anyone** (hidden while searching): round **Show QR** (the invite sheet),
+  **Copy link** and **Share** (the system share sheet) buttons. Copy and Share wait for the
+  link.
 - **An exact handle lookup** when the search is a valid handle nobody on the list has.
-- **The invite link** at the bottom, for anyone else, opening the invite sheet.
+- **Your People list** ([People](people.md)), current members left out, filtered by the
+  search (`PeopleSearch`).
 
 Tapping a person calls the **`addMember`** callable (needs a connection; the sheet says so
 offline). The adder can't write someone else's entry (only their own) or read their payment
@@ -465,7 +500,8 @@ Rules around it:
 
 **Deployed:** read, create, updating your own entry (Nov 2026); renaming and the picture,
 leaving, archiving and reopening, deleting, and closed chapters (Dec 3, 2026); invitations
-and People lists (Dec 6, 2026). Removing others is still planned.
+and People lists (Dec 6, 2026). Removing others goes through `removeMember` (Dec 7, 2026),
+not a rule.
 
 - At creation, the picture is shape-checked: a drawing id of the right shape on a known
   background,
@@ -485,7 +521,8 @@ and People lists (Dec 6, 2026). Removing others is still planned.
   - rename the group or change its picture (a new photo must be in the caller's own
     `groupImages/` folder; its currency changes only through `changeGroupCurrency`)
 - **Creator only:** set (to now) or clear `archivedAt`, also while archived; reset
-  `inviteCode`; remove other members; and delete the group, archived or not. The last member
+  `inviteCode`; and delete the group, archived or not. Removing others is the
+  `removeMember` function's, not a rule's. The last member
   may delete it too, by leaving.
 - **No `inviteCode` reads for non-members.** Joining only happens through `joinGroup`,
   which runs as the Admin SDK, so the rules never let a non-member write.

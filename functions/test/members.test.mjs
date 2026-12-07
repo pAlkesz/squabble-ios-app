@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { test } from "node:test";
+
+const require = createRequire(import.meta.url);
+const { removalRefusal } = require("../lib/members.js");
+
+const group = { createdBy: "anna", memberIds: ["anna", "bela", "cili"], balances: { cili: -500, anna: 500 } };
+
+test("the creator removes a settled member", () => {
+  assert.equal(removalRefusal(group, "anna", "bela"), undefined);
+});
+
+test("nobody removes someone who still owes or is owed", () => {
+  assert.deepEqual(removalRefusal(group, "anna", "cili"), ["failed-precondition", "unsettled"]);
+});
+
+test("only the creator removes others", () => {
+  assert.deepEqual(removalRefusal(group, "bela", "cili"), ["permission-denied", "not-creator"]);
+  assert.deepEqual(removalRefusal(group, "zoli", "bela"), ["permission-denied", "not-member"]);
+  assert.deepEqual(removalRefusal(undefined, "anna", "bela"), ["permission-denied", "not-member"]);
+});
+
+test("the creator leaves rather than removing themselves", () => {
+  assert.deepEqual(removalRefusal(group, "anna", "anna"), ["invalid-argument", "self"]);
+});
+
+test("an archived squabble keeps its members", () => {
+  assert.deepEqual(removalRefusal({ ...group, archivedAt: new Date() }, "anna", "bela"), ["failed-precondition", "archived"]);
+});

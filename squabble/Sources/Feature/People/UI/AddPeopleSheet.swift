@@ -1,9 +1,11 @@
 import FactoryKit
 import SwiftUI
+import UIKit
 
-/// Adds people to a squabble (docs/specs/groups.md, "Adding people"): the user's People list,
-/// searchable, an exact handle lookup for anyone else, and the invite link at the bottom.
-/// People on the list go straight in; someone found by handle gets an invitation.
+/// Adds people to a squabble (docs/specs/groups.md, "Adding people"), opened from + on the
+/// members page and laid out like Revolut's: the invite link to show, copy or share, then the
+/// user's People list, searchable, and an exact handle lookup for anyone else. People on the
+/// list go straight in; someone found by handle gets an invitation.
 struct AddPeopleSheet: View {
     let groupID: String
 
@@ -19,8 +21,10 @@ struct AddPeopleSheet: View {
     @State private var startingMembers: Set<String>?
     @State private var adding: Set<String> = []
     @State private var added: Set<String> = []
-    @State private var isShowingLink = false
+    @State private var isShowingQRCode = false
+    @State private var fetchedCode: String?
     @State private var failure: String?
+    @State private var toast: SquabbleToast?
 
     private enum Lookup: Equatable {
         case idle
@@ -38,7 +42,8 @@ struct AddPeopleSheet: View {
                 }
             }
             .navigationTitle(Text("Add people", comment: "Add people sheet: title."))
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationSubtitle(Text("Invite anyone, even if they're not on Squabble yet", comment: "Add people sheet: under the title."))
+            .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(role: .close) { dismiss() }
@@ -53,9 +58,14 @@ struct AddPeopleSheet: View {
             }
         }
         .task(id: handleToLookUp) { await lookUp(handleToLookUp) }
-        .sheet(isPresented: $isShowingLink) {
+        .task {
+            guard groups.group(id: groupID)?.inviteCode == nil else { return }
+            fetchedCode = try? await invites.inviteCode(for: groupID)
+        }
+        .sheet(isPresented: $isShowingQRCode) {
             SquabbleInviteSheet(groupID: groupID)
         }
+        .squabbleToast($toast)
         .alert(
             Text("Couldn't add them", comment: "Add people sheet: title of the alert when adding someone failed."),
             isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })
@@ -79,32 +89,13 @@ struct AddPeopleSheet: View {
                     lookupRow(group)
                 }
             }
+            // Searching is about finding someone; the link is for when you're not.
+            if query.isEmpty {
+                shareSection(group)
+            }
             // While a handle is being looked up, "nobody by that name" only gets in the way.
             if !(candidates.isEmpty && handleToLookUp != nil) {
                 peopleSection(candidates, in: group)
-            }
-            Section {
-                Button {
-                    isShowingLink = true
-                } label: {
-                    HStack(spacing: 14) {
-                        Image(systemName: "qrcode")
-                            .font(.callout.weight(.medium))
-                            .frame(width: 44, height: 44)
-                            .background(.white.opacity(0.1), in: .circle)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Invite with a link", comment: "Add people sheet: row that opens the invite link and QR code.")
-                                .font(.body.weight(.semibold))
-                            Text("For anyone not on Squabble yet", comment: "Add people sheet: under 'Invite with a link'.")
-                                .font(.subheadline)
-                                .foregroundStyle(.white.opacity(0.6))
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .listRowBackground(Color.white.opacity(0.08))
             }
         }
         .scrollContentBackground(.hidden)
@@ -122,6 +113,66 @@ struct AddPeopleSheet: View {
         )
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
+    }
+
+    /// Show QR, Copy link and Share, as round buttons in one row, like Revolut's.
+    private func shareSection(_ group: SquabbleGroup) -> some View {
+        let url = (group.inviteCode ?? fetchedCode).flatMap(InviteLink.url(code:))
+        return Section {
+            HStack(alignment: .top, spacing: 8) {
+                shareButton(Text("Show QR", comment: "Add people sheet: opens the invite QR code."), systemImage: "qrcode") {
+                    isShowingQRCode = true
+                }
+                shareButton(Text("Copy link", comment: "Add people sheet: copies the invite link."), systemImage: "link") {
+                    guard let url else { return }
+                    // SwiftUI has no pasteboard API of its own.
+                    UIPasteboard.general.url = url
+                    toast = .copied
+                }
+                .disabled(url == nil)
+                Group {
+                    if let url {
+                        ShareLink(
+                            item: url,
+                            subject: Text(verbatim: group.name),
+                            message: Text("Join “\(group.name)” on Squabble. Bring your wallet.", comment: "Invite share sheet: the message that goes with the link; the squabble's name.")
+                        ) {
+                            shareLabel(Text("Share", comment: "Add people sheet: opens the share sheet with the invite link."), systemImage: "square.and.arrow.up")
+                        }
+                    } else {
+                        shareLabel(Text("Share", comment: "Add people sheet: opens the share sheet with the invite link."), systemImage: "square.and.arrow.up")
+                            .opacity(0.4)
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.vertical, 8)
+            .listRowBackground(Color.white.opacity(0.08))
+        } header: {
+            Text("Share with anyone", comment: "Add people sheet: header above the invite link's QR, copy and share buttons.")
+        }
+    }
+
+    private func shareButton(_ title: Text, systemImage: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            shareLabel(title, systemImage: systemImage)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func shareLabel(_ title: Text, systemImage: String) -> some View {
+        VStack(spacing: 8) {
+            Image(systemName: systemImage)
+                .font(.title3.weight(.medium))
+                .frame(width: 52, height: 52)
+                .background(.white.opacity(0.12), in: .circle)
+            title
+                .font(.footnote.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity)
+        .contentShape(.rect)
     }
 
     private func peopleSection(_ candidates: [Person], in group: SquabbleGroup) -> some View {
@@ -148,7 +199,7 @@ struct AddPeopleSheet: View {
     private var emptyPeople: some View {
         Text(verbatim:
             query.isEmpty
-                ? String(localized: "Nobody yet. Find someone by their @handle, or send them the link.", comment: "Add people sheet: the People list is empty.")
+                ? String(localized: "Nobody yet. Find someone by their @handle, or share the link.", comment: "Add people sheet: the People list is empty.")
                 : String(localized: "Nobody by that name. Try their exact @handle.", comment: "Add people sheet: the search matched nobody on the People list.")
         )
         .font(.subheadline)

@@ -81,6 +81,45 @@ export const addMember = callable.onCall(async (data, context) => {
   return { status };
 });
 
+/**
+ * Why `caller` may not remove `uid` from the group, or `undefined` if they may: only the
+ * creator removes others, never in an archived squabble, and only someone who's settled.
+ */
+export function removalRefusal(group: DocumentData | undefined, caller: string, uid: string): [functions.https.FunctionsErrorCode, string] | undefined {
+  const memberIds: string[] = group?.memberIds ?? [];
+  if (!group || !memberIds.includes(caller)) return ["permission-denied", "not-member"];
+  if (group.createdBy !== caller) return ["permission-denied", "not-creator"];
+  if (uid === caller) return ["invalid-argument", "self"];
+  if (group.archivedAt) return ["failed-precondition", "archived"];
+  if ((group.balances?.[uid] ?? 0) !== 0) return ["failed-precondition", "unsettled"];
+  return undefined;
+}
+
+/**
+ * The creator removes a settled member, as if they had left: out of `memberIds`, their entry
+ * kept with `leftAt`. Removing someone who's already gone changes nothing. A function rather
+ * than a rule, because a rule can't name which entry it should check, and so the server
+ * checks the balance.
+ */
+export const removeMember = callable.onCall(async (data, context) => {
+  const caller = requireUid(context);
+  const groupId = requireString(data?.groupId, "groupId");
+  const uid = requireString(data?.uid, "uid");
+  const db = getFirestore();
+  const group = db.doc(`groups/${groupId}`);
+  await db.runTransaction(async (transaction) => {
+    const groupData = (await transaction.get(group)).data();
+    if (groupData && !(groupData.memberIds ?? []).includes(uid) && groupData.createdBy === caller) return;
+    const refusal = removalRefusal(groupData, caller, uid);
+    if (refusal) refuse(...refusal);
+    transaction.update(group, {
+      memberIds: FieldValue.arrayRemove(uid),
+      [`members.${uid}.leftAt`]: FieldValue.serverTimestamp(),
+    });
+  });
+  return {};
+});
+
 /** The invited person joins, as `joinGroup` adds someone, and the invitation goes. */
 export const acceptInvitation = callable.onCall(async (data, context) => {
   const uid = requireUid(context);

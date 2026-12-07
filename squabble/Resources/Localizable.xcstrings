@@ -387,7 +387,7 @@
       }
     },
     "Add" : {
-      "comment" : "Squabble info: tile that opens the sheet to add people. Add people sheet: button that adds someone from the People list to the squabble.",
+      "comment" : "Add people sheet: button that adds someone from the People list to the squabble.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
@@ -892,17 +892,6 @@
         }
       }
     },
-    "For anyone not on Squabble yet" : {
-      "comment" : "Add people sheet: under 'Invite with a link'.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Annak, aki még nincs a Squabble-ön"
-          }
-        }
-      }
-    },
     "Friendly reminder" : {
       "comment" : "Reminder in the chat: the pill on a first nudge to pay.",
       "localizations" : {
@@ -948,7 +937,7 @@
       }
     },
     "Invite" : {
-      "comment" : "Add people sheet: button that invites someone found by handle, who then accepts or declines.",
+      "comment" : "Squabble info: tile that opens the share sheet with the invite link. Add people sheet: button that invites someone found by handle, who then accepts or declines.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
@@ -969,19 +958,8 @@
         }
       }
     },
-    "Invite with a link" : {
-      "comment" : "Add people sheet: row that opens the invite link and QR code.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Meghívás linkkel"
-          }
-        }
-      }
-    },
     "Invited" : {
-      "comment" : "Add people sheet: the person has an open invitation to the squabble.",
+      "comment" : "Add people sheet: the person has an open invitation to the squabble. Members page: header above the people with an open invitation.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
@@ -1251,17 +1229,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nincs ilyen felhasználó: %@. Nézd meg, jól írtad-e, vagy küldd el neki a linket."
-          }
-        }
-      }
-    },
-    "Nobody yet. Find someone by their @handle, or send them the link." : {
-      "comment" : "Add people sheet: the People list is empty.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Még senki. Keress rá valakire a @felhasználónevével, vagy küldd el neki a linket."
           }
         }
       }
@@ -4091,7 +4058,7 @@
       }
     },
     "Remove" : {
-      "comment" : "Payment method row: delete button accessibility label.",
+      "comment" : "Payment method row: delete button accessibility label. Remove member prompt: the button that removes them.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
@@ -5385,6 +5352,171 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mindenkinek nulla rész. Merész, de valakinek fizetnie kell."
+          }
+        }
+      }
+    },
+    "Copy link" : {
+      "comment" : "Add people sheet: copies the invite link.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link másolása"
+          }
+        }
+      }
+    },
+    "Invite anyone, even if they're not on Squabble yet" : {
+      "comment" : "Add people sheet: under the title.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bárkit meghívhatsz, akkor is, ha még nincs a Squabble-ön"
+          }
+        }
+      }
+    },
+    "Join “%@” on Squabble. Bring your wallet." : {
+      "comment" : "Invite share sheet: the message that goes with the link; the squabble's name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Csatlakozz ide a Squabble-ön: „%@”. Pénztárcát hozz!"
+          }
+        }
+      }
+    },
+    "Manage" : {
+      "comment" : "Squabble info: link beside the members header that opens the members page, to add, remove or leave.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kezelés"
+          }
+        }
+      }
+    },
+    "Members" : {
+      "comment" : "Members page: title.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tagok"
+          }
+        }
+      }
+    },
+    "Nobody yet. Find someone by their @handle, or share the link." : {
+      "comment" : "Add people sheet: the People list is empty.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Még senki. Keress rá valakire a @felhasználónevével, vagy oszd meg a linket."
+          }
+        }
+      }
+    },
+    "Remove %@" : {
+      "comment" : "Members page, VoiceOver: the button that removes a member; their name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ eltávolítása"
+          }
+        }
+      }
+    },
+    "Remove %@ from “%@”?" : {
+      "comment" : "Remove member prompt: title; the member's name, then the squabble's.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ eltávolítása innen: „%2$@”?"
+          }
+        }
+      }
+    },
+    "Removing someone needs an internet connection." : {
+      "comment" : "Removing a member: offline.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valakit kitenni csak internettel lehet."
+          }
+        }
+      }
+    },
+    "Share" : {
+      "comment" : "Add people sheet: opens the share sheet with the invite link.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megosztás"
+          }
+        }
+      }
+    },
+    "Share with anyone" : {
+      "comment" : "Add people sheet: header above the invite link's QR, copy and share buttons.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megosztás bárkivel"
+          }
+        }
+      }
+    },
+    "Show QR" : {
+      "comment" : "Add people sheet: opens the invite QR code.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QR-kód"
+          }
+        }
+      }
+    },
+    "Shown the door" : {
+      "comment" : "Toast after removing someone from a squabble.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kitessékelve"
+          }
+        }
+      }
+    },
+    "The squabble disappears from their list. Their bills stay as they are, and you can add them back later." : {
+      "comment" : "Remove member prompt: what removing does.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A squabble eltűnik a listájáról. A számlái maradnak, ahogy vannak, és később visszaveheted."
+          }
+        }
+      }
+    },
+    "They still owe or are owed money here. Settle up first, then show them the door." : {
+      "comment" : "Removing a member: refused while their balance isn't zero.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Még tartozik, vagy neki tartoznak. Előbb rendezzétek, aztán mutathatod neki az ajtót."
           }
         }
       }
