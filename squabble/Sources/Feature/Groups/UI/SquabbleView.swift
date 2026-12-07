@@ -184,15 +184,11 @@ struct SquabbleView: View {
     }
 
     private var invitationGone: some View {
-        ContentUnavailableView {
-            Label {
-                Text("This invitation is gone", comment: "Invitation page: the invitation was withdrawn or answered elsewhere.")
-            } icon: {
-                Image(systemName: "envelope.open")
-            }
-        } description: {
-            Text("They took it back, or you already answered it.", comment: "Invitation page: why the invitation is gone.")
-        }
+        SquabblePlaceholder(
+            systemImage: "envelope.open",
+            title: Text("This invitation is gone", comment: "Invitation page: the invitation was withdrawn or answered elsewhere."),
+            message: Text("They took it back, or you already answered it.", comment: "Invitation page: why the invitation is gone.")
+        )
     }
 
     private var heldBottom: CGFloat? {

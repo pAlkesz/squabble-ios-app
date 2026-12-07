@@ -65,15 +65,11 @@ struct SquabbleInvitationsView: View {
     }
 
     private var empty: some View {
-        ContentUnavailableView {
-            Label {
-                Text("No invitations", comment: "Invitations page: title when every invitation has been answered.")
-            } icon: {
-                Image(systemName: "envelope.open")
-            }
-        } description: {
-            Text("Nobody wants you right now. Give it time.", comment: "Invitations page: under the title when there are no invitations left.")
-        }
+        SquabblePlaceholder(
+            systemImage: "envelope.open",
+            title: Text("No invitations", comment: "Invitations page: title when every invitation has been answered."),
+            message: Text("Nobody wants you right now. Give it time.", comment: "Invitations page: under the title when there are no invitations left.")
+        )
     }
 
     @ViewBuilder

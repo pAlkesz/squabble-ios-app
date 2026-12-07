@@ -244,7 +244,7 @@ groups/{gid}/messages/{messageId}
   once it answers. Never an error: offline only means waiting, and Firestore keeps trying. The timeline then
   fades in (0.3 s) instead of popping up; a chat the cache answers at once just appears.
 - **Load errors** (Dec 2026), the server refusing rather than being slow: with nothing cached,
-  `ChatLoadFailedView` (the bird, still and dimmed, "The chat won't load" and a white **Try again** button, which
+  `ChatLoadFailedView` (the thinking bird, `SquabblePlaceholder`, with an exclamation mark in its bubble, "The chat won't load" and a white **Try again** button, which
   starts listening again); with cached messages on screen, they stay and a "The chat stopped
   updating" pill with **Retry** sits at the top (`ChatStoppedNotice`). An older page that fails
   is only logged; scrolling back to the top asks again.

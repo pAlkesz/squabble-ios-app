@@ -404,7 +404,7 @@ details, so the server does it:
   fail (deleted, full, offline) stay selected and are listed in an alert; declining asks first
   ("Decline 3 invitations?") and then goes through the cache, offline too. Once none are left
   (answered here, or joined from an invitation's own page and come back) the page stays, with a
-  "No invitations" empty state and selection mode closed, rather than popping itself: going
+  "No invitations" empty state (the shared `SquabblePlaceholder`) and selection mode closed, rather than popping itself: going
   back to it and then jumping home felt broken.
 - **The full squabbles list**, among the squabbles, in time order: an invitation sorts by
   when it arrived (`invitedAt`), a squabble by its last activity, so a new one lands near the

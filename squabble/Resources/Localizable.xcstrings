@@ -1245,17 +1245,6 @@
         }
       }
     },
-    "Nothing archived. Every squabble's still very much going." : {
-      "comment" : "Archived squabbles page: shown when there are none.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nincs semmi archiválva. Minden veszekedés javában zajlik."
-          }
-        }
-      }
-    },
     "Nothing to settle right now. Suspicious." : {
       "comment" : "Settle up: the plan has no payments for the user, e.g. while balances are still being worked out.",
       "localizations" : {
@@ -5975,6 +5964,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Most épp senki nem akar téged. Adj neki időt."
+          }
+        }
+      }
+    },
+    "Nothing archived" : {
+      "comment" : "Archived squabbles page: title when there are none.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs semmi archiválva"
+          }
+        }
+      }
+    },
+    "Every squabble's still very much going." : {
+      "comment" : "Archived squabbles page: under the title when there are none.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minden veszekedés javában zajlik."
           }
         }
       }
