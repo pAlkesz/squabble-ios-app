@@ -1,6 +1,6 @@
 import { type DocumentData, FieldValue, getFirestore } from "firebase-admin/firestore";
 import * as functions from "firebase-functions/v1";
-import { callable, maxMembers, memberEntry, publicProfile, requireString, requireUid, retrying } from "./common";
+import { addMembershipLine, callable, maxMembers, memberEntry, publicProfile, requireString, requireUid, retrying } from "./common";
 
 // Adding people to a squabble (docs/specs/groups.md, "Adding people"). Someone on the adder's
 // People list goes straight in; anyone else gets users/{uid}/invitations/{groupId} and an
@@ -58,6 +58,7 @@ export const addMember = callable.onCall(async (data, context) => {
         transaction.delete(invitation);
       }
       transaction.update(group, update);
+      addMembershipLine(transaction, groupId, "added", caller, uid, profile.displayName);
       return "added";
     }
 
@@ -78,6 +79,7 @@ export const addMember = callable.onCall(async (data, context) => {
     transaction.update(group, {
       [`invited.${uid}`]: { ...publicProfile(profile), invitedBy: caller, invitedAt: FieldValue.serverTimestamp() },
     });
+    addMembershipLine(transaction, groupId, "invited", caller, uid, profile.displayName);
     return "invited";
   });
   return { status };
@@ -118,6 +120,7 @@ export const removeMember = callable.onCall(async (data, context) => {
       memberIds: FieldValue.arrayRemove(uid),
       [`members.${uid}.leftAt`]: FieldValue.serverTimestamp(),
     });
+    addMembershipLine(transaction, groupId, "removed", caller, uid, groupData?.members?.[uid]?.displayName);
   });
   return {};
 });
@@ -150,6 +153,7 @@ export const withdrawInvitation = callable.onCall(async (data, context) => {
     if (groupData?.invited?.[uid] === undefined) return;
     transaction.delete(db.doc(`users/${uid}/invitations/${groupId}`));
     transaction.update(group, { [`invited.${uid}`]: FieldValue.delete() });
+    addMembershipLine(transaction, groupId, "withdrawn", caller, uid, groupData?.invited?.[uid]?.displayName);
   });
   return {};
 });
@@ -192,6 +196,7 @@ export const acceptInvitation = callable.onCall(async (data, context) => {
       updatedAt: FieldValue.serverTimestamp(),
     });
     transaction.delete(invitation);
+    addMembershipLine(transaction, groupId, "joined", uid, uid, profile.displayName);
     return false;
   });
   if (isGone) refuse("not-found", "gone");
@@ -209,8 +214,12 @@ export const invitationGone = retrying
     const group = getFirestore().doc(`groups/${groupId}`);
     await getFirestore().runTransaction(async (transaction) => {
       const data = (await transaction.get(group)).data();
-      if (data?.invited?.[uid] === undefined) return;
+      const invited = data?.invited?.[uid];
+      if (invited === undefined) return;
       transaction.update(group, { [`invited.${uid}`]: FieldValue.delete() });
+      // Joining and withdrawing take the entry off themselves, with their own line; what's
+      // left is the invitation going unanswered: declined, or the account deleted.
+      if (!(data?.memberIds ?? []).includes(uid)) addMembershipLine(transaction, groupId, "declined", uid, uid, invited.displayName);
     });
   });
 

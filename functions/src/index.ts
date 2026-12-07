@@ -6,7 +6,7 @@ import { getStorage } from "firebase-admin/storage";
 import * as functions from "firebase-functions/v1";
 import { type BillData, computeBalances, type SettlementData, currentFrozen, freeze, isInChapter, refreshedFrozen, sameBalances, sameIDs, sameTotals } from "./balances";
 import { parseRates, parseWideRates, type Rates, withWideRates } from "./rates";
-import { callable, maxMembers, memberEntry, requireString, requireUid } from "./common";
+import { addMembershipLine, callable, maxMembers, memberEntry, requireString, requireUid } from "./common";
 import { deleteInvitations, stripInviter } from "./members";
 import { unlinkPeople } from "./people";
 
@@ -277,6 +277,7 @@ export const deleteUserData = functions
     }
 
     await scrubReports(uid);
+    await scrubMembershipLines(uid);
 
     await getStorage().bucket().deleteFiles({ prefix: `avatars/${uid}/` });
 
@@ -318,6 +319,17 @@ async function leaveAsDeletedMember(group: FirebaseFirestore.DocumentReference, 
     return false;
   });
   if (isEmpty) await deleteGroup(group);
+}
+
+/**
+ * Blanks the name copied into membership lines about the user, in every squabble, including
+ * ones they were only invited to (docs/specs/chat.md, "Membership lines").
+ */
+async function scrubMembershipLines(uid: string): Promise<void> {
+  const lines = await getFirestore().collectionGroup("messages").where("subjectId", "==", uid).get();
+  const writer = getFirestore().bulkWriter();
+  for (const line of lines.docs) writer.update(line.ref, { subjectName: "" });
+  await writer.close();
 }
 
 /**
@@ -544,6 +556,7 @@ export const joinGroup = callable.onCall(async (data, context) => {
       transaction.delete(db.doc(`users/${uid}/invitations/${group.id}`));
     }
     transaction.update(group, update);
+    addMembershipLine(transaction, group.id, "joined", uid, uid, profile.displayName);
   });
   return { groupId: group.id };
 });

@@ -1,4 +1,4 @@
-import { type DocumentData, FieldValue } from "firebase-admin/firestore";
+import { type DocumentData, FieldValue, getFirestore } from "firebase-admin/firestore";
 import * as functions from "firebase-functions/v1";
 
 /**
@@ -42,6 +42,33 @@ export function memberEntry(profile: DocumentData, payment: DocumentData | undef
   };
   if (typeof profile.handle === "string") entry.handle = profile.handle;
   return entry;
+}
+
+/** A membership line in a squabble's chat (docs/specs/chat.md, "Membership lines"). */
+export type MembershipEvent = "invited" | "added" | "joined" | "declined" | "withdrawn" | "removed";
+
+/**
+ * Writes a membership line into the group's chat, inside the caller's transaction. `by` is who
+ * did it; `subjectName` is copied, as someone invited but never a member has no entry.
+ */
+export function addMembershipLine(
+  transaction: FirebaseFirestore.Transaction,
+  groupId: string,
+  event: MembershipEvent,
+  by: string,
+  subject: string,
+  subjectName: unknown,
+): void {
+  const line = getFirestore().collection(`groups/${groupId}/messages`).doc();
+  transaction.set(line, {
+    kind: "event",
+    event,
+    authorId: by,
+    subjectId: subject,
+    subjectName: typeof subjectName === "string" ? subjectName : "",
+    createdAt: FieldValue.serverTimestamp(),
+    reactions: {},
+  });
 }
 
 /** The public part of a profile, as copied into People lists and invitations. */

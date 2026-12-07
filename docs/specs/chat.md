@@ -3,7 +3,8 @@
 **Status:** Partly built (Nov 2026). Built: text messages, day headers, runs, replies,
 reactions, copy, delete, report, the composer, paging, rules and account-deletion cleanup.
 Bill and payment entries, their details sheets, reactions and replies on them, Add a bill,
-Settle up ([Settling up](settlements.md)), and the standing in the bar. Not built: system lines.
+Settle up ([Settling up](settlements.md)), and the standing in the bar, and membership lines
+(Dec 7, 2026). Not built: lines for leaving and starting the squabble.
 
 ## Summary
 
@@ -43,6 +44,30 @@ newest at the bottom. The composer sits at the bottom.
 - **Empty:** the ready state ("Your squabble is ready", the invite link, next steps).
 - The bar shows the name and, under it, the user's standing ("You're settled up", "You
   owe 12 €", "You're owed 30 €").
+
+### Membership lines
+
+**Built Dec 7, 2026.** Small centred lines between the bubbles, with a symbol, written by the
+Cloud Functions that make the change (never the app), in each reader's language:
+
+| Event | Written by | Line |
+| --- | --- | --- |
+| `invited` | `addMember`, someone not on the adder's People list | "Emma invited Zoli Stranger" |
+| `added` | `addMember`, someone on it | "Emma added Anna Example" |
+| `joined` | `acceptInvitation`, `joinGroup` (link) | "Zoli Stranger joined" |
+| `declined` | `invitationGone`, when the invitation went unanswered | "Zoli Stranger passed. Their loss." |
+| `withdrawn` | `withdrawInvitation` | "Emma took back Zoli Stranger's invitation" |
+| `removed` | `removeMember` | "Emma showed Anna Example the door" |
+
+- "You" stands in for the reader ("You invited…", "Emma invited you").
+- Stored in `messages` as `kind: event` with `event`, `authorId` (who did it), `subjectId` and
+  `subjectName` (a copy: someone invited but never a member has no entry to read a name from).
+  `deleteUserData` blanks `subjectName` on the lines about a deleted account (a collection-group
+  query on `subjectId`), which then read "Someone".
+- They don't change `lastActivity`, take no reactions or replies, and break runs like a
+  deleted bill does. An app that doesn't know an event skips the line.
+- **Not yet:** leaving (the app writes that itself, so it needs a trigger) and "started the
+  squabble".
 
 ## Interactions
 
@@ -167,8 +192,9 @@ newest at the bottom. The composer sits at the bottom.
 ```
 groups/{gid}/messages/{messageId}
   authorId, createdAt,
-  kind: text | gif,
+  kind: text | gif | event,
   text?,                                   ← kind text
+  event?, subjectId?, subjectName?         ← kind event, functions only (Membership lines)
   gif?: { provider, id, url, width, height } ← kind gif, later; only the id and display URL
   replyTo?: { id, authorId, preview }       ← denormalized, so a reply never needs a read
   reactions: { uid: emoji }

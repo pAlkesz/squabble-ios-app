@@ -177,6 +177,18 @@ describe("squabbles: reading", () => {
     await assertFails(getDocs(query(collection(cili, "groups"), where("memberIds", "array-contains", "anna"))));
     await assertFails(getDocs(collection(anna, "groups")));
   });
+  test("someone invited reads it, and its chat, but writes nothing", async () => {
+    await seed(environment, {
+      "groups/asked": group({ invited: { cili: { ...entry("cili"), invitedBy: "anna", invitedAt: joinedAt } } }),
+      "groups/asked/messages/m": message("anna"),
+    });
+    await assertSucceeds(getDoc(doc(cili, "groups/asked")));
+    await assertSucceeds(getDocs(collection(cili, "groups/asked/messages")));
+    await assertSucceeds(getDocs(collection(cili, "groups/asked/bills")));
+    await assertFails(getDocs(collection(cili, "groups/g/messages")));
+    await assertFails(setDoc(doc(cili, "groups/asked/messages/new"), message("cili", { createdAt: serverTimestamp() })));
+    await assertFails(updateDoc(doc(cili, "groups/asked/messages/m"), { "reactions.cili": "👍" }));
+  });
   test("invites are for the server only", async () => {
     await assertFails(getDoc(doc(anna, "invites/code")));
     await assertFails(setDoc(doc(anna, "invites/mine"), { groupId: "g" }));
@@ -406,6 +418,12 @@ describe("chat", () => {
     batch.set(doc(bela, "groups/g/messages/new"), message("bela", { createdAt: serverTimestamp() }));
     batch.update(doc(bela, "groups/g"), { updatedAt: serverTimestamp(), lastActivity: { kind: "message", by: "bela", id: "new", text: "Hi" } });
     return assertSucceeds(batch.commit());
+  });
+  test("membership lines are the functions': no reacting, deleting or writing one", async () => {
+    await seed(environment, { "groups/g/messages/line": { authorId: "bela", kind: "event", event: "joined", subjectId: "bela", subjectName: "bela", createdAt: joinedAt, reactions: {} } });
+    await assertFails(edit(bela, { "reactions.bela": "👍" }, "g/messages/line"));
+    await assertFails(edit(bela, { text: deleteField(), deletedAt: serverTimestamp() }, "g/messages/line"));
+    await assertFails(post(bela, { kind: "event", text: "joined" }));
   });
   test("replying", () => assertSucceeds(post(bela, { replyTo: { id: "m", authorId: "anna", preview: "Hi" } })));
   test("as someone else", () => assertFails(post(bela, { authorId: "anna" })));
