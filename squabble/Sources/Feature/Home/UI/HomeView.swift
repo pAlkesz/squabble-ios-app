@@ -101,6 +101,10 @@ struct HomeView: View {
                     SquabbleMembersView(groupID: id)
                         .background { SquabbleMoodBackdrop(groupID: id, isDimmed: true) }
                         .containerBackground(.clear, for: .navigation)
+                case .invitations:
+                    SquabbleInvitationsView()
+                        .background { QuietBackdrop() }
+                        .containerBackground(.clear, for: .navigation)
                 case .invitation(let id):
                     // The squabble itself, read-only until answered.
                     SquabbleView(groupID: id, isInvitation: true)

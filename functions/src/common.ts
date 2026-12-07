@@ -44,7 +44,7 @@ export function memberEntry(profile: DocumentData): Record<string, unknown> {
 }
 
 /** A membership line in a squabble's chat (docs/specs/chat.md, "Membership lines"). */
-export type MembershipEvent = "invited" | "added" | "joined" | "declined" | "withdrawn" | "removed" | "left";
+export type MembershipEvent = "invited" | "added" | "joined" | "declined" | "withdrawn" | "removed" | "left" | "started";
 
 /**
  * Writes a membership line into the group's chat, inside the caller's transaction. `by` is who

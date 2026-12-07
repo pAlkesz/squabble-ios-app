@@ -1,4 +1,4 @@
-import { getFirestore } from "firebase-admin/firestore";
+import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { paymentCopy, paymentCopyFields, retrying } from "./common";
 
 // Payment details in a squabble (docs/specs/groups.md, "Payment details in a squabble"): each
@@ -25,12 +25,29 @@ export const updatePaymentCopies = retrying
     await writer.close();
   });
 
-/** The creator's copy in a new squabble; the app writes the squabble, offline too. */
-export const copyCreatorPayment = retrying
+/**
+ * What a new squabble needs that the app can't write (it writes the squabble, offline too): the
+ * creator's payment copy, and the "started the squabble" line at the top of its chat
+ * (docs/specs/chat.md, "Membership lines"), dated with the squabble so it sorts first.
+ */
+export const setUpNewGroup = retrying
   .firestore.document("groups/{groupId}")
   .onCreate(async (snapshot, context) => {
     const creator = snapshot.get("createdBy");
     if (typeof creator !== "string") return;
-    const payment = await getFirestore().doc(`users/${creator}/private/payment`).get();
-    await paymentCopy(context.params.groupId, creator).set(paymentCopyFields(payment.data()));
+    const { groupId } = context.params;
+    const db = getFirestore();
+    const payment = await db.doc(`users/${creator}/private/payment`).get();
+    const batch = db.batch();
+    batch.set(paymentCopy(groupId, creator), paymentCopyFields(payment.data()));
+    batch.set(db.doc(`groups/${groupId}/messages/started`), {
+      kind: "event",
+      event: "started",
+      authorId: creator,
+      subjectId: creator,
+      subjectName: snapshot.get(`members.${creator}.displayName`) ?? "",
+      createdAt: snapshot.get("createdAt") ?? FieldValue.serverTimestamp(),
+      reactions: {},
+    });
+    await batch.commit();
   });

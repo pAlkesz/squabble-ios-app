@@ -131,7 +131,7 @@ and only the Cloud Functions write them, from the member's own `users/{uid}/priv
 
 - `updatePaymentCopies`: an edit to it is copied into every squabble the user is in (from the
   document as it is then, so a retry never puts back an older copy).
-- `copyCreatorPayment`: a new squabble's creator (the app writes the squabble, offline too).
+- `setUpNewGroup`: a new squabble's creator (the app writes the squabble, offline too).
 - `addMember`, `acceptInvitation`, `joinGroup`: whoever joins, in the same transaction.
 - `membersLeft`: whoever is out of `memberIds` (left, removed, deleted) loses theirs.
 - Until Dec 7, 2026 they were copied into the member entries; a one-off function moved them
@@ -393,8 +393,16 @@ details, so the server does it:
 
 **Where invitations show** (Dec 7, 2026; like a chat app's message requests):
 
-- **Home's Invitations tile**, above the squabbles, while there are any. Home's own squabbles
-  tile leaves them out, so nothing shows twice.
+- **Home's Invitations tile**, above the squabbles, while there are any, laid out like the
+  squabbles tile: the newest three, with a chevron by the title and "See all" pushing the
+  invitations page. Home's own squabbles tile leaves them out, so nothing shows twice.
+- **The invitations page** (`SquabbleInvitationsView`): every open invitation, newest first, on
+  the quiet slate backdrop. A row opens the invitation, as on home. **Select** turns the rows
+  into checkboxes (with Select all), and Decline and Join at the bottom answer all the selected
+  ones: joining calls `acceptInvitation` for each in turn, as it needs the server, and any that
+  fail (deleted, full, offline) stay selected and are listed in an alert; declining asks first
+  ("Decline 3 invitations?") and then goes through the cache, offline too. The page pops itself
+  once none are left.
 - **The full squabbles list**, among the squabbles, in time order: an invitation sorts by
   when it arrived (`invitedAt`), a squabble by its last activity, so a new one lands near the
   top and one left unanswered sinks. Pinned stays above it all, and an invitation can't be

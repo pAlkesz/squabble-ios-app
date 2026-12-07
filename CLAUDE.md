@@ -75,7 +75,7 @@ ObjC-based SDK, NoSQL modeling, `Sendable` friction under Swift 6.
   `firebase-admin`; `node_modules/` and the compiled `lib/` are gitignored). Deploy with
   `firebase deploy --only functions` — Claude deploys them itself, like the rules. Functions:
   `updateBalances`, `updateBalancesForSettlement`, `createInviteForNewGroup`, `deleteGroupData`, `linkPeople`,
-  `updatePeopleCopies`, `invitationGone`, `membersLeft`, `updatePaymentCopies` and `copyCreatorPayment` (Firestore triggers, retries on), `updateRates` (scheduled), the callables (`createInvite`, `resetInvite`, `previewInvite`, `joinGroup`, `addMember`, `acceptInvitation`, `removeMember`, `withdrawInvitation`, `changeGroupCurrency`, also
+  `updatePeopleCopies`, `invitationGone`, `membersLeft`, `updatePaymentCopies` and `setUpNewGroup` (Firestore triggers, retries on), `updateRates` (scheduled), the callables (`createInvite`, `resetInvite`, `previewInvite`, `joinGroup`, `addMember`, `acceptInvitation`, `removeMember`, `withdrawInvitation`, `changeGroupCurrency`, also
   first-generation, as the same service account) and `deleteUserData`, a first-generation `auth.user().onDelete` trigger (the
   newer API has no Auth delete trigger) with retries on, running as the Firebase Admin SDK
   service account (the project has no default Compute Engine account), which wipes `users/{uid}` and its
@@ -523,7 +523,7 @@ stutters on a device even when the simulator looks smooth.
   share), the People list (`Feature/People`: `PeopleStore`, owned by home, over
   `users/{uid}/people`), an exact handle lookup. Someone on the People list goes straight in
   (`addMember`); anyone else gets an invitation, shown on home's Invitations tile
-  (`SquabbleInvitationsTile`) and among the full list's squabbles by arrival time, each pushing the squabble's own page read-only (`SquabbleView(isInvitation:)`, Messenger-style: the chat but no taps, menus or info link, invited people can read the group) with Decline and Join side by side; joining (`acceptInvitation`) turns it live in place. Every membership change writes a line into the chat (`kind: event`, functions only; chat.md, "Membership lines"). Not yet: the People screen (spec in `docs/specs/people.md`).
+  (`SquabbleInvitationsTile`: the newest three, "See all" pushing `SquabbleInvitationsView`, which answers several at once) and among the full list's squabbles by arrival time, each pushing the squabble's own page read-only (`SquabbleView(isInvitation:)`, Messenger-style: the chat but no taps, menus or info link, invited people can read the group) with Decline and Join side by side; joining (`acceptInvitation`) turns it live in place. Every membership change writes a line into the chat (`kind: event`, functions only; chat.md, "Membership lines"). Not yet: the People screen (spec in `docs/specs/people.md`).
 - Scrolling screens opt into `.scrollEdgeEffectStyle(.soft, for: .top)`: iOS 26's soft
   fade under the bar, which iOS 27 no longer applies by default. Add it to every new
   scrolling page.

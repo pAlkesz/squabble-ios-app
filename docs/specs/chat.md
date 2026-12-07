@@ -4,7 +4,7 @@
 reactions, copy, delete, report, the composer, paging, rules and account-deletion cleanup.
 Bill and payment entries, their details sheets, reactions and replies on them, Add a bill,
 Settle up ([Settling up](settlements.md)), and the standing in the bar, and membership lines
-(Dec 7, 2026). Not built: a line for starting the squabble.
+(Dec 7, 2026).
 
 ## Summary
 
@@ -58,6 +58,7 @@ Cloud Functions that make the change (never the app), in each reader's language:
 | `declined` | `invitationGone`, when the invitation went unanswered | "Zoli Stranger passed. Their loss." |
 | `withdrawn` | `withdrawInvitation` | "Emma took back Zoli Stranger's invitation" |
 | `removed` | `removeMember` | "Emma showed Anna Example the door" |
+| `started` | `setUpNewGroup`, when the app's new squabble reaches the server; dated with it, so it's the first line | "Emma started the squabble. Someone had to." |
 | `left` | `membersLeft`, a trigger: leaving is the app's own write (it works offline) | "Béla Example left. Right before the bill, probably." |
 
 - "You" stands in for the reader ("You invited…", "Emma invited you").
@@ -71,7 +72,6 @@ Cloud Functions that make the change (never the app), in each reader's language:
   `removeMember` also `removedBy` (and writes its own line); a deleted account sets neither. Its
   line id comes from the event, so a retry doesn't write a second one. The last one out deletes
   the squabble, so there's no line.
-- **Not yet:** "started the squabble".
 
 ## Interactions
 

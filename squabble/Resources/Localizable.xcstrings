@@ -5839,6 +5839,123 @@
           }
         }
       }
+    },
+    "You started the squabble. Someone had to." : {
+      "comment" : "Chat line: the first line of a squabble the reader created.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te indítottad a veszekedést. Valakinek muszáj volt."
+          }
+        }
+      }
+    },
+    "%@ started the squabble. Someone had to." : {
+      "comment" : "Chat line: the first line of a squabble; its creator's name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ indította a veszekedést. Valakinek muszáj volt."
+          }
+        }
+      }
+    },
+    "Decline %lld invitations?" : {
+      "comment" : "Invitations page: asks before turning down the selected invitations; the number is how many.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mind a(z) %lld meghívást visszautasítod?"
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Decline %lld invitation?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Decline %lld invitations?"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Nobody gets told. They'll just wonder." : {
+      "comment" : "Invitations page: under the question before declining several invitations.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senkinek nem szólunk. Majd csodálkoznak."
+          }
+        }
+      }
+    },
+    "Not all of them worked" : {
+      "comment" : "Invitations page: title of the alert when joining or declining some selected invitations failed.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem mind jött össze"
+          }
+        }
+      }
+    },
+    "Deselect all" : {
+      "comment" : "Invitations page: clears the selection.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kijelölés törlése"
+          }
+        }
+      }
+    },
+    "Select all" : {
+      "comment" : "Invitations page: selects every invitation.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az összes kijelölése"
+          }
+        }
+      }
+    },
+    "Done" : {
+      "comment" : "Invitations page: leaves selection mode.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kész"
+          }
+        }
+      }
+    },
+    "Select" : {
+      "comment" : "Invitations page: turns the rows into checkboxes, to answer several at once.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kijelölés"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

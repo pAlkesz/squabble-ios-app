@@ -114,6 +114,11 @@ async function squabble(id, { name, currency, artwork, background, members, dele
     ...(archivedAt && { archivedAt }),
   });
   await db.doc(`invites/${inviteCode}`).set({ groupId: id, createdAt });
+  // The chat's first line, as `setUpNewGroup` writes it.
+  await db.doc(`groups/${id}/messages/started`).set({
+    kind: "event", event: "started", authorId: members[0], subjectId: members[0],
+    subjectName: people[members[0]]?.name ?? "", createdAt, reactions: {},
+  });
   // Members' payment details, as the functions copy them in (docs/specs/groups.md).
   for (const uid of members) await db.doc(`groups/${id}/payments/${uid}`).set({ methods: people[uid].payment });
 }
@@ -476,6 +481,13 @@ for (const group of (await db.collection("groups").get()).docs) {
   if (latest) await group.ref.update({ lastActivity: latest.activity });
 }
 
+const moreInvitations = [
+  ["birthday", "Kata's 30th (she says 25)", "trio", "bubblegum", ["kata", "miki"], "kata", 50, [["kata", "Dress code: bring a gift."], ["miki", "Is cash a gift"]]],
+  ["barbecue", "Miki's barbecue", "suits", "peach", ["miki", "zoli"], "miki", 6 * hour, [["miki", "I'm buying the meat, you're buying everything else."]]],
+  ["books", "Book club (nobody reads)", "trio", "lilac", ["kata"], "kata", 1 * day, []],
+  ["padel", "Padel, Thursdays", "suits", "teal", ["zoli", "kata"], "zoli", 3 * day, [["zoli", "Court's booked. Rackets are your problem."]]],
+];
+
 // Invitations (docs/specs/groups.md, "Adding people"): Zoli invites Emma to his squabble, and
 // Emma has invited Zoli to the flat, so it lists him as invited.
 await squabble("stranger", {
@@ -496,10 +508,18 @@ await invite("flat", "zoli", "emma", "Flat", ago(25));
 // Its lastActivity was set above, before the invitation.
 await invite("slopes", "emma", "zoli", "Ski trip, allegedly", ago(35));
 await line("slopes", "x9", "invited", "zoli", "emma", ago(35));
+// A few more, so home's Invitations tile has more than it shows and the full page has
+// something to answer in bulk.
+for (const [id, name, artwork, background, members, by, at, chat] of moreInvitations) {
+  await squabble(id, { name, currency: "EUR", artwork, background, members, createdAt: ago(at + 2 * day), updatedAt: ago(at) });
+  for (const [i, [author, text]] of chat.entries()) await message(id, `c${i}`, author, text, ago(at + 60 - i * 10));
+  await invite(id, "emma", by, name, ago(at));
+  await line(id, "i1", "invited", by, "emma", ago(at));
+}
 
 // People lists, as `linkPeople` keeps them. The functions emulator would build them too, from
 // the writes above, but not before this script ends.
 const { linkAllPeople } = require("./lib/people.js");
 await linkAllPeople(db);
 
-console.log(`Seeded ${Object.keys(people).length} people and 25 squabbles. Sign in as Emma to see them all.`);
+console.log(`Seeded ${Object.keys(people).length} people and ${25 + moreInvitations.length} squabbles. Sign in as Emma to see them all.`);

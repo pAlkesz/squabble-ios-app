@@ -7,6 +7,9 @@ nonisolated enum ChatEventText {
         let subject = name(of: event.subjectID, in: group, stored: event.subjectName)
         let byMe = authorID == me, aboutMe = event.subjectID == me
         switch event.kind {
+        case .started:
+            if byMe { return String(localized: "You started the squabble. Someone had to.", comment: "Chat line: the first line of a squabble the reader created.") }
+            return String(localized: "\(actor) started the squabble. Someone had to.", comment: "Chat line: the first line of a squabble; its creator's name.")
         case .invited:
             if byMe { return String(localized: "You invited \(subject)", comment: "Chat line: the reader invited someone; their name.") }
             if aboutMe { return String(localized: "\(actor) invited you", comment: "Chat line: someone invited the reader; the inviter's name.") }
@@ -37,6 +40,7 @@ nonisolated enum ChatEventText {
 
     static func systemImage(for kind: ChatEvent.Kind) -> String {
         switch kind {
+        case .started: "flag.fill"
         case .invited: "envelope.fill"
         case .added: "person.badge.plus"
         case .joined: "person.fill.checkmark"
