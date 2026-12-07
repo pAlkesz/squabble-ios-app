@@ -1,6 +1,6 @@
 import { type DocumentData, FieldValue, getFirestore } from "firebase-admin/firestore";
 import * as functions from "firebase-functions/v1";
-import { addMembershipLine, callable, maxMembers, memberEntry, publicProfile, requireString, requireUid, retrying } from "./common";
+import { addMembershipLine, callable, maxMembers, memberEntry, paymentCopy, paymentCopyFields, publicProfile, requireString, requireUid, retrying } from "./common";
 
 // Adding people to a squabble (docs/specs/groups.md, "Adding people"). Someone on the adder's
 // People list goes straight in; anyone else gets users/{uid}/invitations/{groupId} and an
@@ -50,7 +50,7 @@ export const addMember = callable.onCall(async (data, context) => {
       if (seatsTaken(groupData) - (isInvited ? 1 : 0) >= maxMembers) refuse("resource-exhausted", "full");
       const update: Record<string, unknown> = {
         memberIds: FieldValue.arrayUnion(uid),
-        [`members.${uid}`]: memberEntry(profile, paymentSnapshot.data()),
+        [`members.${uid}`]: memberEntry(profile),
         updatedAt: FieldValue.serverTimestamp(),
       };
       if (isInvited) {
@@ -58,6 +58,7 @@ export const addMember = callable.onCall(async (data, context) => {
         transaction.delete(invitation);
       }
       transaction.update(group, update);
+      transaction.set(paymentCopy(groupId, uid), paymentCopyFields(paymentSnapshot.data()));
       addMembershipLine(transaction, groupId, "added", caller, uid, profile.displayName);
       return "added";
     }
@@ -193,10 +194,11 @@ export const acceptInvitation = callable.onCall(async (data, context) => {
     if (!profile) refuse("failed-precondition", "no-profile");
     transaction.update(group, {
       memberIds: FieldValue.arrayUnion(uid),
-      [`members.${uid}`]: memberEntry(profile, paymentSnapshot.data()),
+      [`members.${uid}`]: memberEntry(profile),
       [`invited.${uid}`]: FieldValue.delete(),
       updatedAt: FieldValue.serverTimestamp(),
     });
+    transaction.set(paymentCopy(groupId, uid), paymentCopyFields(paymentSnapshot.data()));
     transaction.delete(invitation);
     addMembershipLine(transaction, groupId, "joined", uid, uid, profile.displayName);
     return false;
@@ -238,17 +240,26 @@ export function leavers(before: DocumentData | undefined, after: DocumentData | 
     .map((uid) => ({ uid, name: before?.members?.[uid]?.displayName }));
 }
 
+/** Everyone out of `memberIds` between two versions: left, removed or deleted. */
+export function departed(before: DocumentData | undefined, after: DocumentData | undefined): string[] {
+  const now: string[] = after?.memberIds ?? [];
+  return ((before?.memberIds ?? []) as string[]).filter((uid) => !now.includes(uid));
+}
+
 /**
- * Leaving is the app's own write (it works offline), so its line comes from here
+ * Whoever is out of a squabble, however they went, takes their payment details with them.
+ * Leaving is the app's own write (it works offline), so its line comes from here too
  * (docs/specs/chat.md, "Membership lines"). The last one out deletes the squabble instead.
  */
 export const membersLeft = retrying
   .firestore.document("groups/{groupId}")
   .onUpdate(async (change, context) => {
+    const out = departed(change.before.data(), change.after.data());
+    if (out.length === 0) return;
     const gone = leavers(change.before.data(), change.after.data());
-    if (gone.length === 0) return;
     const { groupId } = context.params;
     await getFirestore().runTransaction(async (transaction) => {
+      for (const uid of out) transaction.delete(paymentCopy(groupId, uid));
       for (const { uid, name } of gone) {
         addMembershipLine(transaction, groupId, "left", uid, uid, name, `left-${uid}-${context.eventId}`);
       }

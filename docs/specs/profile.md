@@ -76,9 +76,10 @@ Below the edit rows, while the user has archived squabbles, an **Archived squabb
 (with their count) pushes the list of them (see
 [Groups](groups.md#leaving-archiving-deleting)).
 
-Profile and payment edits also reach the user's entry in every squabble they're in. The
-app rewrites entries that differ the next time home's group list loads (see
-[Groups](groups.md#denormalized-member-data)).
+Profile edits also reach the user's entry in every squabble they're in: the app rewrites
+entries that differ the next time home's group list loads (see
+[Groups](groups.md#denormalized-member-data)). Payment edits reach them through the Cloud
+Functions ([Groups](groups.md#payment-details-in-a-squabble)).
 
 ## Membership card
 

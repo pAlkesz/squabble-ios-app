@@ -85,7 +85,9 @@ nonisolated extension GroupMember {
         static let displayName = "displayName"
         static let handle = "handle"
         static let avatar = "avatar"
-        static let payment = "payment"
+        /// Payment details from before they moved to `payments/` (Dec 2026); deleted on the
+        /// next write of the entry, as the rules no longer take them.
+        static let legacyPayment = "payment"
         static let joinedAt = "joinedAt"
         static let leftAt = "leftAt"
         static let deleted = "deleted"
@@ -95,13 +97,11 @@ nonisolated extension GroupMember {
     /// missing pieces fall back to the default bird and an empty name.
     init(id: String, firestoreData data: [String: Any]) {
         let avatarData = data[Field.avatar] as? [String: Any] ?? [:]
-        let payment = data[Field.payment] as? [[String: Any]] ?? []
         self.init(
             id: id,
             displayName: data[Field.displayName] as? String ?? "",
             handle: (data[Field.handle] as? String).flatMap { try? Handle(validating: $0) },
             avatar: Avatar(firestoreData: avatarData) ?? .preset(.default(for: id)),
-            paymentMethods: payment.compactMap(PaymentMethod.init(firestoreData:)),
             joinedAt: data[Field.joinedAt] as? Date,
             leftAt: data[Field.leftAt] as? Date,
             isDeleted: data[Field.deleted] as? Bool ?? false
@@ -113,7 +113,6 @@ nonisolated extension GroupMember {
         var data: [String: Any] = [
             Field.displayName: displayName,
             Field.avatar: avatar.firestoreData,
-            Field.payment: paymentMethods.map(\.firestoreData),
         ]
         if let handle { data[Field.handle] = handle.rawValue }
         return data

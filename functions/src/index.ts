@@ -6,12 +6,13 @@ import { getStorage } from "firebase-admin/storage";
 import * as functions from "firebase-functions/v1";
 import { type BillData, computeBalances, type SettlementData, currentFrozen, freeze, isInChapter, refreshedFrozen, sameBalances, sameIDs, sameTotals } from "./balances";
 import { parseRates, parseWideRates, type Rates, withWideRates } from "./rates";
-import { addMembershipLine, callable, maxMembers, memberEntry, requireString, requireUid } from "./common";
+import { addMembershipLine, callable, maxMembers, memberEntry, paymentCopy, paymentCopyFields, requireString, requireUid } from "./common";
 import { deleteInvitations, stripInviter } from "./members";
 import { unlinkPeople } from "./people";
 
 export { linkPeople, updatePeopleCopies } from "./people";
 export { acceptInvitation, addMember, invitationGone, membersLeft, removeMember, withdrawInvitation } from "./members";
+export { copyCreatorPayment, migratePaymentCopies, updatePaymentCopies } from "./payments";
 
 initializeApp();
 
@@ -516,9 +517,9 @@ export const previewInvite = callable.onCall(async (data, context) => {
 });
 
 /**
- * Adds the caller to the squabble behind the code, copying their public profile and
- * payment details into their entry, as the app does for the creator. Joining again is a
- * no-op.
+ * Adds the caller to the squabble behind the code, copying their public profile into their
+ * entry, as the app does for the creator, and their payment details into `paymentCopy`.
+ * Joining again is a no-op.
  */
 export const joinGroup = callable.onCall(async (data, context) => {
   const uid = requireUid(context);
@@ -548,7 +549,7 @@ export const joinGroup = callable.onCall(async (data, context) => {
 
     const update: Record<string, unknown> = {
       memberIds: FieldValue.arrayUnion(uid),
-      [`members.${uid}`]: memberEntry(profile, paymentSnapshot.data()),
+      [`members.${uid}`]: memberEntry(profile),
       updatedAt: FieldValue.serverTimestamp(),
     };
     if (isInvited) {
@@ -556,6 +557,7 @@ export const joinGroup = callable.onCall(async (data, context) => {
       transaction.delete(db.doc(`users/${uid}/invitations/${group.id}`));
     }
     transaction.update(group, update);
+    transaction.set(paymentCopy(group.id, uid), paymentCopyFields(paymentSnapshot.data()));
     addMembershipLine(transaction, group.id, "joined", uid, uid, profile.displayName);
   });
   return { groupId: group.id };

@@ -30,14 +30,13 @@ export function requireString(value: unknown, name: string): string {
 }
 
 /**
- * A member's entry as the app writes the creator's: their public profile and payment
- * details, which group-mates can't read anywhere else.
+ * A member's entry as the app writes the creator's: a copy of their public profile. Their
+ * payment details go in `paymentCopy` instead, which only members read.
  */
-export function memberEntry(profile: DocumentData, payment: DocumentData | undefined): Record<string, unknown> {
+export function memberEntry(profile: DocumentData): Record<string, unknown> {
   const entry: Record<string, unknown> = {
     displayName: profile.displayName,
     avatar: profile.avatar,
-    payment: payment?.methods ?? [],
     joinedAt: FieldValue.serverTimestamp(),
   };
   if (typeof profile.handle === "string") entry.handle = profile.handle;
@@ -79,4 +78,17 @@ export function publicProfile(source: DocumentData): Record<string, unknown> {
   const copy: Record<string, unknown> = { displayName: source.displayName, avatar: source.avatar };
   if (typeof source.handle === "string") copy.handle = source.handle;
   return copy;
+}
+
+/**
+ * `groups/{groupId}/payments/{uid}`: a member's payment details, copied from their private
+ * document so group-mates can pay them. Apart from the group document, because people with
+ * an open invitation read that (docs/specs/groups.md, "Payment details in a squabble").
+ */
+export function paymentCopy(groupId: string, uid: string): FirebaseFirestore.DocumentReference {
+  return getFirestore().doc(`groups/${groupId}/payments/${uid}`);
+}
+
+export function paymentCopyFields(payment: DocumentData | undefined): { methods: unknown[] } {
+  return { methods: Array.isArray(payment?.methods) ? payment.methods : [] };
 }

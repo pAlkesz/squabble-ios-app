@@ -57,30 +57,29 @@ struct NewSquabbleDraftTests {
         #expect(draft.drawing == .artwork(.trio, .dusk))
     }
 
-    @Test func makesAGroupWithOnlyTheCreatorAndTheirPaymentDetails() throws {
+    @Test func makesAGroupWithOnlyTheCreator() throws {
         var draft = draft()
         draft.setName("  Lake trip  ")
-        let payment = [GroupTestData.revolut("pal")]
 
-        let group = try #require(draft.makeGroup(id: "g1", creatorPaymentMethods: payment))
+        let group = try #require(draft.makeGroup(id: "g1"))
 
         #expect(group.name == "Lake trip")
         #expect(group.currencyCode == "HUF")
         #expect(group.image == .artwork(.trio, .peach))
         #expect(group.createdBy == "pal")
         #expect(group.memberIds == ["pal"])
-        #expect(group.members["pal"]?.paymentMethods == payment)
+        #expect(group.members["pal"]?.displayName == GroupTestData.profile("pal").displayName)
     }
 
     @Test func anUploadedPhotoWinsOverTheDrawing() throws {
         var draft = draft()
         draft.setName("Flat 4B")
         let photo = SquabbleImage.photo(path: "groupImages/pal/a.jpg", url: URL(string: "https://example.com/a.jpg")!)
-        let group = try #require(draft.makeGroup(id: "g1", photo: photo, creatorPaymentMethods: []))
+        let group = try #require(draft.makeGroup(id: "g1", photo: photo))
         #expect(group.image == photo)
     }
 
     @Test func blankNameMakesNoGroup() {
-        #expect(draft().makeGroup(id: "g1", creatorPaymentMethods: []) == nil)
+        #expect(draft().makeGroup(id: "g1") == nil)
     }
 }

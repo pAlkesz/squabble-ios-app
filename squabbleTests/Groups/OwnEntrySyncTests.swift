@@ -12,7 +12,7 @@ struct OwnEntrySyncTests {
         isMember: Bool = true,
         archived: Bool = false
     ) -> SquabbleGroup {
-        let mine = entry ?? GroupMember(profile: me, paymentMethods: [])
+        let mine = entry ?? GroupMember(profile: me)
         let other = GroupMember(profile: GroupTestData.profile("anna"))
         return SquabbleGroup(
             id: id,
@@ -26,23 +26,21 @@ struct OwnEntrySyncTests {
     }
 
     @Test func upToDateEntriesNeedNothing() {
-        let updates = OwnEntrySync.updates(for: [group()], profile: me, paymentMethods: [])
+        let updates = OwnEntrySync.updates(for: [group()], profile: me)
         #expect(updates.isEmpty)
     }
 
-    @Test func copiesNewProfileAndPaymentDetailsKeepingWhenTheyJoined() throws {
+    @Test func copiesTheNewProfileKeepingWhenTheyJoined() throws {
         var stale = GroupMember(profile: me)
         stale.displayName = "Old name"
         stale.joinedAt = joined
-        let payment = [GroupTestData.revolut("pal")]
 
-        let updates = OwnEntrySync.updates(for: [group(entry: stale)], profile: me, paymentMethods: payment)
+        let updates = OwnEntrySync.updates(for: [group(entry: stale)], profile: me)
 
         let update = try #require(updates.first)
         #expect(updates.count == 1)
         #expect(update.groupID == "g1")
         #expect(update.entry.displayName == me.displayName)
-        #expect(update.entry.paymentMethods == payment)
         #expect(update.entry.joinedAt == joined)
     }
 
@@ -53,6 +51,6 @@ struct OwnEntrySyncTests {
             group(id: "archived", entry: stale, archived: true),
             group(id: "left", entry: stale, isMember: false),
         ]
-        #expect(OwnEntrySync.updates(for: groups, profile: me, paymentMethods: []).isEmpty)
+        #expect(OwnEntrySync.updates(for: groups, profile: me).isEmpty)
     }
 }

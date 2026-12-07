@@ -20,12 +20,18 @@ const minute = 60_000;
 const now = Date.now();
 const ago = (minutes) => Timestamp.fromMillis(now - minutes * minute);
 
-// The members' entries are copied from their profiles, as the app does when someone joins.
+// The members' entries are copied from their profiles, as the app does when someone joins;
+// their payment details go in payments/, as the functions copy them.
 async function entry(uid, joinedAt) {
-  const [profile, payment] = await Promise.all([db.doc(`users/${uid}`).get(), db.doc(`users/${uid}/private/payment`).get()]);
+  const profile = await db.doc(`users/${uid}`).get();
   if (!profile.exists) throw new Error(`No ${uid} in the emulator: run emulator/start.sh first.`);
   const { displayName, handle, avatar } = profile.data();
-  return { displayName, handle, avatar, payment: payment.data()?.methods ?? [], joinedAt };
+  return { displayName, handle, avatar, joinedAt };
+}
+
+async function copyPayment(groupId, uid) {
+  const payment = await db.doc(`users/${uid}/private/payment`).get();
+  await db.doc(`groups/${groupId}/payments/${uid}`).set({ methods: payment.data()?.methods ?? [] });
 }
 
 const lines = [
@@ -46,6 +52,7 @@ async function fresh({ name, artwork, background, members, count, minutesAgo }) 
     memberIds: members,
     members: Object.fromEntries(members.map((uid, i) => [uid, entries[i]])),
   });
+  for (const uid of members) await copyPayment(id, uid);
 
   // Oldest first, ten minutes apart, the newest `minutesAgo` before now.
   const writer = db.bulkWriter();

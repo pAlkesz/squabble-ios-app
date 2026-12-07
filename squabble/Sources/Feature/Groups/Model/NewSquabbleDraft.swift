@@ -67,9 +67,9 @@ nonisolated struct NewSquabbleDraft: Equatable {
 
     /// The squabble to save, with its creator as the only member. `photo` is the uploaded
     /// photo when there is one; otherwise it gets the drawing.
-    func makeGroup(id: String, photo: SquabbleImage? = nil, creatorPaymentMethods: [PaymentMethod]) -> SquabbleGroup? {
+    func makeGroup(id: String, photo: SquabbleImage? = nil) -> SquabbleGroup? {
         guard let name = validName else { return nil }
-        let creatorEntry = GroupMember(profile: creator, paymentMethods: creatorPaymentMethods)
+        let creatorEntry = GroupMember(profile: creator)
         return SquabbleGroup(
             id: id,
             name: name,

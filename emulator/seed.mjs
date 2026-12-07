@@ -97,7 +97,7 @@ for (const id of Object.keys(people).filter((id) => !crowd.includes(id))) {
 }
 
 async function squabble(id, { name, currency, artwork, background, members, deleted = [], createdAt, updatedAt, archivedAt, inviteCode = `local-${id}` }) {
-  const entry = (uid, index) => [uid, { ...profile(uid), payment: people[uid].payment, joinedAt: Timestamp.fromMillis(createdAt.toMillis() + index * minute) }];
+  const entry = (uid, index) => [uid, { ...profile(uid), joinedAt: Timestamp.fromMillis(createdAt.toMillis() + index * minute) }];
   await db.doc(`groups/${id}`).set({
     name,
     currency,
@@ -114,6 +114,8 @@ async function squabble(id, { name, currency, artwork, background, members, dele
     ...(archivedAt && { archivedAt }),
   });
   await db.doc(`invites/${inviteCode}`).set({ groupId: id, createdAt });
+  // Members' payment details, as the functions copy them in (docs/specs/groups.md).
+  for (const uid of members) await db.doc(`groups/${id}/payments/${uid}`).set({ methods: people[uid].payment });
 }
 
 const message = (groupId, id, authorId, text, createdAt, more = {}) =>

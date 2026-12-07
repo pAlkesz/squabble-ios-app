@@ -87,7 +87,7 @@ groups/{groupId}
   chapter                                ← planned; written only by functions ("Currency")
   memberIds: [uid]                       ← current members; drives the rules + home query
   members: {
-    uid: { displayName, handle, avatar, payment?, joinedAt, leftAt?, deleted? }
+    uid: { displayName, handle, avatar, joinedAt, leftAt?, removedBy?, deleted? }
   }                                      ← former and deleted members stay for history
   invited?: {
     uid: { displayName, handle, avatar, invitedBy, invitedAt }
@@ -96,6 +96,8 @@ users/{uid}/invitations/{gid}            an invitation to join: { name, image, i
                                          invitedByName, invitedByAvatar?, invitedAt,
                                          memberCount? }; the
                                          owner reads and deletes (declines), functions write
+groups/{gid}/payments/{uid}              { methods } — a member's payment details; members
+                                         read, functions write ("Payment details in a squabble")
 groups/{gid}/bills/{billId}              see bills.md
 groups/{gid}/settlements/{id}            see bills.md
 groups/{gid}/reminders/{id}              see bills.md
@@ -110,18 +112,32 @@ groups/{gid}/reminders/{id}              see bills.md
 
 ### Denormalized member data
 
-- When users join, their current `displayName`, `handle`, `avatar` and payment methods
-  are copied into `members[uid]`.
-- **Whoever adds you can't copy your payment details**, because they're owner-only. Your
-  entry starts without them, and your own app fills them in.
+- When users join, their current `displayName`, `handle` and `avatar` are copied into
+  `members[uid]`. Payment details aren't: they go in `payments/` (below).
 - **Each member keeps their own entry current** (`GroupsStore` + `OwnEntrySync`).
-  Whenever home's group list, the user's profile or their payment details change, the
-  app compares the user's entry in each group with their profile and rewrites only the
-  entries that differ. This one mechanism covers profile edits, payment edits and newly
-  added members. The rules let a member edit only their own entry, and never its
+  Whenever home's group list or the user's profile changes, the app compares the user's entry
+  in each group with their profile and rewrites only the entries that differ. This one
+  mechanism covers profile edits and newly added members. The rules let a member edit only their own entry, and never its
   `joinedAt`.
 - Archived squabbles are skipped (read-only), and the sync doesn't bump `updatedAt`, so
   a rename doesn't reshuffle anyone's home list.
+### Payment details in a squabble
+
+**Dec 7, 2026.** Each member's payment details are in `groups/{gid}/payments/{uid}`
+(`{ methods }`), not in their entry: people with an open invitation read the group document
+for the read-only look inside, and must not see where everyone gets paid. Members read them
+(the Settle up sheet listens while it's open, `GroupPaymentRepository`); nobody invited does,
+and only the Cloud Functions write them, from the member's own `users/{uid}/private/payment`:
+
+- `updatePaymentCopies`: an edit to it is copied into every squabble the user is in (from the
+  document as it is then, so a retry never puts back an older copy).
+- `copyCreatorPayment`: a new squabble's creator (the app writes the squabble, offline too).
+- `addMember`, `acceptInvitation`, `joinGroup`: whoever joins, in the same transaction.
+- `membersLeft`: whoever is out of `memberIds` (left, removed, deleted) loses theirs.
+- Until Dec 2026 they were copied into the member entries; `migratePaymentCopies` (one-off)
+  moved them, and the rules no longer take `payment` on an entry. The app deletes a leftover
+  one whenever it rewrites its entry.
+
 - A stale copy is acceptable: it's only a display name or avatar, and it heals the next
   time that member opens the app.
 
@@ -365,7 +381,7 @@ offline). The adder can't write someone else's entry (only their own) or read th
 details, so the server does it:
 
 - **On the adder's People list:** added straight in, with an entry built like `joinGroup`'s
-  (profile and payment details copied, `joinedAt` now). An open invitation for them goes.
+  (profile copied, `joinedAt` now, payment details into `payments/`). An open invitation for them goes.
 - **Not on it:** an **invitation**: `users/{uid}/invitations/{gid}` for them, holding a copy
   of the squabble's name and picture (they can't read the group) and the inviter's name and
   avatar, and `invited.{uid}` on the group so members see who's pending. Inviting again is a
@@ -398,9 +414,10 @@ the same page into the normal squabble, with no new push. Unlike Messenger, writ
 doesn't join.
 
 - **Invited people can read the squabble** (rules: `memberIds` or a key of `invited`), its
-  messages, bills, payments and reminders, and write nothing. Decided Dec 7, 2026, reversing
-  the earlier "invitation only" page: this includes the members' copied payment details, which
-  anyone joining by link sees too. Accepted: a member chose to invite them.
+  messages, bills, settlements and reminders, and write nothing. Decided Dec 7, 2026, reversing
+  the earlier "invitation only" page. Not the members' payment details: those moved out of the
+  group document the same day so this look inside doesn't show them ("Payment details in a
+  squabble").
 - The page listens to the group document itself while open (the "my groups" query is by
   `memberIds`). When the invitation goes (withdrawn, or declined on another device) the
   rules stop the reads and the page says "This invitation is gone".
@@ -493,8 +510,9 @@ settings.
    - finds the group by `inviteCode`
    - refuses if the code is unknown/reset, the group is archived, or it already has
      50 members
-   - otherwise adds the caller to `memberIds` and copies their profile and payment
-     details into `members[uid]`, with the server's `joinedAt`, and bumps `updatedAt`
+   - otherwise adds the caller to `memberIds` and copies their profile into `members[uid]`,
+     with the server's `joinedAt`, and their payment details into `payments/{uid}`, and bumps
+     `updatedAt`
    - does nothing if the caller is already a member
 4. Joining needs a connection. The app opens the squabble once home's listener has it.
 

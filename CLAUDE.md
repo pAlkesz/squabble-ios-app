@@ -75,7 +75,7 @@ ObjC-based SDK, NoSQL modeling, `Sendable` friction under Swift 6.
   `firebase-admin`; `node_modules/` and the compiled `lib/` are gitignored). Deploy with
   `firebase deploy --only functions` — Claude deploys them itself, like the rules. Functions:
   `updateBalances`, `updateBalancesForSettlement`, `createInviteForNewGroup`, `deleteGroupData`, `linkPeople`,
-  `updatePeopleCopies`, `invitationGone` and `membersLeft` (Firestore triggers, retries on), `updateRates` (scheduled), the callables (`createInvite`, `resetInvite`, `previewInvite`, `joinGroup`, `addMember`, `acceptInvitation`, `removeMember`, `withdrawInvitation`, `changeGroupCurrency`, also
+  `updatePeopleCopies`, `invitationGone`, `membersLeft`, `updatePaymentCopies` and `copyCreatorPayment` (Firestore triggers, retries on), `updateRates` (scheduled), the callables (`createInvite`, `resetInvite`, `previewInvite`, `joinGroup`, `addMember`, `acceptInvitation`, `removeMember`, `withdrawInvitation`, `changeGroupCurrency`, also
   first-generation, as the same service account) and `deleteUserData`, a first-generation `auth.user().onDelete` trigger (the
   newer API has no Auth delete trigger) with retries on, running as the Firebase Admin SDK
   service account (the project has no default Compute Engine account), which wipes `users/{uid}` and its
@@ -162,11 +162,13 @@ Bills always belong to a group (a one-off dinner is a small group):
 ```
 groups/{groupId}                 name, currency, createdBy, createdAt,
   memberIds: [uid]               ← rules + "my groups" query (array-contains)
-  members: { uid: { displayName, handle, avatar, payment?, ... } }
+  members: { uid: { displayName, handle, avatar, ... } }
   invited?: { uid: { displayName, handle, avatar, invitedBy, invitedAt } }  ← functions only
-                                 ← members are always app users (no guests, Nov 2026);
-                                   payment details are copied here so group-mates can
-                                   read them. balances + chapter: functions only (bills.md).
+                                 ← members are always app users (no guests, Nov 2026).
+                                   balances + chapter: functions only (bills.md).
+groups/{gid}/payments/{uid}      { methods } — members read, functions copy them from the
+                                 member's private/payment; never on the group document,
+                                 which invited people read (groups.md)
   lastActivity?                  ← latest message/bill/payment/reminder for the lists, written
                                    with it; bills and payments carry their money as numbers
                                    (amount, currency, payer, shares or receiver), never a
@@ -182,8 +184,9 @@ groups/{gid}/reminders/{id}     to, amountMinor, currency, level (0–3, how pet
                                  createdAt, reactions? — never edited (settlements.md#reminders)
 ```
 
-Profile and payment edits reach groups through `GroupsStore`, which rewrites the user's own
-entry in any group where it differs (the rules allow a member to edit only their own).
+Profile edits reach groups through `GroupsStore`, which rewrites the user's own entry in any
+group where it differs (the rules allow a member to edit only their own). Payment edits reach
+them through `updatePaymentCopies`, into `payments/` (members only).
 
 ### Profiles, handles and payment details
 
@@ -199,7 +202,7 @@ entry in any group where it differs (the rules allow a member to edit only their
   an allow-list of providers (Revolut, PayPal, Wise). Links are stored as
   provider + username and rebuilt, never as free-form URLs, so a profile can't point
   people at an arbitrary site. Never store card numbers. IBANs are GDPR personal data:
-  owner-only in Firestore, shared into groups later, deleted with the account, and
+  owner-only in Firestore, copied into each squabble's members-only `payments/`, deleted with the account, and
   declared as "Financial Info" on the App Store privacy label.
 - **Avatars:** a **persona** (`AvatarPersona`, a joke character with a slogan like
   "Money is no object") on a coloured disc (`AvatarColor`), or a photo. The plain bird

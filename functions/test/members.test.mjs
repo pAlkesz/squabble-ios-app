@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { test } from "node:test";
 
 const require = createRequire(import.meta.url);
-const { leavers, removalRefusal, withdrawalRefusal } = require("../lib/members.js");
+const { departed, leavers, removalRefusal, withdrawalRefusal } = require("../lib/members.js");
 
 const group = { createdBy: "anna", memberIds: ["anna", "bela", "cili"], balances: { cili: -500, anna: 500 } };
 
@@ -57,4 +57,9 @@ test("only people who left on their own get a line", () => {
   };
   assert.deepEqual(leavers(before, after), [{ uid: "bela", name: "Béla" }]);
   assert.deepEqual(leavers(after, after), []);
+});
+
+test("everyone out of memberIds takes their payment details, however they went", () => {
+  assert.deepEqual(departed({ memberIds: ["anna", "bela", "cili"] }, { memberIds: ["anna", "dora"] }), ["bela", "cili"]);
+  assert.deepEqual(departed({ memberIds: ["anna"] }, { memberIds: ["anna"] }), []);
 });

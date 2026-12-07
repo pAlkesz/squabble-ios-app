@@ -3,44 +3,53 @@ import SwiftUI
 /// The receiver's payment details on the settle-up sheet, as a row of chips: a bank account
 /// copies its number, a link opens with the amount where the provider takes one.
 struct SettlePaymentDetails: View {
-    let receiver: String
+    /// `nil` while they load.
+    let methods: [PaymentMethod]?
     let amount: Money
-    let group: SquabbleGroup
 
     @Environment(\.openURL) private var openURL
     @State private var copiedID: String?
 
     var body: some View {
-        let methods = group.members[receiver]?.paymentMethods ?? []
         VStack(alignment: .leading, spacing: 10) {
             SquabbleSectionHeader(Text("Send it to", comment: "Settle up: heading over the receiver's payment details."))
-            if methods.isEmpty {
+            if let methods, !methods.isEmpty {
+                chips(methods)
+            } else if methods == nil {
+                // A chip's height, so the sheet doesn't change size when they arrive.
+                ProgressView()
+                    .tint(.white)
+                    .frame(height: 44)
+                    .padding(.horizontal, 16)
+            } else {
                 Text("No payment details. Ask them, or pay in cash and hope for a receipt.", comment: "Settle up: the receiver has no payment details.")
                     .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.6))
                     .padding(.horizontal, 16)
-            } else {
-                ScrollView(.horizontal) {
-                    HStack(spacing: 8) {
-                        ForEach(methods) { method in
-                            Button {
-                                use(method)
-                            } label: {
-                                chip(for: method)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(Text(verbatim: "\(chipTitle(for: method)), \(method.displayValue)"))
-                            .accessibilityHint(hint(for: method))
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                }
-                .scrollIndicators(.hidden)
-                // Edge to edge, so a chip that doesn't fit runs off the sheet rather than the padding.
-                .padding(.horizontal, -16)
             }
         }
         .sensoryFeedback(.success, trigger: copiedID) { _, new in new != nil }
+    }
+
+    private func chips(_ methods: [PaymentMethod]) -> some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                ForEach(methods) { method in
+                    Button {
+                        use(method)
+                    } label: {
+                        chip(for: method)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(verbatim: "\(chipTitle(for: method)), \(method.displayValue)"))
+                    .accessibilityHint(hint(for: method))
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+        .scrollIndicators(.hidden)
+        // Edge to edge, so a chip that doesn't fit runs off the sheet rather than the padding.
+        .padding(.horizontal, -16)
     }
 
     private func chip(for method: PaymentMethod) -> some View {

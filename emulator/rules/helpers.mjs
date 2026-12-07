@@ -25,7 +25,7 @@ export async function startEnvironment() {
 export const avatar = { kind: "persona", persona: "bigSpender", color: "coral" };
 export const artwork = { kind: "artwork", artwork: "trio", background: "sky" };
 export const joinedAt = Timestamp.fromMillis(1_000_000);
-export const entry = (name) => ({ displayName: name, handle: name, avatar, payment: [] });
+export const entry = (name) => ({ displayName: name, handle: name, avatar });
 
 /** A squabble of anna (the creator) and bela; cili isn't in it. */
 export const group = (more = {}) => ({

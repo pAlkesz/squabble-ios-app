@@ -94,6 +94,7 @@ nonisolated final class FirestoreGroupRepository: GroupRepository {
         if member.handle == nil {
             fields[FieldPath([SquabbleGroup.Field.members, member.id, GroupMember.Field.handle])] = FieldValue.delete()
         }
+        fields[FieldPath([SquabbleGroup.Field.members, member.id, GroupMember.Field.legacyPayment])] = FieldValue.delete()
         db.collection("groups").document(groupID).updateData(fields) { error in
             if let error { AppLog.error(error, "Group member entry update failed") }
         }

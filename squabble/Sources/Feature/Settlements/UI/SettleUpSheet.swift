@@ -1,3 +1,4 @@
+import FactoryKit
 import SwiftUI
 
 /// What Settle up opens (docs/specs/settlements.md): the user's side of the plan as a list, "You
@@ -15,6 +16,9 @@ struct SettleUpSheet: View {
     let onRecord: (_ from: String, _ to: String, _ amount: Money) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Injected(\.groupPaymentRepository) private var paymentCopies
+    /// Members' payment details by uid; `nil` until the first answer, usually from the cache.
+    @State private var paymentMethods: [String: [PaymentMethod]]?
     @State private var selectedID: String?
     /// The list and details, and the bars around them: together, the height the sheet needs.
     @State private var contentHeight: CGFloat = 0
@@ -76,6 +80,20 @@ struct SettleUpSheet: View {
             withAnimation(.snappy) { detent = new }
         }
         .sensoryFeedback(.selection, trigger: selectedID)
+        .task { await observePaymentMethods() }
+    }
+
+    private func observePaymentMethods() async {
+        do {
+            for try await methods in paymentCopies.paymentMethods(in: group.id) {
+                paymentMethods = methods
+            }
+        } catch {
+            guard !Task.isCancelled else { return }
+            AppLog.error(error, "Payment details listener failed")
+            // Shown as no details rather than waiting forever.
+            paymentMethods = paymentMethods ?? [:]
+        }
     }
 
     private var fitted: PresentationDetent {
@@ -104,7 +122,7 @@ struct SettleUpSheet: View {
             ZStack(alignment: .topLeading) {
                 ForEach(receivers) { payment in
                     let isShown = payment.id == selected?.id
-                    SettlePaymentDetails(receiver: payment.other, amount: payment.amount, group: group)
+                    SettlePaymentDetails(methods: paymentMethods.map { $0[payment.other] ?? [] }, amount: payment.amount)
                         .opacity(isShown ? 1 : 0)
                         .allowsHitTesting(isShown)
                         .accessibilityHidden(!isShown)

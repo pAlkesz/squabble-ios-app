@@ -107,17 +107,17 @@ service cloud.firestore {
       }
     }
 
-    // A member's copy of their own profile and payment details. `joinedAt` is the server's
-    // clock at creation; `leftAt` and `deleted` are only ever written by the server.
+    // A member's copy of their own profile. `joinedAt` is the server's clock at creation;
+    // `leftAt` and `deleted` are only ever written by the server. Never payment details: people
+    // with an open invitation read the group document (they're in `payments/` below).
     function isValidMemberEntry(entry, uid) {
       return entry is map
-        && entry.keys().hasOnly(['displayName', 'handle', 'avatar', 'payment', 'joinedAt'])
+        && entry.keys().hasOnly(['displayName', 'handle', 'avatar', 'joinedAt'])
         && entry.displayName is string
         && entry.displayName.size() > 0
         && entry.displayName.size() <= 100
         && (!('handle' in entry) || (entry.handle is string && entry.handle.matches('[a-z0-9_]{3,32}')))
-        && isValidAvatar(entry.avatar, uid)
-        && (!('payment' in entry) || (entry.payment is list && entry.payment.size() <= 5));
+        && isValidAvatar(entry.avatar, uid);
     }
 
     // A drawing on one of the squabble backgrounds, or a photo the creator uploaded to their
@@ -371,6 +371,12 @@ service cloud.firestore {
       // A nudge to someone who owes you, written per reader on their phone. No limit on how
       // often, by choice (docs/specs/settlements.md#reminders); never edited or deleted, only
       // reacted to, each member their own.
+      // Each member's payment details, copied in by the Cloud Functions from their private
+      // document: for members only, not for someone invited who's having a look.
+      match /payments/{uid} {
+        allow read: if signedIn() && request.auth.uid in group().memberIds;
+      }
+
       match /reminders/{reminderId} {
         allow read: if canRead();
 

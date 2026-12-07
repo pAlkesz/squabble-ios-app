@@ -13,6 +13,10 @@ extension Container {
         self { FirestoreGroupRepository() }.singleton
     }
 
+    var groupPaymentRepository: Factory<GroupPaymentRepository> {
+        self { FirestoreGroupPaymentRepository() }.singleton
+    }
+
     var groupImageStore: Factory<GroupImageStore> {
         self { FirebaseGroupImageStore() }.singleton
     }

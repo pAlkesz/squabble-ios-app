@@ -168,7 +168,7 @@ groups/{gid}/reminders/{id}
 1. **Settle up** in the composer opens the sheet on the user's side of the plan, the first payment
    selected: "Anna · You pay them · 62,50 €", or "Béla · Pays you · 30 €".
 2. Tapping another row selects it. For a payment the user makes, the receiver's details show under
-   the list, from their `members` entry.
+   the list, from their copy in `payments/` (members only; [Groups](groups.md#payment-details-in-a-squabble)).
 3. **Mark as paid** (or **Mark as received**) records the selected one at the plan's amount;
    **Remind** nudges the selected person instead.
 4. The sheet closes; a settlement entry appears in the chat (pending until synced, like a

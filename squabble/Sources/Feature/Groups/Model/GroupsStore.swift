@@ -4,7 +4,8 @@ import Observation
 
 /// The signed-in user's squabbles and invitations to others, kept live for as long as home is
 /// up and shared with the pages pushed from it. Also keeps the user's own entry in each squabble in step with
-/// their profile and payment details, which is how profile edits reach group-mates.
+/// their profile, which is how profile edits reach group-mates (payment details reach them
+/// through the Cloud Functions).
 @Observable
 final class GroupsStore {
     private(set) var groups: [SquabbleGroup] = []
@@ -12,8 +13,6 @@ final class GroupsStore {
     private(set) var invitations: [SquabbleInvitation] = []
     /// False until the first answer, so home doesn't flash its empty state.
     private(set) var hasLoaded = false
-    /// `nil` until the first answer: syncing before then would wipe the copies.
-    private(set) var paymentMethods: [PaymentMethod]?
     private var uid: String?
 
     /// Set by home from the session; any change is copied into the user's groups.
@@ -25,20 +24,17 @@ final class GroupsStore {
     }
 
     private let repository: GroupRepository
-    private let profiles: ProfileRepository
     private let images: GroupImageStore
     private let invitationRepository: InvitationRepository
     private let invites: InviteRepository
 
     init(
         repository: GroupRepository = Container.shared.groupRepository(),
-        profiles: ProfileRepository = Container.shared.profileRepository(),
         images: GroupImageStore = Container.shared.groupImageStore(),
         invitations: InvitationRepository = Container.shared.invitationRepository(),
         invites: InviteRepository = Container.shared.inviteRepository()
     ) {
         self.repository = repository
-        self.profiles = profiles
         self.images = images
         self.invitationRepository = invitations
         self.invites = invites
@@ -60,9 +56,8 @@ final class GroupsStore {
     func observe(uid: String) async {
         self.uid = uid
         async let groups: Void = observeGroups(of: uid)
-        async let payment: Void = observePaymentMethods(of: uid)
         async let invitations: Void = observeInvitations(of: uid)
-        _ = await (groups, payment, invitations)
+        _ = await (groups, invitations)
     }
 
     /// Needs a connection. The squabble then arrives through the groups listener.
@@ -86,7 +81,7 @@ final class GroupsStore {
         if let jpeg = draft.photoJPEG {
             photo = try await images.upload(jpeg, by: draft.creator.id)
         }
-        guard let group = draft.makeGroup(id: UUID().uuidString, photo: photo, creatorPaymentMethods: paymentMethods ?? []) else {
+        guard let group = draft.makeGroup(id: UUID().uuidString, photo: photo) else {
             throw GroupError.invalidName
         }
         try repository.createGroup(group)
@@ -172,23 +167,11 @@ final class GroupsStore {
         }
     }
 
-    private func observePaymentMethods(of uid: String) async {
-        do {
-            for try await methods in profiles.paymentMethodChanges(for: uid) {
-                paymentMethods = methods
-                syncOwnEntries()
-            }
-        } catch {
-            guard !Task.isCancelled else { return }
-            AppLog.error(error, "Payment methods listener failed")
-        }
-    }
-
     /// Writes land in the cache at once and come back through the listener already
     /// matching, so this settles after one round.
     private func syncOwnEntries() {
-        guard hasLoaded, let profile, profile.id == uid, let paymentMethods else { return }
-        for update in OwnEntrySync.updates(for: groups, profile: profile, paymentMethods: paymentMethods) {
+        guard hasLoaded, let profile, profile.id == uid else { return }
+        for update in OwnEntrySync.updates(for: groups, profile: profile) {
             do {
                 try repository.updateOwnEntry(update.entry, in: update.groupID)
             } catch {

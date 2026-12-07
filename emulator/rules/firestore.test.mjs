@@ -189,6 +189,17 @@ describe("squabbles: reading", () => {
     await assertFails(setDoc(doc(cili, "groups/asked/messages/new"), message("cili", { createdAt: serverTimestamp() })));
     await assertFails(updateDoc(doc(cili, "groups/asked/messages/m"), { "reactions.cili": "👍" }));
   });
+  test("payment details: members read them, someone invited doesn't, nobody writes them", async () => {
+    await seed(environment, {
+      "groups/asked": group({ invited: { cili: { ...entry("cili"), invitedBy: "anna", invitedAt: joinedAt } } }),
+      "groups/asked/payments/anna": { methods: [] },
+    });
+    await assertSucceeds(getDoc(doc(bela, "groups/asked/payments/anna")));
+    await assertSucceeds(getDocs(collection(bela, "groups/asked/payments")));
+    await assertFails(getDoc(doc(cili, "groups/asked/payments/anna")));
+    await assertFails(getDocs(collection(cili, "groups/asked/payments")));
+    await assertFails(setDoc(doc(anna, "groups/asked/payments/anna"), { methods: [] }));
+  });
   test("invites are for the server only", async () => {
     await assertFails(getDoc(doc(anna, "invites/code")));
     await assertFails(setDoc(doc(anna, "invites/mine"), { groupId: "g" }));
@@ -278,8 +289,7 @@ describe("squabbles: updating", () => {
     "a long name": { displayName: long },
     "a name that isn't text": { displayName: ["a"] },
     "a malformed handle": { handle: "Anna!" },
-    "payment that isn't a list": { payment: { a: 1 } },
-    "six payment methods": { payment: [1, 2, 3, 4, 5, 6] },
+    "payment details, which go in payments/": { payment: [] },
     ...Object.fromEntries(Object.entries(badAvatars).map(([name, bad]) => [name, { avatar: bad }])),
   })) {
     test(`not your entry with: ${name}`, () =>

@@ -9,7 +9,7 @@ struct GroupMappingTests {
         .photo(path: "groupImages/pal/a.jpg", url: URL(string: "https://example.com/a.jpg")!),
     ])
     func groupRoundTripsWithoutTimestamps(image: SquabbleImage) throws {
-        let members = [GroupMember(profile: GroupTestData.profile("pal"), paymentMethods: [GroupTestData.revolut("pal")]),
+        let members = [GroupMember(profile: GroupTestData.profile("pal")),
                        GroupMember(profile: GroupTestData.profile("anna"))]
         let group = SquabbleGroup(
             id: "g1", name: "Flat 4B", currencyCode: "EUR", image: image, createdBy: "pal",
@@ -83,6 +83,6 @@ struct GroupMappingTests {
         var member = GroupMember(profile: GroupTestData.profile("pal"))
         member.joinedAt = Date()
         member.isDeleted = true
-        #expect(Set(member.firestoreData.keys) == ["displayName", "handle", "avatar", "payment"])
+        #expect(Set(member.firestoreData.keys) == ["displayName", "handle", "avatar"])
     }
 }

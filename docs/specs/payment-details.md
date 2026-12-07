@@ -12,8 +12,9 @@ know where to send it.
 
 - Stored in `users/{uid}/private/payment` as `{ methods: [...] }`. **Only the owner can
   read it.**
-- **Planned:** when groups exist, the details are copied into the user's entry in each
-  group's `members` map, so group-mates can read them (see [Groups](groups.md)).
+- Copied by the Cloud Functions into `groups/{gid}/payments/{uid}` in each squabble the user is
+  in, which only members read (not people with an open invitation); see
+  [Groups](groups.md#payment-details-in-a-squabble).
 - IBANs are GDPR personal data. They're deleted with the account and declared as
   "Financial Info" on the App Store privacy label.
 - **Card numbers are never stored.**
