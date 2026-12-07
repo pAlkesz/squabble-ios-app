@@ -2,10 +2,10 @@ import SwiftUI
 
 /// Every open invitation, newest first, pushed from home's Invitations tile (docs/specs/groups.md,
 /// "Where invitations show"). A row opens the invitation like on home; Select turns the rows
-/// into checkboxes, to decline or join several at once. Pops itself once none are left.
+/// into checkboxes, to decline or join several at once. With none left it stays, empty, rather
+/// than popping itself: going back from an invitation just joined landed here and then jumped.
 struct SquabbleInvitationsView: View {
     @Environment(GroupsStore.self) private var groups
-    @Environment(\.dismiss) private var dismiss
     @State private var isSelecting = false
     @State private var selection: Set<String> = []
     @State private var isJoining = false
@@ -13,22 +13,21 @@ struct SquabbleInvitationsView: View {
     @State private var failure: String?
 
     var body: some View {
-        ScrollView {
-            LazyVStack(spacing: 0) {
-                ForEach(groups.invitations) { invitation in
-                    row(invitation)
-                        .transition(SquabbleRow.arrival)
-                }
+        // Filling the page either way: a scroll view with nothing in it took no room, and the
+        // backdrop and empty state around it went with it, leaving the page black.
+        ZStack {
+            if groups.invitations.isEmpty {
+                empty
+                    .transition(.opacity)
+            } else {
+                ScrollView { list }
+                    // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it.
+                    .scrollEdgeEffectStyle(.soft, for: .top)
+                    .transition(.opacity)
             }
-            .padding(.vertical, 8)
-            .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
-            .animation(SquabbleRow.reorder, value: groups.invitations.map(\.id))
-            .padding(16)
-            .frame(maxWidth: 640)
-            .frame(maxWidth: .infinity)
         }
-        // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it.
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .animation(.snappy, value: groups.invitations.isEmpty)
         .navigationTitle(Text("Invitations", comment: "Home: title of the tile listing invitations to squabbles."))
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(isSelecting)
@@ -46,7 +45,34 @@ struct SquabbleInvitationsView: View {
         }
         .onChange(of: groups.invitations.map(\.id)) { _, ids in
             selection.formIntersection(ids)
-            if ids.isEmpty, !isJoining { dismiss() }
+            if ids.isEmpty, !isJoining { withAnimation(.snappy) { isSelecting = false } }
+        }
+    }
+
+    private var list: some View {
+        LazyVStack(spacing: 0) {
+            ForEach(groups.invitations) { invitation in
+                row(invitation)
+                    .transition(SquabbleRow.arrival)
+            }
+        }
+        .padding(.vertical, 8)
+        .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
+        .animation(SquabbleRow.reorder, value: groups.invitations.map(\.id))
+        .padding(16)
+        .frame(maxWidth: 640)
+        .frame(maxWidth: .infinity)
+    }
+
+    private var empty: some View {
+        ContentUnavailableView {
+            Label {
+                Text("No invitations", comment: "Invitations page: title when every invitation has been answered.")
+            } icon: {
+                Image(systemName: "envelope.open")
+            }
+        } description: {
+            Text("Nobody wants you right now. Give it time.", comment: "Invitations page: under the title when there are no invitations left.")
         }
     }
 
@@ -60,9 +86,12 @@ struct SquabbleInvitationsView: View {
                 }
             } label: {
                 HStack(spacing: 0) {
+                    // One colour for both symbols, dimmed by opacity: a colour change isn't part of
+                    // the symbol's replace animation and snapped bright once it had played.
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                         .font(.title2)
-                        .foregroundStyle(isSelected ? Color.accentColor : .white.opacity(0.5))
+                        .foregroundStyle(.white)
+                        .opacity(isSelected ? 1 : 0.5)
                         .padding(.leading, 16)
                         .contentTransition(.symbolEffect(.replace))
                     SquabbleInvitationRow(invitation: invitation, secondaryOpacity: 0.8, showsOutline: false)
@@ -81,47 +110,47 @@ struct SquabbleInvitationsView: View {
         }
     }
 
+    /// Each state is its own toolbar item, not one button whose label changes: the bar only
+    /// animates items coming and going, so a changed label just snapped.
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         if isSelecting {
-            ToolbarItem(placement: .topBarLeading) {
-                // A styled label: toolbar buttons take the accent colour and ignore `.tint`.
-                Button {
-                    // Animated, the bar morphs the button between its two widths.
-                    withAnimation(.snappy) {
-                        selection = allSelected ? [] : Set(groups.invitations.map(\.id))
+            if allSelected {
+                ToolbarItem(placement: .topBarLeading) {
+                    barButton(Text("Deselect all", comment: "Invitations page: clears the selection.")) {
+                        selection = []
                     }
-                } label: {
-                    Group {
-                        if allSelected {
-                            Text("Deselect all", comment: "Invitations page: clears the selection.")
-                        } else {
-                            Text("Select all", comment: "Invitations page: selects every invitation.")
-                        }
-                    }
-                    .foregroundStyle(.white)
                 }
-                .disabled(isJoining)
+            } else {
+                ToolbarItem(placement: .topBarLeading) {
+                    barButton(Text("Select all", comment: "Invitations page: selects every invitation.")) {
+                        selection = Set(groups.invitations.map(\.id))
+                    }
+                }
             }
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-            Button {
-                withAnimation(.snappy) {
-                    isSelecting.toggle()
+            ToolbarItem(placement: .topBarTrailing) {
+                barButton(Text("Done", comment: "Invitations page: leaves selection mode.")) {
+                    isSelecting = false
                     selection = []
                 }
-            } label: {
-                Group {
-                    if isSelecting {
-                        Text("Done", comment: "Invitations page: leaves selection mode.")
-                    } else {
-                        Text("Select", comment: "Invitations page: turns the rows into checkboxes, to answer several at once.")
-                    }
-                }
-                .foregroundStyle(.white)
             }
-            .disabled(isJoining)
+        } else if !groups.invitations.isEmpty {
+            ToolbarItem(placement: .topBarTrailing) {
+                barButton(Text("Select", comment: "Invitations page: turns the rows into checkboxes, to answer several at once.")) {
+                    isSelecting = true
+                }
+            }
         }
+    }
+
+    /// A styled label: toolbar buttons take the accent colour and ignore `.tint`.
+    private func barButton(_ title: Text, action: @escaping () -> Void) -> some View {
+        Button {
+            withAnimation(.snappy) { action() }
+        } label: {
+            title.foregroundStyle(.white)
+        }
+        .disabled(isJoining)
     }
 
     private var answerButtons: some View {
@@ -204,7 +233,6 @@ struct SquabbleInvitationsView: View {
     private func finish(_ errors: [String]) {
         if errors.isEmpty {
             withAnimation(.snappy) { isSelecting = false }
-            if groups.invitations.isEmpty { dismiss() }
         } else {
             failure = errors.joined(separator: "\n")
         }

@@ -397,12 +397,15 @@ details, so the server does it:
   squabbles tile: the newest three, with a chevron by the title and "See all" pushing the
   invitations page. Home's own squabbles tile leaves them out, so nothing shows twice.
 - **The invitations page** (`SquabbleInvitationsView`): every open invitation, newest first, on
-  the quiet slate backdrop. A row opens the invitation, as on home. **Select** turns the rows
-  into checkboxes (with Select all), and Decline and Join at the bottom answer all the selected
+  a muted purple backdrop (`QuietBackdrop(tone: .invitations)`). A row opens the invitation, as
+  on home. **Select** turns the rows into checkboxes (with Select all / Deselect all, each its own
+  toolbar item so the bar morphs between them), and Decline and Join at the bottom answer all the selected
   ones: joining calls `acceptInvitation` for each in turn, as it needs the server, and any that
   fail (deleted, full, offline) stay selected and are listed in an alert; declining asks first
-  ("Decline 3 invitations?") and then goes through the cache, offline too. The page pops itself
-  once none are left.
+  ("Decline 3 invitations?") and then goes through the cache, offline too. Once none are left
+  (answered here, or joined from an invitation's own page and come back) the page stays, with a
+  "No invitations" empty state and selection mode closed, rather than popping itself: going
+  back to it and then jumping home felt broken.
 - **The full squabbles list**, among the squabbles, in time order: an invitation sorts by
   when it arrived (`invitedAt`), a squabble by its last activity, so a new one lands near the
   top and one left unanswered sinks. Pinned stays above it all, and an invitation can't be

@@ -117,6 +117,9 @@ Cloud Functions that make the change (never the app), in each reader's language:
   "You owe Anna" in red, others' quiet). No "added by"/"edited by" lines: the chat already
   says. **Edit** pushes the bill form inside the sheet (refs `46`), with the pad up and a back
   button that asks before discarding changes; saving comes back to the details.
+- **Something new at the end** (a message, a bill, the line saying you joined) fades in while
+  the rows above make way, rather than appearing in one frame. Only once the chat is live:
+  catching up from the cache isn't news, and older pages land at the top.
 - **Tap a message:** nothing.
 - **Reactions:** on messages and bills alike (a bill's in its own `reactions` map, which an
   edit never touches); one emoji per person per entry; choosing your own again in the long-press

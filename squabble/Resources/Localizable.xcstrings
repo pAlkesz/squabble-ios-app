@@ -5956,6 +5956,28 @@
           }
         }
       }
+    },
+    "No invitations" : {
+      "comment" : "Invitations page: title when every invitation has been answered.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs meghívás"
+          }
+        }
+      }
+    },
+    "Nobody wants you right now. Give it time." : {
+      "comment" : "Invitations page: under the title when there are no invitations left.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Most épp senki nem akar téged. Adj neki időt."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

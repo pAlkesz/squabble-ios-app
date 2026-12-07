@@ -292,6 +292,11 @@ struct SquabbleView: View {
                 // bottom, moves what's above it. On the scroll view, not the rows, so that move is
                 // animated too instead of jumping.
                 .animation(.snappy, value: reactionCounts)
+                // Something new at the end (a message, the line saying you joined) fades in and
+                // the rows above make way, rather than appearing in one frame. Only once live:
+                // catching up from the cache isn't news. Older pages land at the top, which
+                // doesn't change this.
+                .animation(.snappy, value: chat.isLive ? chat.entries.last?.id : nil)
                 .onScrollPhaseChange { _, phase in
                     isSettled = phase == .idle
                 }
