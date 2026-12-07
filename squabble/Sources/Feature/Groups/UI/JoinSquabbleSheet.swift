@@ -41,7 +41,7 @@ struct JoinSquabbleSheet: View {
         if let preview {
             SquabbleImageView(preview.image, size: 120)
             VStack(spacing: 8) {
-                Text("You're invited to", comment: "Join sheet: line above the squabble's name.")
+                Text("You're invited to", comment: "Join sheet and invitation page: line above the squabble's name.")
                     .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.7))
                 Text(verbatim: preview.name)
@@ -88,7 +88,7 @@ struct JoinSquabbleSheet: View {
                 } else if preview.isMember {
                     Text("Open squabble", comment: "Join sheet: button when the user is already a member.")
                 } else {
-                    Text("Join the squabble", comment: "Join sheet: button that joins.")
+                    Text("Join the squabble", comment: "Join sheet and invitation page: button that joins.")
                 }
             }
             .buttonStyle(.squabblePrimary)

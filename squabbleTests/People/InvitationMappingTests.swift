@@ -25,12 +25,13 @@ struct InvitationMappingTests {
     @Test func anInvitationIsRead() {
         let invitation = SquabbleInvitation(id: "g1", firestoreData: [
             "name": "Housewarming", "invitedBy": "zoli", "invitedByName": "Zoli",
-            "image": ["kind": "artwork", "artwork": "trio", "background": "sunrise"],
+            "image": ["kind": "artwork", "artwork": "trio", "background": "sunrise"], "memberCount": 3,
         ])
         #expect(invitation?.name == "Housewarming")
         #expect(invitation?.image == .artwork(.trio, .sunrise))
         #expect(invitation?.invitedByName == "Zoli")
         #expect(invitation?.invitedByAvatar == nil)
+        #expect(invitation?.memberCount == 3)
     }
 
     @Test func anInvitationWithoutANameOrInviterIsSkipped() {

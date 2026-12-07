@@ -695,12 +695,12 @@
       }
     },
     "Decline" : {
-      "comment" : "Home, VoiceOver: the button that declines an invitation to a squabble.",
+      "comment" : "Invitation page: the button that turns the invitation down.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elutasítás"
+            "value" : "Kösz, nem"
           }
         }
       }
@@ -987,17 +987,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eltűnik a listádról. A számlái maradnak, ahogy vannak."
-          }
-        }
-      }
-    },
-    "Join" : {
-      "comment" : "Home: button that accepts an invitation to a squabble.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beszállok"
           }
         }
       }
@@ -3486,7 +3475,7 @@
       }
     },
     "Join the squabble" : {
-      "comment" : "Join sheet: button that joins.",
+      "comment" : "Join sheet and invitation page: button that joins.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
@@ -4960,7 +4949,7 @@
       }
     },
     "You're invited to" : {
-      "comment" : "Join sheet: line above the squabble's name.",
+      "comment" : "Join sheet and invitation page: line above the squabble's name.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
@@ -5594,6 +5583,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ehhez internet kell."
+          }
+        }
+      }
+    },
+    "This invitation is gone" : {
+      "comment" : "Invitation page: the invitation was withdrawn or answered elsewhere.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez a meghívó már nincs meg"
+          }
+        }
+      }
+    },
+    "They took it back, or you already answered it." : {
+      "comment" : "Invitation page: why the invitation is gone.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visszavonták, vagy már válaszoltál rá."
           }
         }
       }

@@ -69,6 +69,8 @@ export const addMember = callable.onCall(async (data, context) => {
       invitedBy: caller,
       invitedByName: inviter.displayName ?? "",
       invitedAt: FieldValue.serverTimestamp(),
+      // As it was when sent; the invited person can't read the group to count again.
+      memberCount: memberIds.length,
     };
     if (groupData.image) sent.image = groupData.image;
     if (inviter.avatar) sent.invitedByAvatar = inviter.avatar;

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Every squabble the user is in, most recently active first, laid out like Revolut's
+/// Every squabble the user is in, and invitations to others, most recent first, laid out like Revolut's
 /// conversation list: cards of big pictures with the date on the right; pinned ones in their own
 /// card at the top. Archived ones live on the account page instead (`ArchivedSquabblesView`),
 /// so this stays the squabbles still going. Pushed from home's tile. Long-pressing one pins or
@@ -28,7 +28,7 @@ struct SquabbleListView: View {
                     }
                 }
                 if !others.isEmpty {
-                    SquabbleListCard(groups: others, title: pinned.isEmpty ? nil : Text("Everything else", comment: "Squabbles list: header above the squabbles that aren't pinned, when some are.")) {
+                    SquabbleListCard(entries: others, title: pinned.isEmpty ? nil : Text("Everything else", comment: "Squabbles list: header above the squabbles that aren't pinned, when some are.")) {
                         pinButton(for: $0)
                     }
                 }
@@ -71,8 +71,9 @@ struct SquabbleListView: View {
         groups.openGroups.filter { preferences.isPinned($0.id) }
     }
 
-    private var others: [SquabbleGroup] {
-        groups.openGroups.filter { !preferences.isPinned($0.id) }
+    /// Invitations sit among them by when they arrived; they can't be pinned.
+    private var others: [SquabbleListEntry] {
+        SquabbleListEntry.merging(groups.openGroups.filter { !preferences.isPinned($0.id) }, groups.invitations)
     }
 
     private func pinButton(for group: SquabbleGroup) -> some View {

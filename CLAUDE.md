@@ -519,7 +519,7 @@ stutters on a device even when the simulator looks smooth.
   share), the People list (`Feature/People`: `PeopleStore`, owned by home, over
   `users/{uid}/people`), an exact handle lookup. Someone on the People list goes straight in
   (`addMember`); anyone else gets an invitation, shown on home's Invitations tile
-  (`SquabbleInvitationsTile`) to Join (`acceptInvitation`) or decline. Not yet: the People screen (spec in `docs/specs/people.md`).
+  (`SquabbleInvitationsTile`) and among the full list's squabbles by arrival time, each opening `SquabbleInvitationView` (only the invitation's own copy, never the group) to Join (`acceptInvitation`) or decline. Not yet: the People screen (spec in `docs/specs/people.md`).
 - Scrolling screens opt into `.scrollEdgeEffectStyle(.soft, for: .top)`: iOS 26's soft
   fade under the bar, which iOS 27 no longer applies by default. Add it to every new
   scrolling page.

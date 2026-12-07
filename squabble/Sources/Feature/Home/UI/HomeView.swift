@@ -101,6 +101,10 @@ struct HomeView: View {
                     SquabbleMembersView(groupID: id)
                         .background { SquabbleMoodBackdrop(groupID: id, isDimmed: true) }
                         .containerBackground(.clear, for: .navigation)
+                case .invitation(let id):
+                    SquabbleInvitationView(groupID: id) { replace(.invitation(id: id), with: .squabble(id: $0)) }
+                        .background { QuietBackdrop() }
+                        .containerBackground(.clear, for: .navigation)
                 case .account(.archivedSquabbles):
                     // A list of squabbles, like the full list's slate rather than the account's
                     // green, which would blur into the owed rows; dimmer, as nothing goes on there.
@@ -209,6 +213,12 @@ struct HomeView: View {
         push(.squabble(id: id))
     }
 
+    /// Swaps a page for another in place, so going back skips it.
+    private func replace(_ route: HomeRoute, with next: HomeRoute) {
+        guard let index = path.lastIndex(of: route) else { return push(next) }
+        path[index] = next
+    }
+
     private func push(_ route: HomeRoute) {
         guard path.last != route else { return }
         path.append(route)
@@ -218,7 +228,7 @@ struct HomeView: View {
     @ViewBuilder
     private var invitations: some View {
         if !groups.invitations.isEmpty {
-            SquabbleInvitationsTile { push(.squabble(id: $0)) }
+            SquabbleInvitationsTile()
                 .frame(maxWidth: 640)
                 .transition(.opacity)
         }

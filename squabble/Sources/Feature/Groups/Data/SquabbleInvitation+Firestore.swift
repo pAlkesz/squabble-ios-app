@@ -12,7 +12,8 @@ nonisolated extension SquabbleInvitation {
             invitedBy: invitedBy,
             invitedByName: data["invitedByName"] as? String ?? "",
             invitedByAvatar: (data["invitedByAvatar"] as? [String: Any]).flatMap(Avatar.init(firestoreData:)),
-            invitedAt: data["invitedAt"] as? Date
+            invitedAt: data["invitedAt"] as? Date,
+            memberCount: (data["memberCount"] as? NSNumber)?.intValue
         )
     }
 }

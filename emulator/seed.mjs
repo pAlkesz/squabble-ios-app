@@ -439,8 +439,9 @@ await squabble("stranger", {
   members: ["zoli"], createdAt: ago(2 * day), updatedAt: ago(2 * day),
 });
 const invite = async (groupId, uid, by, name, at) => {
+  const group = await db.doc(`groups/${groupId}`).get();
   await db.doc(`users/${uid}/invitations/${groupId}`).set({
-    name, image: (await db.doc(`groups/${groupId}`).get()).get("image"),
+    name, image: group.get("image"), memberCount: (group.get("memberIds") ?? []).length,
     invitedBy: by, invitedByName: people[by].name, invitedByAvatar: profile(by).avatar, invitedAt: at,
   });
   await db.doc(`groups/${groupId}`).update({ [`invited.${uid}`]: { ...profile(uid), invitedBy: by, invitedAt: at } });

@@ -14,4 +14,6 @@ nonisolated struct SquabbleInvitation: Identifiable, Equatable, Sendable {
     var invitedByName: String
     var invitedByAvatar: Avatar?
     var invitedAt: Date?
+    /// How many members the squabble had when the invitation was sent; missing on older ones.
+    var memberCount: Int?
 }

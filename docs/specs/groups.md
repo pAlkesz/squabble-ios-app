@@ -93,7 +93,8 @@ groups/{groupId}
     uid: { displayName, handle, avatar, invitedBy, invitedAt }
   }                                      ← open invitations; functions only ("Adding people")
 users/{uid}/invitations/{gid}            an invitation to join: { name, image, invitedBy,
-                                         invitedByName, invitedByAvatar?, invitedAt }; the
+                                         invitedByName, invitedByAvatar?, invitedAt,
+                                         memberCount? }; the
                                          owner reads and deletes (declines), functions write
 groups/{gid}/bills/{billId}              see bills.md
 groups/{gid}/settlements/{id}            see bills.md
@@ -374,13 +375,30 @@ details, so the server does it:
 - Rows show **Added** or **Invited** once done; open invitations show at the end of the info
   page's member list as "Invited".
 
-**Answering an invitation** (home shows open ones in an **Invitations** tile above the
-squabbles, each with Join and a decline button):
+**Where invitations show** (Dec 7, 2026; like a chat app's message requests):
+
+- **Home's Invitations tile**, above the squabbles, while there are any. Home's own squabbles
+  tile leaves them out, so nothing shows twice.
+- **The full squabbles list**, among the squabbles, in time order: an invitation sorts by
+  when it arrived (`invitedAt`), a squabble by its last activity, so a new one lands near the
+  top and one left unanswered sinks. Pinned stays above it all, and an invitation can't be
+  pinned.
+- **The row** (`SquabbleInvitationRow`): the picture, slightly dimmed, the name, "Zoli wants you
+  in", and when it arrived on the right. One line each, no buttons.
+
+**The invitation page** (`SquabbleInvitationView`, pushed from either row): only what the
+invitation carries, never the squabble itself, because the invited person can't read the
+group (its member entries hold everyone's payment details). The picture, "You're invited
+to", the name, how many members it had when the invitation was sent (`memberCount`, written
+by `addMember`; left out on older invitations), and who invited them with their avatar.
+**Join** and **Decline** at the bottom; nothing else to do there until they answer.
 
 - **Join** calls **`acceptInvitation`** (needs a connection), which adds them as `joinGroup`
   does and deletes the invitation, then opens the squabble. Refused when archived or full;
   an invitation whose squabble is gone is deleted and says so.
-- **Decline** deletes the invitation document, which works offline.
+- **Decline** deletes the invitation document, which works offline, and goes back.
+- Joining replaces the invitation page with the squabble. An invitation withdrawn or
+  declined elsewhere while its page is open turns the page into "This invitation is gone".
 - **`invitationGone`**, a delete trigger on `users/{uid}/invitations/{gid}`, takes
   `invited.{uid}` off the group, however the invitation went (accepted, declined, the
   account deleted).
