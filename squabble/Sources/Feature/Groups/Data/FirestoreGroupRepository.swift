@@ -41,6 +41,34 @@ nonisolated final class FirestoreGroupRepository: GroupRepository {
         }
     }
 
+    func groupChanges(id: String) -> AsyncThrowingStream<SquabbleGroup?, Error> {
+        guard let db else {
+            return AsyncThrowingStream { $0.finish(throwing: GroupError.unavailable) }
+        }
+        let document = db.collection("groups").document(id)
+        return AsyncThrowingStream { continuation in
+            nonisolated(unsafe) let registration = document.addSnapshotListener { snapshot, error in
+                if let error {
+                    continuation.finish(throwing: error)
+                    return
+                }
+                guard let snapshot else { return }
+                guard snapshot.exists else {
+                    continuation.yield(nil)
+                    return
+                }
+                let data = Self.convertingTimestamps(snapshot.data(with: .estimate) ?? [:])
+                do {
+                    continuation.yield(try SquabbleGroup(id: snapshot.documentID, firestoreData: data))
+                } catch {
+                    AppLog.error(error, "Unreadable group")
+                    continuation.yield(nil)
+                }
+            }
+            continuation.onTermination = { _ in registration.remove() }
+        }
+    }
+
     func createGroup(_ group: SquabbleGroup) throws {
         guard let db else { throw GroupError.unavailable }
         var data = group.firestoreData

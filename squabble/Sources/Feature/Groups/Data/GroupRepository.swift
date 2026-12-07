@@ -1,6 +1,8 @@
 nonisolated protocol GroupRepository: Sendable {
     /// The groups `uid` is a current member of, from the cache first, then every change.
     func groupChanges(for uid: String) -> AsyncThrowingStream<[SquabbleGroup], Error>
+    /// One squabble the user is only invited to, which the members query leaves out.
+    func groupChanges(id: String) -> AsyncThrowingStream<SquabbleGroup?, Error>
 
     /// Lands in the local cache straight away and syncs when it can, so creating a squabble
     /// works offline. Only throws if the write can't be made at all.

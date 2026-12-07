@@ -5608,6 +5608,215 @@
           }
         }
       }
+    },
+    "%@ added %@" : {
+      "comment" : "Chat line: someone added someone; the adder's name, then the added person's.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ behúzta: %2$@"
+          }
+        }
+      }
+    },
+    "%@ added you" : {
+      "comment" : "Chat line: someone added the reader; their name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ behúzott"
+          }
+        }
+      }
+    },
+    "%@ invited %@" : {
+      "comment" : "Chat line: someone invited someone; the inviter's name, then the invited person's.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ meghívta: %2$@"
+          }
+        }
+      }
+    },
+    "%@ invited you" : {
+      "comment" : "Chat line: someone invited the reader; the inviter's name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ meghívott"
+          }
+        }
+      }
+    },
+    "%@ joined. Hide your wallets." : {
+      "comment" : "Chat line: someone joined the squabble; their name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ csatlakozott. Rejtsétek el a pénztárcákat."
+          }
+        }
+      }
+    },
+    "%@ passed. Their loss." : {
+      "comment" : "Chat line: someone declined their invitation; their name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kihagyta. Az ő baja."
+          }
+        }
+      }
+    },
+    "%@ showed %@ the door" : {
+      "comment" : "Chat line: someone removed someone from the squabble; the remover's name, then the removed person's.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ kitessékelte: %2$@"
+          }
+        }
+      }
+    },
+    "%@ showed you the door" : {
+      "comment" : "Chat line: someone removed the reader from the squabble; their name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kitessékelt"
+          }
+        }
+      }
+    },
+    "%@ took back %@'s invitation" : {
+      "comment" : "Chat line: someone withdrew someone's invitation; the withdrawer's name, then the invited person's.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ visszavonta a meghívást: %2$@"
+          }
+        }
+      }
+    },
+    "%@ took back your invitation" : {
+      "comment" : "Chat line: someone withdrew the reader's invitation; their name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ visszavonta a meghívásodat"
+          }
+        }
+      }
+    },
+    "Join" : {
+      "comment" : "Invitation page: joins the squabble being looked into.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beszállok"
+          }
+        }
+      }
+    },
+    "Nothing's happened in here yet" : {
+      "comment" : "Invitation page: title while the squabble being looked into has no messages or bills.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Itt még semmi sem történt"
+          }
+        }
+      }
+    },
+    "Someone" : {
+      "comment" : "Chat line: name of someone no longer around, whose account is gone.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valaki"
+          }
+        }
+      }
+    },
+    "You added %@" : {
+      "comment" : "Chat line: the reader added someone from their People list; their name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behúztad: %@"
+          }
+        }
+      }
+    },
+    "You invited %@" : {
+      "comment" : "Chat line: the reader invited someone; their name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meghívtad: %@"
+          }
+        }
+      }
+    },
+    "You joined. Welcome to the mess." : {
+      "comment" : "Chat line: the reader joined the squabble.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Csatlakoztál. Üdv a káoszban."
+          }
+        }
+      }
+    },
+    "You passed on this one" : {
+      "comment" : "Chat line: the reader declined the invitation.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ezt kihagytad"
+          }
+        }
+      }
+    },
+    "You showed %@ the door" : {
+      "comment" : "Chat line: the reader removed someone from the squabble; their name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kitessékelted: %@"
+          }
+        }
+      }
+    },
+    "You took back %@'s invitation" : {
+      "comment" : "Chat line: the reader withdrew someone's invitation; their name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visszavontad a meghívást: %@"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

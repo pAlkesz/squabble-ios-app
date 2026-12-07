@@ -13,9 +13,9 @@ enum HomeRoute: Hashable {
     /// The squabble a page belongs to, if any.
     var groupID: String? {
         switch self {
-        case .squabble(let id), .squabbleInfo(let id), .squabbleTransactions(let id), .squabbleMembers(let id): id
-        // Not one the user can read yet, so leaving a squabble never closes it.
-        case .squabbles, .invitation, .account: nil
+        // An invitation turns into the squabble itself once joined, on the same page.
+        case .squabble(let id), .squabbleInfo(let id), .squabbleTransactions(let id), .squabbleMembers(let id), .invitation(let id): id
+        case .squabbles, .account: nil
         }
     }
 }

@@ -383,22 +383,32 @@ details, so the server does it:
   when it arrived (`invitedAt`), a squabble by its last activity, so a new one lands near the
   top and one left unanswered sinks. Pinned stays above it all, and an invitation can't be
   pinned.
-- **The row** (`SquabbleInvitationRow`): the picture, slightly dimmed, the name, "Zoli wants you
-  in", and when it arrived on the right. One line each, no buttons.
+- **The row** (`SquabbleInvitationRow`): the picture with an envelope badge, the name, "Zoli
+  wants you in", and when it arrived on the right, on a dashed outline instead of a balance
+  tint, so it reads as not joined yet. One line each, no buttons.
 
-**The invitation page** (`SquabbleInvitationView`, pushed from either row): only what the
-invitation carries, never the squabble itself, because the invited person can't read the
-group (its member entries hold everyone's payment details). The picture, "You're invited
-to", the name, how many members it had when the invitation was sent (`memberCount`, written
-by `addMember`; left out on older invitations), and who invited them with their avatar.
-**Join** and **Decline** at the bottom; nothing else to do there until they answer.
+**Opening an invitation: a read-only look inside** (Dec 7, 2026, after Messenger's message
+requests). The row pushes the squabble's own page (`SquabbleView`), with the chat history, bills
+and payments, but nothing can be done in it: no tapping or long-pressing entries, no swiping to
+reply, and the picture in the bar doesn't open the info page. The bar's subtitle says who
+invited them. In place of the composer: **Decline** and **Join** side by side. Joining turns
+the same page into the normal squabble, with no new push. Unlike Messenger, writing a message
+doesn't join.
+
+- **Invited people can read the squabble** (rules: `memberIds` or a key of `invited`), its
+  messages, bills, payments and reminders, and write nothing. Decided Dec 7, 2026, reversing
+  the earlier "invitation only" page: this includes the members' copied payment details, which
+  anyone joining by link sees too. Accepted: a member chose to invite them.
+- The page listens to the group document itself while open (the "my groups" query is by
+  `memberIds`). When the invitation goes (withdrawn, or declined on another device) the
+  rules stop the reads and the page says "This invitation is gone".
 
 - **Join** calls **`acceptInvitation`** (needs a connection), which adds them as `joinGroup`
   does and deletes the invitation, then opens the squabble. Refused when archived or full;
   an invitation whose squabble is gone is deleted and says so.
 - **Decline** deletes the invitation document, which works offline, and goes back.
-- Joining replaces the invitation page with the squabble. An invitation withdrawn or
-  declined elsewhere while its page is open turns the page into "This invitation is gone".
+- Every step shows in the squabble's chat as a membership line ([Chat](chat.md#membership-lines)):
+  invited, joined, declined, withdrawn.
 - **`invitationGone`**, a delete trigger on `users/{uid}/invitations/{gid}`, takes
   `invited.{uid}` off the group, however the invitation went (accepted, declined, the
   account deleted).
@@ -539,7 +549,8 @@ and People lists (Dec 6, 2026). Removing others and withdrawing invitations go t
   loop over the other entries; those are copies of public profiles, written by the
   creator, which the members then overwrite themselves.
 
-- **Read** the group and its subcollections: only uids in `memberIds`.
+- **Read** the group and its subcollections: uids in `memberIds`, and people with an open
+  invitation (a key of `invited`), who can't write anything.
 - **Create:** `createdBy == auth.uid`, the creator is in `memberIds`, and there are at
   most 50 members.
 - **Update by a member** (not allowed while `archivedAt` is set):

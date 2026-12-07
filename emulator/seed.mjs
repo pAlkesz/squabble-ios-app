@@ -42,6 +42,9 @@ const people = {
   cili: { name: "Cili Example", persona: "artExpert", color: "plum", payment: [{ id: "c1", kind: "link", provider: "revolut", username: "ciliexample" }] },
   // Shares no squabble with Emma, so she can find him by handle and gets invited by him.
   zoli: { name: "Zoli Stranger", persona: "methodActor", color: "slate", payment: [] },
+  // Zoli's friends, in the ski trip Emma is invited to and nowhere else.
+  kata: { name: "Kata Stranger", persona: "companyFunded", color: "mustard", payment: [{ id: "k1", kind: "link", provider: "revolut", username: "katastranger" }] },
+  miki: { name: "Miki Stranger", persona: "chunkBiter", color: "indigo", payment: [] },
   dora: { name: "Dóra Example", persona: "debtSpiral", color: "olive", payment: [
     { id: "d1", kind: "link", provider: "paypal", username: "doraexample" },
     { id: "d2", kind: "link", provider: "wise", username: "dorae" },
@@ -127,6 +130,22 @@ await squabble("vienna", {
   name: "Vienna weekend", currency: "EUR", artwork: "trio", background: "sky",
   members: ["anna", "bela", "cili", "emma"], createdAt: ago(60 * 24 * 4), updatedAt: ago(5),
 });
+// Membership lines (docs/specs/chat.md), as the functions write them with each change. The
+// name is a copy, for someone no longer on the squabble's lists.
+const line = (groupId, id, event, authorId, subjectId, createdAt, subjectName = people[subjectId]?.name ?? "") =>
+  db.doc(`groups/${groupId}/messages/${id}`).set({ kind: "event", event, authorId, subjectId, subjectName, createdAt, reactions: {} });
+await line("flat", "l1", "added", "anna", "bela", ago(30));
+await line("flat", "l2", "added", "anna", "emma", ago(29.5));
+await line("flat", "l3", "invited", "emma", "zoli", ago(25));
+await line("vienna", "v1", "added", "anna", "bela", ago(4 * day - 2));
+await line("vienna", "v2", "invited", "anna", "cili", ago(4 * day - 3));
+await line("vienna", "v3", "joined", "cili", "cili", ago(4 * day - 60));
+await line("vienna", "v4", "invited", "anna", "dora", ago(4 * day - 70));
+await line("vienna", "v5", "declined", "dora", "dora", ago(4 * day - 120));
+await line("vienna", "v6", "added", "bela", "emma", ago(4 * day - 125));
+await line("vienna", "v7", "invited", "bela", "zoli", ago(4 * day - 130));
+await line("vienna", "v8", "withdrawn", "anna", "zoli", ago(4 * day - 135));
+
 const lines = ["Who had the lobster?", "Not me.", "It was definitely you.", "I had a salad.", "A salad with lobster.", "Let's move on.", "Never."];
 const authors = ["anna", "bela", "cili", "cili"];
 for (let i = 1; i <= 130; i++) {
@@ -402,11 +421,32 @@ await message("replies", "r08", "anna", "Thanks for driving, sending it now", ag
 await settlement("replies", "anna-petrol", "anna", "emma", 1000, "anna", ago(20));
 await message("replies", "r09", "emma", "Got it, thank you!", ago(2), quote("anna-petrol", "anna", "Marked as paid · 10,00 €"));
 
+// Zoli's ski trip: Emma's not in it, only invited (below).
+await squabble("slopes", {
+  name: "Ski trip, allegedly", currency: "EUR", artwork: "trio", background: "storm",
+  members: ["zoli", "kata", "miki"], createdAt: ago(5 * day), updatedAt: ago(40),
+});
+await line("slopes", "x1", "added", "zoli", "kata", ago(5 * day - 1));
+await line("slopes", "x2", "added", "zoli", "miki", ago(5 * day - 2));
+await line("slopes", "x3", "invited", "kata", "cili", ago(5 * day - 10));
+await line("slopes", "x4", "declined", "cili", "cili", ago(4 * day));
+await line("slopes", "x5", "added", "zoli", "nandi", ago(3 * day + 30), "Nándi Freeloader");
+await line("slopes", "x6", "removed", "zoli", "nandi", ago(3 * day), "Nándi Freeloader");
+await message("slopes", "y1", "kata", "Booked the chalet. It has a sauna and questionable Wi-Fi.", ago(2 * day + 60));
+await message("slopes", "y2", "miki", "Do we really need the sauna", ago(2 * day + 50));
+await message("slopes", "y3", "zoli", "We need the sauna.", ago(2 * day + 45), { reactions: { kata: "👍" } });
+await bill("slopes", "chalet", "EUR", "Chalet, three nights", "kata", { zoli: 20000, kata: 20000, miki: 20000 }, ago(2 * day + 40));
+await bill("slopes", "passes", "EUR", "Lift passes", "zoli", { zoli: 15500, kata: 15500, miki: 15500 }, ago(1 * day));
+await message("slopes", "y4", "miki", "I'll pay you back after payday. Which payday is unspecified.", ago(1 * day - 10), { reactions: { zoli: "🙄", kata: "😂" } });
+await message("slopes", "y5", "zoli", "Inviting Emma, she knows a guy with a car", ago(40));
+
 // What the app writes with each message and bill: the newest one, for the squabble lists.
 for (const group of (await db.collection("groups").get()).docs) {
   const events = [];
   for (const m of (await group.ref.collection("messages").get()).docs) {
     const data = m.data();
+    // Membership lines aren't activity.
+    if (data.kind === "event") continue;
     events.push({ at: data.createdAt.toMillis(), activity: data.deletedAt
       ? { kind: "messageDeleted", by: data.authorId, id: m.id }
       : { kind: "message", by: data.authorId, id: m.id, text: data.text.slice(0, 120) } });
@@ -448,10 +488,14 @@ const invite = async (groupId, uid, by, name, at) => {
 };
 await invite("stranger", "emma", "zoli", "Zoli's housewarming", ago(3 * hour));
 await invite("flat", "zoli", "emma", "Flat", ago(25));
+// An invitation into a squabble that's been going for days, for the read-only look inside.
+// Its lastActivity was set above, before the invitation.
+await invite("slopes", "emma", "zoli", "Ski trip, allegedly", ago(35));
+await line("slopes", "x9", "invited", "zoli", "emma", ago(35));
 
 // People lists, as `linkPeople` keeps them. The functions emulator would build them too, from
 // the writes above, but not before this script ends.
 const { linkAllPeople } = require("./lib/people.js");
 await linkAllPeople(db);
 
-console.log(`Seeded ${Object.keys(people).length} people and 24 squabbles. Sign in as Emma to see them all.`);
+console.log(`Seeded ${Object.keys(people).length} people and 25 squabbles. Sign in as Emma to see them all.`);

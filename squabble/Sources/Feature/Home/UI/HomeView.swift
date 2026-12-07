@@ -102,8 +102,8 @@ struct HomeView: View {
                         .background { SquabbleMoodBackdrop(groupID: id, isDimmed: true) }
                         .containerBackground(.clear, for: .navigation)
                 case .invitation(let id):
-                    SquabbleInvitationView(groupID: id) { replace(.invitation(id: id), with: .squabble(id: $0)) }
-                        .background { QuietBackdrop() }
+                    // The squabble itself, read-only until answered.
+                    SquabbleView(groupID: id, isInvitation: true)
                         .containerBackground(.clear, for: .navigation)
                 case .account(.archivedSquabbles):
                     // A list of squabbles, like the full list's slate rather than the account's
@@ -214,11 +214,6 @@ struct HomeView: View {
     }
 
     /// Swaps a page for another in place, so going back skips it.
-    private func replace(_ route: HomeRoute, with next: HomeRoute) {
-        guard let index = path.lastIndex(of: route) else { return push(next) }
-        path[index] = next
-    }
-
     private func push(_ route: HomeRoute) {
         guard path.last != route else { return }
         path.append(route)

@@ -79,8 +79,9 @@ ObjC-based SDK, NoSQL modeling, `Sendable` friction under Swift 6.
   first-generation, as the same service account) and `deleteUserData`, a first-generation `auth.user().onDelete` trigger (the
   newer API has no Auth delete trigger) with retries on, running as the Firebase Admin SDK
   service account (the project has no default Compute Engine account), which wipes `users/{uid}` and its
-  subcollections, the user's `handles/` lock, `avatars/{uid}/`, the reports they filed and their copy on other
-  people's People lists. Admin SDK, so the
+  subcollections, the user's `handles/` lock, `avatars/{uid}/`, the reports they filed, their copy on other
+  people's People lists and their name in membership lines (a collection-group query on `subjectId`,
+  whose index is in `firestore.indexes.json`: deploy with `firebase deploy --only firestore:indexes`). Admin SDK, so the
   security rules don't apply to it.
 - **Security rules** live in the repo: `firestore.rules`, `storage.rules`, wired up by
   `firebase.json`. Deploy with `firebase deploy --only firestore:rules,storage`
@@ -519,7 +520,7 @@ stutters on a device even when the simulator looks smooth.
   share), the People list (`Feature/People`: `PeopleStore`, owned by home, over
   `users/{uid}/people`), an exact handle lookup. Someone on the People list goes straight in
   (`addMember`); anyone else gets an invitation, shown on home's Invitations tile
-  (`SquabbleInvitationsTile`) and among the full list's squabbles by arrival time, each opening `SquabbleInvitationView` (only the invitation's own copy, never the group) to Join (`acceptInvitation`) or decline. Not yet: the People screen (spec in `docs/specs/people.md`).
+  (`SquabbleInvitationsTile`) and among the full list's squabbles by arrival time, each pushing the squabble's own page read-only (`SquabbleView(isInvitation:)`, Messenger-style: the chat but no taps, menus or info link, invited people can read the group) with Decline and Join side by side; joining (`acceptInvitation`) turns it live in place. Every membership change writes a line into the chat (`kind: event`, functions only; chat.md, "Membership lines"). Not yet: the People screen (spec in `docs/specs/people.md`).
 - Scrolling screens opt into `.scrollEdgeEffectStyle(.soft, for: .top)`: iOS 26's soft
   fade under the bar, which iOS 27 no longer applies by default. Add it to every new
   scrolling page.

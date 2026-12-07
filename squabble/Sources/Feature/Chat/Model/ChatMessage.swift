@@ -13,6 +13,8 @@ nonisolated struct ChatMessage: Identifiable, Equatable, Sendable {
     var createdAt: Date?
     var text: String
     var replyTo: ChatReply?
+    /// A membership line rather than something someone wrote; its text is empty.
+    var event: ChatEvent?
     /// One emoji per member, by uid.
     var reactions: [String: String] = [:]
     var deletedAt: Date?

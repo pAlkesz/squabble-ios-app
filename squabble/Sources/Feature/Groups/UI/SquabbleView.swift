@@ -5,13 +5,25 @@ import SwiftUI
 /// the composer with Add a bill and Settle up at the bottom (docs/specs/chat.md,
 /// docs/specs/settlements.md). Before anyone says
 /// anything the middle is a "ready" state.
+///
+/// Opened from an invitation, it's a read-only look inside until the user answers
+/// (docs/specs/groups.md, "Opening an invitation"): nothing in the chat responds, the picture
+/// opens nothing, and Decline and Join stand in for the composer. Joining turns the same page live.
 struct SquabbleView: View {
     let groupID: String
+    private let isInvitation: Bool
 
     @Environment(GroupsStore.self) private var groups
     @Environment(AuthSession.self) private var session
     @Environment(NewSquabbleHandoff.self) private var newSquabble
+    @Environment(\.dismiss) private var dismiss
     @State private var chat: ChatStore
+    @State private var preview: SquabblePreview?
+    @State private var isJoining = false
+    /// The invitation being answered: accepting or declining deletes it before the squabble
+    /// arrives or the page has gone, and the page keeps showing the squabble in between.
+    @State private var answering: SquabbleInvitation?
+    @State private var answerFailure: String?
     @State private var isNearTop = false
     @State private var isSettled = true
     @State private var draft = ""
@@ -70,18 +82,24 @@ struct SquabbleView: View {
     @Environment(DebugBalances.self) private var debugBalances: DebugBalances?
     #endif
 
-    init(groupID: String) {
+    init(groupID: String, isInvitation: Bool = false) {
         self.groupID = groupID
+        self.isInvitation = isInvitation
         _chat = State(initialValue: ChatStore(groupID: groupID))
+        _preview = State(initialValue: isInvitation ? SquabblePreview(groupID: groupID) : nil)
     }
 
     var body: some View {
         Group {
-            if let group = groups.group(id: groupID) {
+            if let group = currentGroup {
                 content(group)
                     // Only the keyboard: ignoring the whole bottom took the composer bar with it.
                     .ignoresSafeArea(.keyboard, edges: heldBottom == nil ? [] : .bottom)
                     .safeAreaPadding(.bottom, heldBottom.map { max($0 - restingBottomInset, 0) } ?? 0)
+            } else if isInvitation {
+                if groups.hasLoaded, invitation == nil || preview?.hasLoaded == true {
+                    invitationGone
+                }
             } else if groups.hasLoaded {
                 SquabbleUnavailableView()
             }
@@ -100,7 +118,42 @@ struct SquabbleView: View {
         }
         .background { SquabbleMoodBackdrop(groupID: groupID) }
         .task(id: ChatListening(isAwaitingServer: isAwaitingServer, attempt: loadAttempt)) {
-            await chat.observe(isAwaitingServer: isAwaitingServer, expectsContent: groups.group(id: groupID)?.lastActivity != nil)
+            await chat.observe(isAwaitingServer: isAwaitingServer, expectsContent: currentGroup?.lastActivity != nil)
+        }
+        .task { await preview?.observe() }
+        .alert(
+            Text("Couldn't join", comment: "Home: title of the alert when accepting an invitation failed."),
+            isPresented: Binding(get: { answerFailure != nil }, set: { if !$0 { answerFailure = nil } })
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(verbatim: answerFailure ?? "")
+        }
+    }
+
+    /// A member's squabble, or, while the invitation stands, the one being looked into.
+    private var currentGroup: SquabbleGroup? {
+        groups.group(id: groupID) ?? (isPreviewing ? preview?.group : nil)
+    }
+
+    /// Invited and not in yet: everything is read-only.
+    private var isPreviewing: Bool {
+        isInvitation && groups.group(id: groupID) == nil && (invitation ?? answering) != nil
+    }
+
+    private var invitation: SquabbleInvitation? {
+        groups.invitations.first { $0.id == groupID }
+    }
+
+    private var invitationGone: some View {
+        ContentUnavailableView {
+            Label {
+                Text("This invitation is gone", comment: "Invitation page: the invitation was withdrawn or answered elsewhere.")
+            } icon: {
+                Image(systemName: "envelope.open")
+            }
+        } description: {
+            Text("They took it back, or you already answered it.", comment: "Invitation page: why the invitation is gone.")
         }
     }
 
@@ -138,7 +191,7 @@ struct SquabbleView: View {
     }
 
     private var isAwaitingServer: Bool {
-        groups.group(id: groupID)?.isAwaitingServer ?? false
+        currentGroup?.isAwaitingServer ?? false
     }
 
     private func content(_ group: SquabbleGroup) -> some View {
@@ -174,6 +227,9 @@ struct SquabbleView: View {
                             case .reminder(let reminder, let startsRun, let endsRun):
                                 reminderRow(reminder, startsRun: startsRun, endsRun: endsRun, in: group)
                                     .id(reminder.id)
+                            case .event(let message, let event):
+                                ChatEventLine(event: event, text: ChatEventText.text(for: event, by: message.authorID, in: group, me: session.user?.id))
+                                    .id(message.id)
                             }
                         }
                     }
@@ -181,6 +237,8 @@ struct SquabbleView: View {
                     .padding(.vertical, 8)
                     .frame(maxWidth: 720)
                     .frame(maxWidth: .infinity)
+                    // Just watching: no taps, long presses or swipes. The scroll view still scrolls.
+                    .allowsHitTesting(!isPreviewing)
                 }
                 .scrollPosition($scrollPosition)
                 // On the scroll view: on its content, the change landed in one frame.
@@ -360,7 +418,9 @@ struct SquabbleView: View {
 
     @ViewBuilder
     private func composer(_ group: SquabbleGroup) -> some View {
-        if group.isArchived {
+        if isPreviewing, let invitation = invitation ?? answering {
+            answerButtons(invitation)
+        } else if group.isArchived {
             Label {
                 Text("Archived. Nothing new goes in here.", comment: "Squabble page: in place of the composer in an archived squabble.")
             } icon: {
@@ -394,6 +454,56 @@ struct SquabbleView: View {
         }
     }
 
+    /// Side by side in place of the composer. Writing something doesn't join: only Join does.
+    private func answerButtons(_ invitation: SquabbleInvitation) -> some View {
+        HStack(spacing: 12) {
+            SquabbleGlassButton(
+                title: LocalizedStringResource("Decline", comment: "Invitation page: turns the invitation down."),
+                kind: .clear
+            ) {
+                decline(invitation)
+            }
+            .disabled(isJoining)
+            SquabbleGlassButton(
+                title: LocalizedStringResource("Join", comment: "Invitation page: joins the squabble being looked into."),
+                kind: .prominent,
+                isLoading: isJoining
+            ) {
+                Task { await join(invitation) }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+        .frame(maxWidth: 560)
+    }
+
+    private func join(_ invitation: SquabbleInvitation) async {
+        isJoining = true
+        answering = invitation
+        defer { isJoining = false }
+        do {
+            try await groups.accept(invitation)
+            // The squabble arrives through the groups listener, and the page turns live with it.
+            for _ in 0..<50 where groups.group(id: invitation.id) == nil {
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+        } catch {
+            answerFailure = error.localizedDescription
+        }
+        answering = nil
+    }
+
+    private func decline(_ invitation: SquabbleInvitation) {
+        answering = invitation
+        do {
+            try groups.decline(invitation)
+            dismiss()
+        } catch {
+            answering = nil
+            answerFailure = error.localizedDescription
+        }
+    }
+
     @ToolbarContentBuilder
     private func toolbar(_ group: SquabbleGroup) -> some ToolbarContent {
         ToolbarItem(placement: .principal) {
@@ -401,7 +511,13 @@ struct SquabbleView: View {
                 Text(verbatim: group.name)
                     .font(.headline)
                     .lineLimit(1)
-                standing(group)
+                Group {
+                    if isPreviewing, let invitation = invitation ?? answering {
+                        Text(verbatim: SquabbleInvitationRow.invitedBy(invitation))
+                    } else {
+                        standing(group)
+                    }
+                }
                     .font(.subheadline)
                     .lineLimit(1)
             }
@@ -412,11 +528,17 @@ struct SquabbleView: View {
             #endif
         }
         ToolbarItem(placement: .topBarTrailing) {
-            NavigationLink(value: HomeRoute.squabbleInfo(id: group.id)) {
+            // The settings are for members.
+            if isPreviewing {
                 SquabbleImageView(group.image, size: 40)
+                    .accessibilityHidden(true)
+            } else {
+                NavigationLink(value: HomeRoute.squabbleInfo(id: group.id)) {
+                    SquabbleImageView(group.image, size: 40)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Squabble info", comment: "Squabble page: VoiceOver label for the picture in the bar, which opens the squabble's info page."))
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text("Squabble info", comment: "Squabble page: VoiceOver label for the picture in the bar, which opens the squabble's info page."))
         }
         .sharedBackgroundVisibility(.hidden)
     }
@@ -912,12 +1034,22 @@ struct SquabbleView: View {
                 .font(.system(size: 30))
                 .accessibilityHidden(true)
             VStack(spacing: 4) {
-                Text("Your squabble is ready", comment: "Squabble page: title while there are no bills yet.")
-                    .font(.headline)
-                if !group.isArchived {
+                if isPreviewing {
+                    Text("Nothing's happened in here yet", comment: "Invitation page: title while the squabble being looked into has no messages or bills.")
+                        .font(.headline)
+                } else {
+                    Text("Your squabble is ready", comment: "Squabble page: title while there are no bills yet.")
+                        .font(.headline)
+                }
+                if !group.isArchived, !isPreviewing {
                     SquabbleInviteLink(group: group)
                 }
             }
+            if !isPreviewing { readyPoints }
+        }
+    }
+
+    private var readyPoints: some View {
             VStack(alignment: .leading, spacing: 12) {
                 Label {
                     Text("Add bills, then settle up", comment: "Squabble page: first point in the 'ready' card.")
@@ -937,6 +1069,5 @@ struct SquabbleView: View {
             .padding(.horizontal, 18)
             .padding(.vertical, 14)
             .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
-        }
     }
 }

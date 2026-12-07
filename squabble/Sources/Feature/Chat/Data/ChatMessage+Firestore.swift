@@ -11,13 +11,29 @@ nonisolated extension ChatMessage {
         static let replyTo = "replyTo"
         static let reactions = "reactions"
         static let deletedAt = "deletedAt"
+        static let event = "event"
+        static let subjectID = "subjectId"
+        static let subjectName = "subjectName"
     }
 
     /// Nil for anything this app can't show (a kind from a newer version, say).
     init?(id: String, firestoreData data: [String: Any], isPending: Bool = false) {
-        guard let authorID = data[Field.authorID] as? String,
-              (data[Field.kind] as? String) == "text"
-        else { return nil }
+        guard let authorID = data[Field.authorID] as? String else { return nil }
+        if (data[Field.kind] as? String) == "event" {
+            guard let kind = (data[Field.event] as? String).flatMap(ChatEvent.Kind.init(rawValue:)),
+                  let subjectID = data[Field.subjectID] as? String
+            else { return nil }
+            self.init(
+                id: id,
+                authorID: authorID,
+                createdAt: data[Field.createdAt] as? Date,
+                text: "",
+                event: ChatEvent(kind: kind, subjectID: subjectID, subjectName: data[Field.subjectName] as? String ?? ""),
+                isPending: isPending
+            )
+            return
+        }
+        guard (data[Field.kind] as? String) == "text" else { return nil }
         let deletedAt = data[Field.deletedAt] as? Date
         guard let text = data[Field.text] as? String ?? (deletedAt == nil ? nil : "") else { return nil }
         self.init(
