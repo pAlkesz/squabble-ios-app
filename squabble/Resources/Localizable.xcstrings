@@ -5817,6 +5817,28 @@
           }
         }
       }
+    },
+    "You left" : {
+      "comment" : "Chat line: the reader left the squabble.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kiléptél"
+          }
+        }
+      }
+    },
+    "%@ left. Right before the bill, probably." : {
+      "comment" : "Chat line: someone left the squabble on their own; their name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ lelépett. Gondolom, épp a számla előtt."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

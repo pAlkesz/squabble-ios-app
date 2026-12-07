@@ -432,6 +432,8 @@ await line("slopes", "x3", "invited", "kata", "cili", ago(5 * day - 10));
 await line("slopes", "x4", "declined", "cili", "cili", ago(4 * day));
 await line("slopes", "x5", "added", "zoli", "nandi", ago(3 * day + 30), "Nándi Freeloader");
 await line("slopes", "x6", "removed", "zoli", "nandi", ago(3 * day), "Nándi Freeloader");
+await line("slopes", "x7", "joined", "pista", "pista", ago(3 * day - 20), "Pista Stranger");
+await line("slopes", "x8", "left", "pista", "pista", ago(2 * day + 70), "Pista Stranger");
 await message("slopes", "y1", "kata", "Booked the chalet. It has a sauna and questionable Wi-Fi.", ago(2 * day + 60));
 await message("slopes", "y2", "miki", "Do we really need the sauna", ago(2 * day + 50));
 await message("slopes", "y3", "zoli", "We need the sauna.", ago(2 * day + 45), { reactions: { kata: "👍" } });

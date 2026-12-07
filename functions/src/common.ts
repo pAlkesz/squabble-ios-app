@@ -45,11 +45,12 @@ export function memberEntry(profile: DocumentData, payment: DocumentData | undef
 }
 
 /** A membership line in a squabble's chat (docs/specs/chat.md, "Membership lines"). */
-export type MembershipEvent = "invited" | "added" | "joined" | "declined" | "withdrawn" | "removed";
+export type MembershipEvent = "invited" | "added" | "joined" | "declined" | "withdrawn" | "removed" | "left";
 
 /**
  * Writes a membership line into the group's chat, inside the caller's transaction. `by` is who
- * did it; `subjectName` is copied, as someone invited but never a member has no entry.
+ * did it; `subjectName` is copied, as someone invited but never a member has no entry. A
+ * trigger passes `lineId`, so a retry writes the same line again rather than a second one.
  */
 export function addMembershipLine(
   transaction: FirebaseFirestore.Transaction,
@@ -58,8 +59,10 @@ export function addMembershipLine(
   by: string,
   subject: string,
   subjectName: unknown,
+  lineId?: string,
 ): void {
-  const line = getFirestore().collection(`groups/${groupId}/messages`).doc();
+  const messages = getFirestore().collection(`groups/${groupId}/messages`);
+  const line = lineId ? messages.doc(lineId) : messages.doc();
   transaction.set(line, {
     kind: "event",
     event,

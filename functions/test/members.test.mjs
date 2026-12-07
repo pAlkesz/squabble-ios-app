@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { test } from "node:test";
 
 const require = createRequire(import.meta.url);
-const { removalRefusal, withdrawalRefusal } = require("../lib/members.js");
+const { leavers, removalRefusal, withdrawalRefusal } = require("../lib/members.js");
 
 const group = { createdBy: "anna", memberIds: ["anna", "bela", "cili"], balances: { cili: -500, anna: 500 } };
 
@@ -47,4 +47,14 @@ test("an invitation already answered is nothing to withdraw", () => {
 
 test("an archived squabble keeps its invitations", () => {
   assert.deepEqual(withdrawalRefusal({ ...inviting, archivedAt: new Date() }, "bela", "zoli"), ["failed-precondition", "archived"]);
+});
+
+test("only people who left on their own get a line", () => {
+  const before = { memberIds: ["anna", "bela", "cili", "dora"], members: { anna: { displayName: "Anna" }, bela: { displayName: "Béla" }, cili: { displayName: "Cili" }, dora: { displayName: "Dóra" } } };
+  const after = {
+    memberIds: ["anna"],
+    members: { anna: {}, bela: { leftAt: 1 }, cili: { leftAt: 1, removedBy: "anna" }, dora: { deleted: true } },
+  };
+  assert.deepEqual(leavers(before, after), [{ uid: "bela", name: "Béla" }]);
+  assert.deepEqual(leavers(after, after), []);
 });

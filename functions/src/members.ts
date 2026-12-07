@@ -119,6 +119,8 @@ export const removeMember = callable.onCall(async (data, context) => {
     transaction.update(group, {
       memberIds: FieldValue.arrayRemove(uid),
       [`members.${uid}.leftAt`]: FieldValue.serverTimestamp(),
+      // So `membersLeft` knows this one has its line already.
+      [`members.${uid}.removedBy`]: caller,
     });
     addMembershipLine(transaction, groupId, "removed", caller, uid, groupData?.members?.[uid]?.displayName);
   });
@@ -220,6 +222,36 @@ export const invitationGone = retrying
       // Joining and withdrawing take the entry off themselves, with their own line; what's
       // left is the invitation going unanswered: declined, or the account deleted.
       if (!(data?.memberIds ?? []).includes(uid)) addMembershipLine(transaction, groupId, "declined", uid, uid, invited.displayName);
+    });
+  });
+
+/**
+ * Who left the squabble on their own between two versions of it: out of `memberIds` with a
+ * `leftAt` (which leaving sets) and no `removedBy` (which removing sets, with its own line).
+ * A deleted account has neither, and no line.
+ */
+export function leavers(before: DocumentData | undefined, after: DocumentData | undefined): { uid: string; name: unknown }[] {
+  const now: string[] = after?.memberIds ?? [];
+  return ((before?.memberIds ?? []) as string[])
+    .filter((uid) => !now.includes(uid))
+    .filter((uid) => after?.members?.[uid]?.leftAt && !after?.members?.[uid]?.removedBy)
+    .map((uid) => ({ uid, name: before?.members?.[uid]?.displayName }));
+}
+
+/**
+ * Leaving is the app's own write (it works offline), so its line comes from here
+ * (docs/specs/chat.md, "Membership lines"). The last one out deletes the squabble instead.
+ */
+export const membersLeft = retrying
+  .firestore.document("groups/{groupId}")
+  .onUpdate(async (change, context) => {
+    const gone = leavers(change.before.data(), change.after.data());
+    if (gone.length === 0) return;
+    const { groupId } = context.params;
+    await getFirestore().runTransaction(async (transaction) => {
+      for (const { uid, name } of gone) {
+        addMembershipLine(transaction, groupId, "left", uid, uid, name, `left-${uid}-${context.eventId}`);
+      }
     });
   });
 

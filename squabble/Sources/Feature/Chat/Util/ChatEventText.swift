@@ -29,6 +29,9 @@ nonisolated enum ChatEventText {
             if byMe { return String(localized: "You showed \(subject) the door", comment: "Chat line: the reader removed someone from the squabble; their name.") }
             if aboutMe { return String(localized: "\(actor) showed you the door", comment: "Chat line: someone removed the reader from the squabble; their name.") }
             return String(localized: "\(actor) showed \(subject) the door", comment: "Chat line: someone removed someone from the squabble; the remover's name, then the removed person's.")
+        case .left:
+            if aboutMe { return String(localized: "You left", comment: "Chat line: the reader left the squabble.") }
+            return String(localized: "\(subject) left. Right before the bill, probably.", comment: "Chat line: someone left the squabble on their own; their name.")
         }
     }
 
@@ -40,6 +43,7 @@ nonisolated enum ChatEventText {
         case .declined: "hand.raised.fill"
         case .withdrawn: "arrow.uturn.backward"
         case .removed: "door.left.hand.open"
+        case .left: "figure.walk.departure"
         }
     }
 
