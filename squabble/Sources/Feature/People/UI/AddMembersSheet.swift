@@ -3,10 +3,11 @@ import SwiftUI
 import UIKit
 
 /// Adds people to a squabble (docs/specs/groups.md, "Adding people"), opened from + on the
-/// members page and laid out like Revolut's: the invite link to show, copy or share, then the
-/// user's People list, searchable, and an exact handle lookup for anyone else. People on the
-/// list go straight in; someone found by handle gets an invitation.
-struct AddPeopleSheet: View {
+/// members page and laid out like Revolut's: the title and a line under it, a search field,
+/// the invite link to show, copy or share, then the user's People list and an exact handle
+/// lookup for anyone else. People on the list go straight in; someone found by handle gets an
+/// invitation.
+struct AddMembersSheet: View {
     let groupID: String
 
     @Environment(GroupsStore.self) private var groups
@@ -38,11 +39,10 @@ struct AddPeopleSheet: View {
         NavigationStack {
             Group {
                 if let group = groups.group(id: groupID) {
-                    list(group)
+                    content(group)
                 }
             }
-            .navigationTitle(Text("Add people", comment: "Add people sheet: title."))
-            .navigationSubtitle(Text("Invite anyone, even if they're not on Squabble yet", comment: "Add people sheet: under the title."))
+            .navigationTitle(Text("Add members", comment: "Add members sheet: title, and the members page's + button for VoiceOver."))
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -51,7 +51,7 @@ struct AddPeopleSheet: View {
             }
         }
         .foregroundStyle(.white)
-        .presentationBackground { ProfileBackdrop() }
+        .presentationBackground(Color.backdropDeep)
         .onAppear {
             if startingMembers == nil, let group = groups.group(id: groupID) {
                 startingMembers = Set(group.memberIds)
@@ -80,45 +80,61 @@ struct AddPeopleSheet: View {
         PeopleSearch.handleToLookUp(query, in: people.people)
     }
 
-    private func list(_ group: SquabbleGroup) -> some View {
+    private func content(_ group: SquabbleGroup) -> some View {
         let candidates = PeopleSearch.filter(people.people, query: query)
             .filter { !(startingMembers ?? Set(group.memberIds)).contains($0.id) }
-        return List {
-            if handleToLookUp != nil {
-                Section {
-                    lookupRow(group)
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Invite anyone, even if they're not on Squabble yet", comment: "Add people sheet: under the title.")
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.7))
+                    SquabbleSearchField(
+                        text: $query,
+                        prompt: Text("Name or @handle", comment: "Add people sheet: placeholder of the search field.")
+                    )
+                }
+                if handleToLookUp != nil {
+                    card { lookupRow(group) }
+                }
+                // Searching is about finding someone; the link is for when you're not.
+                if query.isEmpty {
+                    shareSection(group)
+                }
+                // While a handle is being looked up, "nobody by that name" only gets in the way.
+                if !(candidates.isEmpty && handleToLookUp != nil) {
+                    peopleSection(candidates, in: group)
                 }
             }
-            // Searching is about finding someone; the link is for when you're not.
-            if query.isEmpty {
-                shareSection(group)
-            }
-            // While a handle is being looked up, "nobody by that name" only gets in the way.
-            if !(candidates.isEmpty && handleToLookUp != nil) {
-                peopleSection(candidates, in: group)
-            }
+            .padding(.horizontal, 16)
+            .padding(.top, 4)
+            .padding(.bottom, 32)
+            .frame(maxWidth: 640)
+            .frame(maxWidth: .infinity)
         }
-        .scrollContentBackground(.hidden)
-        // As in the currency pickers: cancelling the search animates the list's update inside
-        // UIKit's cancel animation unless its updates never animate.
-        .transaction { transaction in
-            transaction.disablesAnimations = true
-            transaction.animation = nil
-        }
+        .scrollDismissesKeyboard(.immediately)
         .scrollEdgeEffectStyle(.soft, for: .top)
-        .searchable(
-            text: $query,
-            placement: .navigationBarDrawer(displayMode: .always),
-            prompt: Text("Name or @handle", comment: "Add people sheet: placeholder of the search field.")
-        )
-        .textInputAutocapitalization(.never)
-        .autocorrectionDisabled()
+    }
+
+    private func card(@ViewBuilder rows: () -> some View) -> some View {
+        VStack(spacing: 0) {
+            rows()
+        }
+        .padding(.vertical, 6)
+        .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
+    }
+
+    private func section(_ title: Text, @ViewBuilder rows: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SquabbleSectionHeader(title)
+            card(rows: rows)
+        }
     }
 
     /// Show QR, Copy link and Share, as round buttons in one row, like Revolut's.
     private func shareSection(_ group: SquabbleGroup) -> some View {
         let url = (group.inviteCode ?? fetchedCode).flatMap(InviteLink.url(code:))
-        return Section {
+        return section(Text("Share with anyone", comment: "Add people sheet: header above the invite link's QR, copy and share buttons.")) {
             HStack(alignment: .top, spacing: 8) {
                 shareButton(Text("Show QR", comment: "Add people sheet: opens the invite QR code."), systemImage: "qrcode") {
                     isShowingQRCode = true
@@ -146,10 +162,8 @@ struct AddPeopleSheet: View {
                 }
                 .buttonStyle(.plain)
             }
-            .padding(.vertical, 8)
-            .listRowBackground(Color.white.opacity(0.08))
-        } header: {
-            Text("Share with anyone", comment: "Add people sheet: header above the invite link's QR, copy and share buttons.")
+            .padding(.horizontal, 8)
+            .padding(.vertical, 12)
         }
     }
 
@@ -176,9 +190,13 @@ struct AddPeopleSheet: View {
     }
 
     private func peopleSection(_ candidates: [Person], in group: SquabbleGroup) -> some View {
-        Section {
+        section(Text("People you've squabbled with", comment: "Add people sheet: header above the user's People list.")) {
             if candidates.isEmpty {
-                emptyPeople
+                message(
+                    query.isEmpty
+                        ? String(localized: "Nobody yet. Find someone by their @handle, or share the link.", comment: "Add people sheet: the People list is empty.")
+                        : String(localized: "Nobody by that name. Try their exact @handle.", comment: "Add people sheet: the search matched nobody on the People list.")
+                )
             } else {
                 ForEach(candidates) { person in
                     row(
@@ -191,46 +209,33 @@ struct AddPeopleSheet: View {
                     )
                 }
             }
-        } header: {
-            Text("People you've squabbled with", comment: "Add people sheet: header above the user's People list.")
         }
-    }
-
-    private var emptyPeople: some View {
-        Text(verbatim:
-            query.isEmpty
-                ? String(localized: "Nobody yet. Find someone by their @handle, or share the link.", comment: "Add people sheet: the People list is empty.")
-                : String(localized: "Nobody by that name. Try their exact @handle.", comment: "Add people sheet: the search matched nobody on the People list.")
-        )
-        .font(.subheadline)
-        .foregroundStyle(.white.opacity(0.6))
-        .listRowBackground(Color.white.opacity(0.08))
     }
 
     @ViewBuilder
     private func lookupRow(_ group: SquabbleGroup) -> some View {
         switch lookup {
         case .idle, .searching:
-            HStack {
-                Spacer()
-                ProgressView().tint(.white)
-                Spacer()
-            }
-            .listRowBackground(Color.white.opacity(0.08))
+            ProgressView()
+                .tint(.white)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .padding(.vertical, 12)
         case .found(let profile):
             row(id: profile.id, name: profile.displayName, handle: profile.handle, avatar: profile.avatar, isKnown: false, in: group)
         case .nobody(let handle):
-            lookupMessage(String(localized: "Nobody goes by \(handle.description). Check the spelling, or send them the link.", comment: "Add people sheet: no user holds the handle typed; the handle with its @."))
+            message(String(localized: "Nobody goes by \(handle.description). Check the spelling, or send them the link.", comment: "Add people sheet: no user holds the handle typed; the handle with its @."))
         case .failed:
-            lookupMessage(String(localized: "Couldn't look that up. Handles need an internet connection.", comment: "Add people sheet: the handle lookup failed, usually offline."))
+            message(String(localized: "Couldn't look that up. Handles need an internet connection.", comment: "Add people sheet: the handle lookup failed, usually offline."))
         }
     }
 
-    private func lookupMessage(_ text: String) -> some View {
+    private func message(_ text: String) -> some View {
         Text(verbatim: text)
             .font(.subheadline)
             .foregroundStyle(.white.opacity(0.6))
-            .listRowBackground(Color.white.opacity(0.08))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
     }
 
     /// `isKnown`: on the People list, so adding puts them straight in rather than inviting.
@@ -239,19 +244,20 @@ struct AddPeopleSheet: View {
             AvatarView(avatar, size: 44)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: name)
-                    .font(.body.weight(.semibold))
+                    .font(.callout.weight(.semibold))
                     .lineLimit(1)
                 if let handle {
                     Text(verbatim: handle.description)
-                        .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.6))
+                        .font(.footnote)
+                        .foregroundStyle(.white.opacity(0.65))
                         .lineLimit(1)
                 }
             }
             Spacer(minLength: 8)
             trailing(for: id, isKnown: isKnown, in: group)
         }
-        .listRowBackground(Color.white.opacity(0.08))
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
     }
 
     @ViewBuilder

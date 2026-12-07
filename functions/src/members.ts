@@ -120,6 +120,38 @@ export const removeMember = callable.onCall(async (data, context) => {
   return {};
 });
 
+/**
+ * Why `caller` may not withdraw `uid`'s invitation, or `undefined` if they may: whoever sent
+ * it, or the creator, while it's open and the squabble isn't archived.
+ */
+export function withdrawalRefusal(group: DocumentData | undefined, caller: string, uid: string): [functions.https.FunctionsErrorCode, string] | undefined {
+  if (!group || !(group.memberIds ?? []).includes(caller)) return ["permission-denied", "not-member"];
+  const invitation = group.invited?.[uid];
+  if (invitation === undefined) return undefined;
+  if (invitation?.invitedBy !== caller && group.createdBy !== caller) return ["permission-denied", "not-inviter"];
+  if (group.archivedAt) return ["failed-precondition", "archived"];
+  return undefined;
+}
+
+/** Takes back an open invitation: the invited person's copy and the group's entry both go. */
+export const withdrawInvitation = callable.onCall(async (data, context) => {
+  const caller = requireUid(context);
+  const groupId = requireString(data?.groupId, "groupId");
+  const uid = requireString(data?.uid, "uid");
+  const db = getFirestore();
+  const group = db.doc(`groups/${groupId}`);
+  await db.runTransaction(async (transaction) => {
+    const groupData = (await transaction.get(group)).data();
+    const refusal = withdrawalRefusal(groupData, caller, uid);
+    if (refusal) refuse(...refusal);
+    // Already answered or withdrawn: nothing left to take back.
+    if (groupData?.invited?.[uid] === undefined) return;
+    transaction.delete(db.doc(`users/${uid}/invitations/${groupId}`));
+    transaction.update(group, { [`invited.${uid}`]: FieldValue.delete() });
+  });
+  return {};
+});
+
 /** The invited person joins, as `joinGroup` adds someone, and the invitation goes. */
 export const acceptInvitation = callable.onCall(async (data, context) => {
   const uid = requireUid(context);

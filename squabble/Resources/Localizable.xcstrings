@@ -397,17 +397,6 @@
         }
       }
     },
-    "Add people" : {
-      "comment" : "Add people sheet: title.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Emberek hozzáadása"
-          }
-        }
-      }
-    },
     "Added" : {
       "comment" : "Add people sheet: the person is now in the squabble.",
       "localizations" : {
@@ -5444,17 +5433,6 @@
         }
       }
     },
-    "Removing someone needs an internet connection." : {
-      "comment" : "Removing a member: offline.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valakit kitenni csak internettel lehet."
-          }
-        }
-      }
-    },
     "Share" : {
       "comment" : "Add people sheet: opens the share sheet with the invite link.",
       "localizations" : {
@@ -5517,6 +5495,105 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Még tartozik, vagy neki tartoznak. Előbb rendezzétek, aztán mutathatod neki az ajtót."
+          }
+        }
+      }
+    },
+    "Add members" : {
+      "comment" : "Add members sheet: title, and the members page's + button for VoiceOver.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tagok hozzáadása"
+          }
+        }
+      }
+    },
+    "Clear search" : {
+      "comment" : "Search field: VoiceOver label of the button that empties it.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keresés törlése"
+          }
+        }
+      }
+    },
+    "Withdraw the invitation for %@" : {
+      "comment" : "Members page, VoiceOver: the button that takes back an open invitation; the invited person's name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ meghívásának visszavonása"
+          }
+        }
+      }
+    },
+    "Withdraw the invitation for %@?" : {
+      "comment" : "Withdraw invitation prompt: title; the invited person's name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visszavonod %@ meghívását?"
+          }
+        }
+      }
+    },
+    "Withdraw" : {
+      "comment" : "Withdraw invitation prompt: the button that takes it back.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visszavonás"
+          }
+        }
+      }
+    },
+    "Invitation withdrawn" : {
+      "comment" : "Toast after taking back an open invitation to a squabble.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meghívás visszavonva. Majd máskor."
+          }
+        }
+      }
+    },
+    "It disappears from their home screen before they make up their mind. You can invite them again later." : {
+      "comment" : "Withdraw invitation prompt: what withdrawing does.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eltűnik a kezdőképernyőjéről, mielőtt még döntene. Később újra meghívhatod."
+          }
+        }
+      }
+    },
+    "Only whoever sent the invitation, or started the squabble, can take it back." : {
+      "comment" : "Withdrawing an invitation: refused for anyone else.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Csak az vonhatja vissza, aki küldte, vagy aki a squabble-t indította."
+          }
+        }
+      }
+    },
+    "That needs an internet connection." : {
+      "comment" : "Removing a member or withdrawing an invitation: offline.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ehhez internet kell."
           }
         }
       }

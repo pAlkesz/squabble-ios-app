@@ -14,8 +14,8 @@
 - **Built since (Dec 6, 2026):** adding people from People or by handle, and invitations
   (see "Adding people").
 - **Built since (Dec 7, 2026):** the members page (**Manage**): leaving and removing others
-  (`removeMember`); the add-people sheet moved there, and the Invite tile shares the link.
-- **Not built yet:** withdrawing an invitation.
+  (`removeMember`), withdrawing invitations (`withdrawInvitation`); the add-members sheet
+  moved there, and the Invite tile shares the link.
 
 In code a squabble is `SquabbleGroup` (`Feature/Groups`), because `Group` is taken by
 SwiftUI.
@@ -315,8 +315,8 @@ under the reasons takes an optional note: trimmed, at most 500 characters, store
 ## Members page
 
 **Built Dec 7, 2026** (`SquabbleMembersView`, after Revolut's). Pushed from **Manage** on the
-info page: a large "Members" title, **+** in the bar (opens the add-people sheet; not while
-archived), then one card of every current member: avatar, name ("You" for the user), the
+info page: a large "Members" title, **+** in the bar (zooms the add-members sheet out of
+itself; not while archived), then one card of every current member: avatar, name ("You" for the user), the
 "Started it" tag on the creator, the handle. On the right:
 
 - **The user's own row:** a leave button (door icon). Same rules and prompt as **Leave
@@ -328,6 +328,10 @@ archived), then one card of every current member: avatar, name ("You" for the us
 - No buttons on an archived squabble.
 
 Below, an **Invited** card lists open invitations, dimmed, with "Invited, thinking about it".
+Whoever sent an invitation, and the creator, get a withdraw button (✕) on it: a confirmation,
+then the **`withdrawInvitation`** callable, which deletes `users/{uid}/invitations/{gid}` and
+`invited.{uid}` together (needs a connection; refused while archived; one already answered
+or withdrawn is a no-op). It disappears from their home; they can be invited again.
 
 **`removeMember`** (creator only) does what leaving does, for someone else: the uid leaves
 `memberIds` and their entry gets `leftAt`. It refuses anyone but the creator, removing
@@ -339,8 +343,11 @@ People lists, so adding them back puts them straight in.
 ## Adding people
 
 **Built Dec 6, 2026; laid out like Revolut's since Dec 7.** **+** on the members page opens
-`AddPeopleSheet`: a large "Add people" title with "Invite anyone, even if they're not on
-Squabble yet" under it, the system search field ("Name or @handle"), then:
+`AddMembersSheet`, zoomed out of the **+** on the dark `backdropDeep` sheet background: a
+large "Add members" title (it collapses into the bar, centred, on scroll), "Invite anyone,
+even if they're not on Squabble yet" under it as content rather than a bar subtitle, a glass
+search field (`SquabbleSearchField`, "Name or @handle"), then sections with the app's
+`SquabbleSectionHeader`:
 
 - **Share with anyone** (hidden while searching): round **Show QR** (the invite sheet),
   **Copy link** and **Share** (the system share sheet) buttons. Copy and Share wait for the
@@ -377,7 +384,8 @@ squabbles, each with Join and a decline button):
 - The squabble's copy on an invitation isn't kept current: a rename after inviting shows
   the old name until they join. Accepted as minor.
 - Deleting a squabble (`deleteGroupData`) deletes its open invitations.
-- **Not yet:** withdrawing an invitation, and a push to the invited person (waits for
+- **Withdrawing** an invitation: on the members page (above).
+- **Not yet:** a push to the invited person (waits for
   Firebase Messaging): they see it next time they open the app.
 
 ## Picture
@@ -500,8 +508,8 @@ Rules around it:
 
 **Deployed:** read, create, updating your own entry (Nov 2026); renaming and the picture,
 leaving, archiving and reopening, deleting, and closed chapters (Dec 3, 2026); invitations
-and People lists (Dec 6, 2026). Removing others goes through `removeMember` (Dec 7, 2026),
-not a rule.
+and People lists (Dec 6, 2026). Removing others and withdrawing invitations go through `removeMember` and
+`withdrawInvitation` (Dec 7, 2026), not rules.
 
 - At creation, the picture is shape-checked: a drawing id of the right shape on a known
   background,

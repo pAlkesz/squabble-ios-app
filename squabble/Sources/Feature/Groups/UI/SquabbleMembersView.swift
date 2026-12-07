@@ -3,19 +3,22 @@ import SwiftUI
 
 /// Every member, pushed from Manage on the info page, like Revolut's: the user can leave, the
 /// creator can remove anyone who's settled, and + adds people (docs/specs/groups.md,
-/// "Members page"). Open invitations follow, dimmed.
+/// "Members page"). Open invitations follow, dimmed, which the inviter or the creator can
+/// withdraw.
 struct SquabbleMembersView: View {
     let groupID: String
 
     @Environment(GroupsStore.self) private var groups
     @Environment(AuthSession.self) private var session
     @Environment(\.closeSquabble) private var closeSquabble
-    @Injected(\.memberRemovalService) private var removal
+    @Injected(\.membershipService) private var membership
     @State private var isAddingPeople = false
     @State private var confirming: Confirmation?
-    @State private var removing: Set<String> = []
+    /// People being removed or uninvited, while the server answers.
+    @State private var busy: Set<String> = []
     @State private var failure: Failure?
     @State private var toast: SquabbleToast?
+    @Namespace private var transitions
 
     var body: some View {
         Group {
@@ -47,13 +50,14 @@ struct SquabbleMembersView: View {
                         SquabbleSectionHeader(Text("Invited", comment: "Members page: header above the people with an open invitation."))
                         card {
                             ForEach(group.invitedPeople) { person in
-                                invitedRow(person)
+                                invitedRow(person, in: group)
                             }
                         }
                     }
                 }
             }
             .padding(.horizontal, 16)
+            .padding(.top, 12)
             .padding(.bottom, 32)
             .frame(maxWidth: 640)
             .frame(maxWidth: .infinity)
@@ -68,12 +72,14 @@ struct SquabbleMembersView: View {
                         Image(systemName: "plus")
                             .foregroundStyle(.white)
                     }
-                    .accessibilityLabel(Text("Add people", comment: "Add people sheet: title."))
+                    .accessibilityLabel(Text("Add members", comment: "Add members sheet: title, and the members page's + button for VoiceOver."))
                 }
+                .matchedTransitionSource(id: Self.addSource, in: transitions)
             }
         }
         .sheet(isPresented: $isAddingPeople) {
-            AddPeopleSheet(groupID: group.id)
+            AddMembersSheet(groupID: group.id)
+                .navigationTransition(.zoom(sourceID: Self.addSource, in: transitions))
         }
         .squabbleToast($toast)
         .alert(
@@ -137,10 +143,8 @@ struct SquabbleMembersView: View {
             .accessibilityLabel(Text("Leave squabble", comment: "Squabble info: leaves the squabble."))
             .modifier(prompt(for: .leave, in: group))
         } else if group.createdBy == me {
-            if removing.contains(member.id) {
-                ProgressView()
-                    .tint(.white)
-                    .frame(width: 44, height: 44)
+            if busy.contains(member.id) {
+                spinner
             } else {
                 actionButton(systemImage: "trash") {
                     startRemoving(member, from: group)
@@ -149,6 +153,14 @@ struct SquabbleMembersView: View {
                 .modifier(prompt(for: .remove(member.id), in: group))
             }
         }
+    }
+
+    private static let addSource = "addMembers"
+
+    private var spinner: some View {
+        ProgressView()
+            .tint(.white)
+            .frame(width: 44, height: 44)
     }
 
     private func actionButton(systemImage: String, action: @escaping () -> Void) -> some View {
@@ -162,27 +174,38 @@ struct SquabbleMembersView: View {
         .buttonStyle(.plain)
     }
 
-    /// Someone with an open invitation: shown, dimmed, until they accept or decline.
-    private func invitedRow(_ person: InvitedPerson) -> some View {
+    /// Someone with an open invitation: shown, dimmed, until they accept or decline. Whoever
+    /// sent it, or the creator, can take it back.
+    private func invitedRow(_ person: InvitedPerson, in group: SquabbleGroup) -> some View {
         HStack(spacing: 14) {
-            AvatarView(person.avatar, size: 44)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: person.displayName)
-                    .font(.callout.weight(.semibold))
-                    .lineLimit(1)
-                Text("Invited, thinking about it", comment: "Squabble info: under someone with an open invitation to the squabble.")
-                    .font(.footnote)
-                    .foregroundStyle(.white.opacity(0.65))
+            HStack(spacing: 14) {
+                AvatarView(person.avatar, size: 44)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: person.displayName)
+                        .font(.callout.weight(.semibold))
+                        .lineLimit(1)
+                    Text("Invited, thinking about it", comment: "Squabble info: under someone with an open invitation to the squabble.")
+                        .font(.footnote)
+                        .foregroundStyle(.white.opacity(0.65))
+                }
             }
-            Spacer(minLength: 0)
-            Image(systemName: "envelope")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.white.opacity(0.5))
+            // Quieter than the members: not in yet. The button stays as bright as theirs.
+            .opacity(0.5)
+            Spacer(minLength: 8)
+            if !group.isArchived, person.invitedBy == me || group.createdBy == me {
+                if busy.contains(person.id) {
+                    spinner
+                } else {
+                    actionButton(systemImage: "xmark") {
+                        confirming = .withdraw(person.id)
+                    }
+                    .accessibilityLabel(Text("Withdraw the invitation for \(person.displayName)", comment: "Members page, VoiceOver: the button that takes back an open invitation; the invited person's name."))
+                    .modifier(prompt(for: .withdraw(person.id), in: group))
+                }
+            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
-        // Quieter than the members: not in yet.
-        .opacity(0.5)
     }
 
     // MARK: - Actions
@@ -190,6 +213,7 @@ struct SquabbleMembersView: View {
     private enum Confirmation: Equatable {
         case leave
         case remove(String)
+        case withdraw(String)
     }
 
     /// Leaving with money still open isn't allowed: it says to settle up first instead.
@@ -205,7 +229,7 @@ struct SquabbleMembersView: View {
     /// The server checks again; this saves asking it when the answer is already known.
     private func startRemoving(_ member: GroupMember, from group: SquabbleGroup) {
         guard group.balance(of: member.id).minorUnits == 0 else {
-            failure = Failure(title: Failure.notSoFastTitle, message: MemberRemovalError.unsettled.localizedDescription)
+            failure = Failure(title: Failure.notSoFastTitle, message: MembershipError.unsettled.localizedDescription)
             return
         }
         confirming = .remove(member.id)
@@ -223,17 +247,33 @@ struct SquabbleMembersView: View {
             }
         case .remove(let uid):
             Task { await remove(uid, from: group) }
+        case .withdraw(let uid):
+            Task { await withdraw(uid, from: group) }
         }
     }
 
     private func remove(_ uid: String, from group: SquabbleGroup) async {
-        removing.insert(uid)
-        defer { removing.remove(uid) }
+        busy.insert(uid)
+        defer { busy.remove(uid) }
         do {
-            try await removal.remove(uid, from: group.id)
+            try await membership.remove(uid, from: group.id)
             toast = SquabbleToast(
                 title: LocalizedStringResource("Shown the door", comment: "Toast after removing someone from a squabble."),
                 systemImage: "door.left.hand.open"
+            )
+        } catch {
+            failure = Failure(message: error.localizedDescription)
+        }
+    }
+
+    private func withdraw(_ uid: String, from group: SquabbleGroup) async {
+        busy.insert(uid)
+        defer { busy.remove(uid) }
+        do {
+            try await membership.withdrawInvitation(of: uid, to: group.id)
+            toast = SquabbleToast(
+                title: LocalizedStringResource("Invitation withdrawn", comment: "Toast after taking back an open invitation to a squabble."),
+                systemImage: "envelope.open.fill"
             )
         } catch {
             failure = Failure(message: error.localizedDescription)
@@ -288,6 +328,8 @@ struct SquabbleMembersView: View {
             SquabbleLeavePrompt.title(group, me: me)
         case .remove(let uid):
             Text("Remove \(BillText.name(of: uid, in: group)) from “\(group.name)”?", comment: "Remove member prompt: title; the member's name, then the squabble's.")
+        case .withdraw(let uid):
+            Text("Withdraw the invitation for \(group.invited[uid]?.displayName ?? "")?", comment: "Withdraw invitation prompt: title; the invited person's name.")
         }
     }
 
@@ -297,6 +339,8 @@ struct SquabbleMembersView: View {
             SquabbleLeavePrompt.buttonLabel
         case .remove:
             Text("Remove", comment: "Remove member prompt: the button that removes them.")
+        case .withdraw:
+            Text("Withdraw", comment: "Withdraw invitation prompt: the button that takes it back.")
         }
     }
 
@@ -306,6 +350,8 @@ struct SquabbleMembersView: View {
             SquabbleLeavePrompt.message(group, me: me)
         case .remove:
             String(localized: "The squabble disappears from their list. Their bills stay as they are, and you can add them back later.", comment: "Remove member prompt: what removing does.")
+        case .withdraw:
+            String(localized: "It disappears from their home screen before they make up their mind. You can invite them again later.", comment: "Withdraw invitation prompt: what withdrawing does.")
         }
     }
 }

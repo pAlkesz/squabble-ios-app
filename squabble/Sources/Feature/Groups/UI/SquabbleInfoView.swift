@@ -280,8 +280,10 @@ struct SquabbleInfoView: View {
                 Text("Manage", comment: "Squabble info: link beside the members header that opens the members page, to add, remove or leave.")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Color.backdropTop)
-                    .frame(minHeight: 44)
+                    // A finger-sized target that doesn't push the card away from its header.
+                    .padding(.vertical, 14)
                     .contentShape(.rect)
+                    .padding(.vertical, -14)
             }
             .buttonStyle(.plain)
         } rows: {

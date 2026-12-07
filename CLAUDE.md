@@ -75,7 +75,7 @@ ObjC-based SDK, NoSQL modeling, `Sendable` friction under Swift 6.
   `firebase-admin`; `node_modules/` and the compiled `lib/` are gitignored). Deploy with
   `firebase deploy --only functions` — Claude deploys them itself, like the rules. Functions:
   `updateBalances`, `updateBalancesForSettlement`, `createInviteForNewGroup`, `deleteGroupData`, `linkPeople`,
-  `updatePeopleCopies` and `invitationGone` (Firestore triggers, retries on), `updateRates` (scheduled), the callables (`createInvite`, `resetInvite`, `previewInvite`, `joinGroup`, `addMember`, `acceptInvitation`, `removeMember`, `changeGroupCurrency`, also
+  `updatePeopleCopies` and `invitationGone` (Firestore triggers, retries on), `updateRates` (scheduled), the callables (`createInvite`, `resetInvite`, `previewInvite`, `joinGroup`, `addMember`, `acceptInvitation`, `removeMember`, `withdrawInvitation`, `changeGroupCurrency`, also
   first-generation, as the same service account) and `deleteUserData`, a first-generation `auth.user().onDelete` trigger (the
   newer API has no Auth delete trigger) with retries on, running as the Firebase Admin SDK
   service account (the project has no default Compute Engine account), which wipes `users/{uid}` and its
@@ -514,12 +514,12 @@ stutters on a device even when the simulator looks smooth.
   The Invite tile shares the link through the system share sheet. **Members** (Dec 7, 2026):
   **Manage** beside the members header pushes `SquabbleMembersView`, Revolut-style: leave on
   your own row, remove (creator only, settled members only, `removeMember`) on the others, open
-  invitations below, and **+** opening `AddPeopleSheet` (Dec 6): share the link (QR, copy,
+  invitations below (withdrawn by their sender or the creator, `withdrawInvitation`), and **+**
+  zooming open `AddMembersSheet` (Dec 6): share the link (QR, copy,
   share), the People list (`Feature/People`: `PeopleStore`, owned by home, over
   `users/{uid}/people`), an exact handle lookup. Someone on the People list goes straight in
   (`addMember`); anyone else gets an invitation, shown on home's Invitations tile
-  (`SquabbleInvitationsTile`) to Join (`acceptInvitation`) or decline. Not yet: withdrawing an
-  invitation, the People screen (spec in `docs/specs/people.md`).
+  (`SquabbleInvitationsTile`) to Join (`acceptInvitation`) or decline. Not yet: the People screen (spec in `docs/specs/people.md`).
 - Scrolling screens opt into `.scrollEdgeEffectStyle(.soft, for: .top)`: iOS 26's soft
   fade under the bar, which iOS 27 no longer applies by default. Add it to every new
   scrolling page.
@@ -544,6 +544,11 @@ stutters on a device even when the simulator looks smooth.
 - **Not started:** bills — capture, AI parsing.
 
 ### Screen conventions worth knowing
+
+- **A `+` in the toolbar zooms its sheet out of itself:** `.matchedTransitionSource(id:in:)` on
+  the toolbar item, `.navigationTransition(.zoom(sourceID:in:))` on the sheet's content. Sheets
+  that are pages of their own (like add members) sit on `Color.backdropDeep` and use
+  `SquabbleSectionHeader` for their sections.
 
 - **Entrance animations on the root must wait for the splash.** `launchSplash`
   publishes `\.isLaunchSplashFinished` through the environment; anything that animates

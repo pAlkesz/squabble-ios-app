@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { test } from "node:test";
 
 const require = createRequire(import.meta.url);
-const { removalRefusal } = require("../lib/members.js");
+const { removalRefusal, withdrawalRefusal } = require("../lib/members.js");
 
 const group = { createdBy: "anna", memberIds: ["anna", "bela", "cili"], balances: { cili: -500, anna: 500 } };
 
@@ -27,4 +27,24 @@ test("the creator leaves rather than removing themselves", () => {
 
 test("an archived squabble keeps its members", () => {
   assert.deepEqual(removalRefusal({ ...group, archivedAt: new Date() }, "anna", "bela"), ["failed-precondition", "archived"]);
+});
+
+const inviting = { createdBy: "anna", memberIds: ["anna", "bela"], invited: { zoli: { invitedBy: "bela" } } };
+
+test("whoever sent an invitation, or the creator, takes it back", () => {
+  assert.equal(withdrawalRefusal(inviting, "bela", "zoli"), undefined);
+  assert.equal(withdrawalRefusal(inviting, "anna", "zoli"), undefined);
+});
+
+test("other members leave someone else's invitation alone", () => {
+  assert.deepEqual(withdrawalRefusal({ ...inviting, memberIds: ["anna", "bela", "cili"] }, "cili", "zoli"), ["permission-denied", "not-inviter"]);
+  assert.deepEqual(withdrawalRefusal(inviting, "zoli", "zoli"), ["permission-denied", "not-member"]);
+});
+
+test("an invitation already answered is nothing to withdraw", () => {
+  assert.equal(withdrawalRefusal(inviting, "bela", "dora"), undefined);
+});
+
+test("an archived squabble keeps its invitations", () => {
+  assert.deepEqual(withdrawalRefusal({ ...inviting, archivedAt: new Date() }, "bela", "zoli"), ["failed-precondition", "archived"]);
 });
