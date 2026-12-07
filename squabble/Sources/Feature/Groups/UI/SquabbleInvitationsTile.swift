@@ -11,7 +11,8 @@ struct SquabbleInvitationsTile: View {
     var body: some View {
         HomeTile(
             title: Text("Invitations", comment: "Home: title of the tile listing invitations to squabbles."),
-            destination: .invitations
+            destination: .invitations,
+            hasMore: groups.invitations.count > Self.count
         ) {
             ForEach(groups.invitations.prefix(Self.count)) { invitation in
                 NavigationLink(value: HomeRoute.invitation(id: invitation.id)) {

@@ -24,6 +24,8 @@ struct SquabbleView: View {
     /// arrives or the page has gone, and the page keeps showing the squabble in between.
     @State private var answering: SquabbleInvitation?
     @State private var answerFailure: String?
+    /// "Zoli wants you in", kept past joining so it can fade out of the bar.
+    @State private var invitedByLine: String?
     @State private var isNearTop = false
     @State private var isSettled = true
     @State private var draft = ""
@@ -99,6 +101,8 @@ struct SquabbleView: View {
             } else if isInvitation {
                 if groups.hasLoaded, invitation == nil || preview?.hasLoaded == true {
                     invitationGone
+                } else if let invitation {
+                    invitationLoading(invitation)
                 }
             } else if groups.hasLoaded {
                 SquabbleUnavailableView()
@@ -121,6 +125,9 @@ struct SquabbleView: View {
             await chat.observe(isAwaitingServer: isAwaitingServer, expectsContent: currentGroup?.lastActivity != nil)
         }
         .task { await preview?.observe() }
+        .onChange(of: invitation, initial: true) {
+            if let invitation { invitedByLine = SquabbleInvitationRow.invitedBy(invitation) }
+        }
         .alert(
             Text("Couldn't join", comment: "Home: title of the alert when accepting an invitation failed."),
             isPresented: Binding(get: { answerFailure != nil }, set: { if !$0 { answerFailure = nil } })
@@ -143,6 +150,37 @@ struct SquabbleView: View {
 
     private var invitation: SquabbleInvitation? {
         groups.invitations.first { $0.id == groupID }
+    }
+
+    /// Until the squabble arrives: the chat's loading bird under what the invitation itself
+    /// says, so the page is never blank, and it can be answered already. Offline it waits, owning
+    /// up that the server is out of reach, rather than calling the invitation gone.
+    private func invitationLoading(_ invitation: SquabbleInvitation) -> some View {
+        ChatLoadingView(isTakingLong: preview?.isTakingLong ?? false, seemsUnreachable: preview?.seemsUnreachable ?? false) {}
+            .safeAreaBar(edge: .bottom) { answerButtons(invitation) }
+            .navigationTitle(Text(verbatim: invitation.name))
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    barTitle(invitation.name) { Text(verbatim: SquabbleInvitationRow.invitedBy(invitation)) }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    SquabbleImageView(invitation.image, size: 40)
+                        .accessibilityHidden(true)
+                }
+                .sharedBackgroundVisibility(.hidden)
+            }
+    }
+
+    private func barTitle(_ name: String, @ViewBuilder subtitle: () -> some View) -> some View {
+        VStack(spacing: 0) {
+            Text(verbatim: name)
+                .font(.headline)
+                .lineLimit(1)
+            subtitle()
+                .font(.subheadline)
+                .lineLimit(1)
+        }
+        .foregroundStyle(.white)
     }
 
     private var invitationGone: some View {
@@ -416,11 +454,26 @@ struct SquabbleView: View {
         }
     }
 
-    @ViewBuilder
+    /// Decline and Join give way to the composer when the user joins: one fades and shrinks
+    /// out as the other comes in, rather than swapping in a frame.
     private func composer(_ group: SquabbleGroup) -> some View {
-        if isPreviewing, let invitation = invitation ?? answering {
-            answerButtons(invitation)
-        } else if group.isArchived {
+        ZStack(alignment: .bottom) {
+            if isPreviewing, let invitation = invitation ?? answering {
+                answerButtons(invitation)
+                    .transition(.blurReplace)
+            } else {
+                memberComposer(group)
+                    .transition(.blurReplace)
+            }
+        }
+        .animation(Self.joinAnimation, value: isPreviewing)
+    }
+
+    private static let joinAnimation = Animation.smooth(duration: 0.45)
+
+    @ViewBuilder
+    private func memberComposer(_ group: SquabbleGroup) -> some View {
+        if group.isArchived {
             Label {
                 Text("Archived. Nothing new goes in here.", comment: "Squabble page: in place of the composer in an archived squabble.")
             } icon: {
@@ -507,21 +560,23 @@ struct SquabbleView: View {
     @ToolbarContentBuilder
     private func toolbar(_ group: SquabbleGroup) -> some ToolbarContent {
         ToolbarItem(placement: .principal) {
-            VStack(spacing: 0) {
-                Text(verbatim: group.name)
-                    .font(.headline)
-                    .lineLimit(1)
-                Group {
-                    if isPreviewing, let invitation = invitation ?? answering {
-                        Text(verbatim: SquabbleInvitationRow.invitedBy(invitation))
-                    } else {
-                        standing(group)
+            barTitle(group.name) {
+                // Joining swaps who invited you for your standing: both stay put and cross-fade.
+                // Swapped in and out instead, the bar showed the new line at once over the old.
+                ZStack {
+                    if let invitedByLine {
+                        Text(verbatim: invitedByLine)
+                            .opacity(isPreviewing ? 1 : 0)
+                            .blur(radius: isPreviewing ? 0 : 4)
+                            .accessibilityHidden(!isPreviewing)
                     }
+                    standing(group)
+                        .opacity(isPreviewing ? 0 : 1)
+                        .blur(radius: isPreviewing ? 4 : 0)
+                        .accessibilityHidden(isPreviewing)
                 }
-                    .font(.subheadline)
-                    .lineLimit(1)
+                .animation(Self.joinAnimation, value: isPreviewing)
             }
-            .foregroundStyle(.white)
             #if DEBUG
             .contentShape(.rect)
             .onLongPressGesture { debugBalances?.toggle(group.id) }

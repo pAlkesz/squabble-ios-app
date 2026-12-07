@@ -47,14 +47,16 @@ nonisolated final class FirestoreGroupRepository: GroupRepository {
         }
         let document = db.collection("groups").document(id)
         return AsyncThrowingStream { continuation in
-            nonisolated(unsafe) let registration = document.addSnapshotListener { snapshot, error in
+            // With metadata changes, to hear the server confirm a document the cache lacks.
+            nonisolated(unsafe) let registration = document.addSnapshotListener(includeMetadataChanges: true) { snapshot, error in
                 if let error {
                     continuation.finish(throwing: error)
                     return
                 }
                 guard let snapshot else { return }
                 guard snapshot.exists else {
-                    continuation.yield(nil)
+                    // Missing from the cache isn't gone: offline, that's all Firestore can say.
+                    if !snapshot.metadata.isFromCache { continuation.yield(nil) }
                     return
                 }
                 let data = Self.convertingTimestamps(snapshot.data(with: .estimate) ?? [:])

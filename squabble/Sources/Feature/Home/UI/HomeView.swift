@@ -103,7 +103,7 @@ struct HomeView: View {
                         .containerBackground(.clear, for: .navigation)
                 case .invitations:
                     SquabbleInvitationsView()
-                        .background { QuietBackdrop() }
+                        .background { QuietBackdrop(tone: .invitations) }
                         .containerBackground(.clear, for: .navigation)
                 case .invitation(let id):
                     // The squabble itself, read-only until answered.
@@ -113,7 +113,7 @@ struct HomeView: View {
                     // A list of squabbles, like the full list's slate rather than the account's
                     // green, which would blur into the owed rows; dimmer, as nothing goes on there.
                     ArchivedSquabblesView()
-                        .background { QuietBackdrop(isArchived: true) }
+                        .background { QuietBackdrop(tone: .archived) }
                         .containerBackground(.clear, for: .navigation)
                 case .account(let page):
                     accountPage(page)
@@ -239,7 +239,8 @@ struct HomeView: View {
         if groups.hasLoaded {
             HomeTile(
                 title: Text("Squabbles", comment: "Home: title of the tile listing the user's squabbles."),
-                destination: groups.openGroups.isEmpty ? nil : .squabbles
+                destination: groups.openGroups.isEmpty ? nil : .squabbles,
+                hasMore: groups.openGroups.count > Self.tileSquabbleCount
             ) {
                 // Archived squabbles live on the account page, so with only those it's empty here.
                 if groups.openGroups.isEmpty {

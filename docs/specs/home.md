@@ -60,7 +60,8 @@ A bright fade always stands for a balance; pages without one stay quiet (Nov 202
 | --- | --- |
 | Home | Bright band from the top: the total balance |
 | Squabbles list | A plain slate blue fade (`QuietBackdrop`), a hue no mood uses, so the rows' mood tints stand out (Nov 2026). Plum, cocoa and aubergine waves fought the red and amber rows; petrol looked like the other pages and like "Settled up"; brand green weakened the owed rows; charcoal and graphite were too flat; navy was the runner-up. Rows with a balance are tinted in its mood, here and on home |
-| Archived squabbles | The same slate, dimmer and greyer (`QuietBackdrop(isArchived:)`), for nothing going on there (Dec 2026). Not the account pages' green, which blurred into the owed rows |
+| Archived squabbles | The same slate, dimmer and greyer (`QuietBackdrop(tone: .archived)`), for nothing going on there (Dec 2026). Not the account pages' green, which blurred into the owed rows |
+| Invitations | A muted purple fade (`QuietBackdrop(tone: .invitations)`, Dec 8, 2026): not squabbles yet, and a hue no balance mood uses |
 | Squabble page | Wavy glow from the top-right corner (a clean diagonal felt too rigid), by the picture: the balance in that squabble |
 | Squabble info | The same glow, dimmed |
 | Account pages and sheets | Dark brand green (`ProfileBackdrop`) |
@@ -78,7 +79,9 @@ rows. Rows have a 48 pt picture, a title and a grey subtitle, and no chevron.
   shows the picture, the name, "N members · CODE" and the last activity date; tapping it
   pushes the squabble.
   Only the **3 most recently active** show. The title has a chevron, and a **See all** row
-  closes the card; both push the full list (see [Groups](groups.md#squabble-pages)).
+  closes the card when there are more than three; both push the full list (see
+  [Groups](groups.md#squabble-pages)). With three or fewer only the chevron leads there, as
+  "See all" would show nothing more (Dec 8, 2026; the Invitations tile does the same).
   The user's balance in it shows on the right unless it's zero. Pins don't change the order
   here (they show only in the full list), and archived squabbles are in neither: they're on
   the account page. With only archived ones, the tile shows the empty state.

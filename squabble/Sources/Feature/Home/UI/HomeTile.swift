@@ -2,22 +2,24 @@ import SwiftUI
 
 /// A section of home: a card with its title inside, top-left in a quiet colour, and its rows
 /// below — the layout Revolut's home uses. With a destination, the title gets a chevron and
-/// a "See all" closes the card, both pushing it.
+/// a "See all" closes the card, both pushing it. "See all" only shows when the card holds
+/// back some rows (`hasMore`); the chevron always leads there.
 struct HomeTile<Content: View>: View {
     let title: Text
     var destination: HomeRoute?
+    var hasMore = true
     @ViewBuilder let content: Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             header
             content
-            if let destination {
+            if let destination, hasMore {
                 NavigationLink(value: destination) {
                     Text("See all", comment: "Home: button at the bottom of a tile that opens the full list.")
                         .font(.body.weight(.semibold))
                         .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .frame(maxWidth: .infinity, minHeight: 36)
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)

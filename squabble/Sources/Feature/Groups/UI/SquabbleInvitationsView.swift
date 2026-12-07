@@ -55,7 +55,9 @@ struct SquabbleInvitationsView: View {
         if isSelecting {
             let isSelected = selection.contains(invitation.id)
             Button {
-                if isSelected { selection.remove(invitation.id) } else { selection.insert(invitation.id) }
+                withAnimation(.snappy) {
+                    if isSelected { selection.remove(invitation.id) } else { selection.insert(invitation.id) }
+                }
             } label: {
                 HStack(spacing: 0) {
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
@@ -67,7 +69,8 @@ struct SquabbleInvitationsView: View {
                 }
                 .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            // The check mark is the feedback: `.plain` dimmed the whole row on every tap.
+            .buttonStyle(SelectionRowStyle())
             .disabled(isJoining)
             .accessibilityAddTraits(isSelected ? .isSelected : [])
         } else {
@@ -84,7 +87,10 @@ struct SquabbleInvitationsView: View {
             ToolbarItem(placement: .topBarLeading) {
                 // A styled label: toolbar buttons take the accent colour and ignore `.tint`.
                 Button {
-                    selection = allSelected ? [] : Set(groups.invitations.map(\.id))
+                    // Animated, the bar morphs the button between its two widths.
+                    withAnimation(.snappy) {
+                        selection = allSelected ? [] : Set(groups.invitations.map(\.id))
+                    }
                 } label: {
                     Group {
                         if allSelected {
@@ -202,5 +208,12 @@ struct SquabbleInvitationsView: View {
         } else {
             failure = errors.joined(separator: "\n")
         }
+    }
+}
+
+/// A row that toggles without the pressed-state dimming.
+private struct SelectionRowStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
     }
 }

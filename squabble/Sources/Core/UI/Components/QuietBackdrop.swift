@@ -4,16 +4,27 @@ import SwiftUI
 /// slate blue fade, a hue no balance mood uses, so the mood-tinted rows on it stand out. A
 /// bright fade always stands for a balance. Archived squabbles get a dimmer, greyer slate, the
 /// same family turned down, rather than another hue: green would clash with the owed rows.
+/// Invitations get a muted purple: not squabbles yet, and no balance hue either.
 struct QuietBackdrop: View {
-    var isArchived = false
+    enum Tone {
+        case squabbles
+        case archived
+        case invitations
+    }
+
+    var tone = Tone.squabbles
 
     var body: some View {
-        LinearGradient(
-            colors: isArchived ? [.archivedTop, .archivedDeep] : [.quietTop, .quietDeep],
-            startPoint: .top,
-            endPoint: .bottom
-        )
-        .ignoresSafeArea()
+        LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom)
+            .ignoresSafeArea()
+    }
+
+    private var colors: [Color] {
+        switch tone {
+        case .squabbles: [.quietTop, .quietDeep]
+        case .archived: [.archivedTop, .archivedDeep]
+        case .invitations: [.invitationsTop, .invitationsDeep]
+        }
     }
 }
 
@@ -22,5 +33,9 @@ struct QuietBackdrop: View {
 }
 
 #Preview("Archived") {
-    QuietBackdrop(isArchived: true)
+    QuietBackdrop(tone: .archived)
+}
+
+#Preview("Invitations") {
+    QuietBackdrop(tone: .invitations)
 }
