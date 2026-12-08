@@ -557,7 +557,7 @@ stutters on a device even when the simulator looks smooth.
   `SquabbleSectionHeader` for their sections.
 
 - **Full-screen placeholders** (empty, gone, failed to load) use `SquabblePlaceholder`: the
-  logo bird thinking a symbol in a glass thought bubble (`ThinkingBirdView`: three dots on a
+  logo bird thinking a symbol in a glass thought bubble (`ThinkingBirdView`: two dots on a
   slight curve, kept clear of the receipt in its beak), centred on the screen rather than under the bar, a rounded bold title, a dimmed line and an optional white
   button. Never `ContentUnavailableView`, which read as plain system chrome (decided Dec 8,
   2026). A page that switches to one swaps it for its scroll view in a `ZStack` framed to fill:

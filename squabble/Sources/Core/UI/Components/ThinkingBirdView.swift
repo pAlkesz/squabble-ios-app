@@ -16,11 +16,11 @@ struct ThinkingBirdView: View {
         ZStack {
             SquabLogoView(color: .white)
                 .frame(width: 112)
-                .position(x: 66, y: 139)
+                .position(x: 66, y: 125)
                 .opacity(stage >= 1 ? 1 : 0)
                 .scaleEffect(stage >= 1 || reduceMotion ? 1 : 0.85, anchor: .bottom)
-            // Three dots on a gentle curve, steepening as they grow, like a drawn thought
-            // bubble's trail; the first clear of the receipt, the last close under the bubble.
+            // Two dots on a gentle curve, steepening towards the bubble, like a drawn thought
+            // bubble's trail; the first clear of the receipt, the bubble close behind.
             ForEach(Self.trail.indices, id: \.self) { index in
                 let dot = Self.trail[index]
                 bubble(Circle().frame(width: dot.size, height: dot.size), from: 2 + index)
@@ -33,9 +33,9 @@ struct ThinkingBirdView: View {
                     .glassEffect(.regular, in: .circle),
                 from: 2 + Self.trail.count
             )
-            .position(x: 150, y: 37)
+            .position(x: 140, y: 37)
         }
-        .frame(width: 200, height: 180)
+        .frame(width: 200, height: 166)
         // The bird, not the whole picture, sits over the centred words.
         .offset(x: 28)
         .foregroundStyle(.white)
@@ -44,9 +44,8 @@ struct ThinkingBirdView: View {
     }
 
     private static let trail: [(center: CGPoint, size: CGFloat)] = [
-        (CGPoint(x: 110, y: 96), 6),
-        (CGPoint(x: 119, y: 87), 9),
-        (CGPoint(x: 127, y: 74), 12),
+        (CGPoint(x: 110, y: 82), 6),
+        (CGPoint(x: 119, y: 73), 9),
     ]
 
     private func bubble(_ content: some View, from step: Int) -> some View {
