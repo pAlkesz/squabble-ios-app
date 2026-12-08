@@ -258,8 +258,8 @@ Functions fetch them.
   balances once it syncs.
 - **Settle-up suggestions:** keep the number of transfers small (greedy: the largest
   debtor pays the largest creditor).
-- **Home total:** the user's net across all groups, archived ones included, converted into
-  the home currency.
+- **Home total:** the user's net across all open groups (archived ones left out, Dec 8,
+  2026), converted into the home currency.
 
 ## Reminders
 

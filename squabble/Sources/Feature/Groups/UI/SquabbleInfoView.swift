@@ -652,7 +652,7 @@ struct SquabbleInfoView: View {
         case .leave:
             return SquabbleLeavePrompt.message(group, me: me)
         case .archive:
-            return String(localized: "Nobody can add anything any more, but the balances still count. It moves to Archived squabbles on your account page, where you can reopen it.", comment: "Archive prompt: what archiving does.")
+            return String(localized: "Nobody can add anything any more, and its balances drop out of everyone’s total. It moves to Archived squabbles on your account page, where you can reopen it.", comment: "Archive prompt: what archiving does.")
         case .delete:
             let base = String(localized: "Every bill, payment and message goes, for everyone. This can't be undone.", comment: "Delete prompt: what deleting does.")
             guard !group.isEveryoneSettled else { return base }

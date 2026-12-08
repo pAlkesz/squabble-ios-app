@@ -58,9 +58,10 @@ and in Firestore it's called a *group*; in the UI it's a *squabble*.
 - **The creator can delete or archive a squabble at any time, even with open balances.**
   With open balances, a warning lists who owes whom and asks for confirmation.
 - **Archiving makes the squabble read-only for everyone** and moves it out of home's main
-  list. Its balances stay visible and **still count** towards everyone's home total, so
-  archiving can't hide a debt. **Archiving can be undone:** the creator can reopen the
-  squabble.
+  list. Its balances stay visible inside it but **no longer count** towards anyone's home
+  total or People amounts (decided Dec 8, 2026, reversing "archiving can't hide a debt": an
+  archived squabble is one its people have put away). **Archiving can be undone:** the
+  creator can reopen the squabble, and its balances count again.
 - **Deleting a squabble** removes it and all its bills for everyone. This wipes open
   debts, which is why there's a confirmation step.
 - **When a member deletes their account**, their entry stays as an anonymous **"Deleted
@@ -318,13 +319,13 @@ under the reasons takes an optional note: trimmed, at most 500 characters, store
   `memberIds`, `members[uid].leftAt` is set and, for the creator, `createdBy` passes on
   ("Creator succession"). The last member leaving deletes the squabble instead. The page
   pops back to wherever the squabble was opened from (home or the full list).
-- **Archive** (creator): confirmed first; the prompt says balances still count, without
+- **Archive** (creator): confirmed first; the prompt says its balances drop out of everyone's total, without
   listing them, and that the squabble moves to the account page. Sets
   `archivedAt`; the composer gives way to an "Archived" note, the tiles are disabled, and
   **Reopen** clears it. Archived squabbles are out of home's tile and the full list, which
   stay the squabbles still going (decided Dec 6, 2026): the account page has an **Archived
   squabbles** row, with their count, while there are any, pushing a list of them
-  (`ArchivedSquabblesView`). Their balances still count on home.
+  (`ArchivedSquabblesView`). Their balances don't count on home (Dec 8, 2026).
 - **Delete** (creator): confirmed first; with balances open, the prompt adds one line saying
   they go too (no list: it read badly in a prompt). The app deletes the
   group document (offline too); `deleteGroupData`, a Firestore delete trigger with retries

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The archived squabbles, most recently active first, pushed from the account page: out of
-/// the way of the ones still going, but their balances still count on home. Each opens its
+/// the way of the ones still going, and out of home's total. Each opens its
 /// squabble, read-only, where the creator can reopen or delete it.
 struct ArchivedSquabblesView: View {
     @Environment(GroupsStore.self) private var groups

@@ -20,7 +20,8 @@ either direction. There's no tab bar; squabbles are pushed from home like conver
 
 - **Positive** means others owe the user; **negative** means the user owes others.
 - Shown in the **home currency**, labelled "Total · <code>".
-- **Built (Nov 2026):** the sum of the user's stored balances, with other currencies converted
+- **Built (Nov 2026):** the sum of the user's stored balances in squabbles that aren't
+  archived (archived ones left out, Dec 8, 2026), with other currencies converted
   at the ECB's latest daily rates (`HomeTotal`, `RatesStore`; see
   [Bills](bills.md#exchange-rates)). Added up exactly and rounded once. Display only: what
   people owe stays in each squabble's currency.

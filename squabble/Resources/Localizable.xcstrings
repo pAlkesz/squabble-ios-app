@@ -1189,17 +1189,6 @@
         }
       }
     },
-    "Nobody can add anything any more, but the balances still count. It moves to Archived squabbles on your account page, where you can reopen it." : {
-      "comment" : "Archive prompt: what archiving does.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Senki nem tehet hozzá semmit, de a tartozások továbbra is számítanak. Átkerül a fiókod oldalán az Archivált veszekedések közé, ott újranyithatod."
-          }
-        }
-      }
-    },
     "Nobody goes by %@. Check the spelling, or send them the link." : {
       "comment" : "Add people sheet: no user holds the handle typed; the handle with its @.",
       "localizations" : {
@@ -5986,6 +5975,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Minden veszekedés javában zajlik."
+          }
+        }
+      }
+    },
+    "Nobody can add anything any more, and its balances drop out of everyone’s total. It moves to Archived squabbles on your account page, where you can reopen it." : {
+      "comment" : "Archive prompt: what archiving does.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senki nem tehet hozzá semmit, és a tartozásai kiesnek mindenki összesítőjéből. Átkerül a fiókod oldalán az Archivált veszekedések közé, ott újranyithatod."
           }
         }
       }

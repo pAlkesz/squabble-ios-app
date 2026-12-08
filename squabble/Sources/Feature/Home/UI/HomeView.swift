@@ -348,8 +348,9 @@ struct HomeView: View {
     }
 
     private var total: HomeTotal {
+        // Archived squabbles drop out of the total (Dec 8, 2026).
         HomeTotal(
-            groups: groups.groups,
+            groups: groups.openGroups,
             uid: session.user?.id ?? "",
             homeCurrencyCode: homeCurrencyCode,
             rates: rates.rates
