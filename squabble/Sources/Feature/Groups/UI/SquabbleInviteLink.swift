@@ -3,9 +3,11 @@ import SwiftUI
 
 /// The shortened invite link and a QR symbol under a squabble's name, like Revolut's. The
 /// whole thing is one button that opens the invite sheet. Until the link is known (never
-/// made, and offline) it says "Invite people"; the sheet offers a retry.
+/// made, and offline) it says "Invite people"; the sheet offers a retry. Not enabled for someone
+/// only invited: it shows the link the squabble already has, and does nothing.
 struct SquabbleInviteLink: View {
     let group: SquabbleGroup
+    var isEnabled = true
 
     @Injected(\.inviteRepository) private var invites
     @State private var fetchedCode: String?
@@ -28,9 +30,11 @@ struct SquabbleInviteLink: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .allowsHitTesting(isEnabled)
+        .accessibilityHidden(!isEnabled)
         .accessibilityLabel(Text("Invite link and QR code", comment: "Squabble page: VoiceOver label for the invite link, which opens the sheet with the QR code."))
         .task(id: group.id) {
-            guard group.inviteCode == nil, fetchedCode == nil else { return }
+            guard isEnabled, group.inviteCode == nil, fetchedCode == nil else { return }
             fetchedCode = try? await invites.inviteCode(for: group.id)
         }
         .sheet(isPresented: $isInviting) {

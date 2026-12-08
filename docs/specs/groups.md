@@ -434,10 +434,16 @@ doesn't join.
   rules stop the reads and the page says "This invitation is gone".
 - **While it loads** (Dec 8, 2026) the page is never blank: the bar shows the name, who invited
   them and the picture from the invitation itself, the chat's hopping bird stands in the middle,
-  and Decline and Join are already there. Only the server's answer can say the squabble is gone:
+  and Decline and Join are already there. The bar is one toolbar for the whole page, fed by the
+  invitation until the squabble arrives: given separately by the loading view and the chat, its
+  items were dropped on the swap mid-push and faded in after it, so the name and picture showed
+  late. (A `Group` would not do: it hands its modifiers to each branch.) Only the server's answer can say the squabble is gone:
   offline, the cache has nothing (it was never read), so the bird stays, and after a while says
   the server can't be reached, as the chat does; the squabble appears once it gets through.
   Before, the cache's empty answer showed "This invitation is gone" after a dark wait.
+- **An empty squabble** shows what members see, "This squabble is ready" over the same invite
+  link and card of what to do next, but the link can't be tapped (it was a bare "Nothing's
+  happened in here yet", too bland).
 - **Joining animates in place:** Decline and Join blur into the composer, and the bar's "Zoli
   wants you in" cross-fades into the user's standing.
 

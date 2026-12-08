@@ -92,7 +92,9 @@ struct SquabbleView: View {
     }
 
     var body: some View {
-        Group {
+        // A ZStack, not a Group: a Group hands its modifiers to each branch, so the bar would
+        // still be the branch's own and be replaced when an invitation's squabble arrives.
+        ZStack {
             if let group = currentGroup {
                 content(group)
                     // Only the keyboard: ignoring the whole bottom took the composer bar with it.
@@ -109,7 +111,12 @@ struct SquabbleView: View {
             }
         }
         .foregroundStyle(.white)
+        .navigationTitle(Text(verbatim: barName ?? ""))
         .navigationBarTitleDisplayMode(.inline)
+        // One toolbar for the whole page, whichever branch is up: an invitation goes from its
+        // loading view to the chat mid-push, and bar items given by each branch were dropped on
+        // the swap and faded in only after the push, so the name and picture showed late.
+        .toolbar { toolbar }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { inset in
             bottomInset = inset
             // Well short of any keyboard, so one still sliding away doesn't count.
@@ -158,17 +165,6 @@ struct SquabbleView: View {
     private func invitationLoading(_ invitation: SquabbleInvitation) -> some View {
         ChatLoadingView(isTakingLong: preview?.isTakingLong ?? false, seemsUnreachable: preview?.seemsUnreachable ?? false) {}
             .safeAreaBar(edge: .bottom) { answerButtons(invitation) }
-            .navigationTitle(Text(verbatim: invitation.name))
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    barTitle(invitation.name) { Text(verbatim: SquabbleInvitationRow.invitedBy(invitation)) }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    SquabbleImageView(invitation.image, size: 40)
-                        .accessibilityHidden(true)
-                }
-                .sharedBackgroundVisibility(.hidden)
-            }
     }
 
     private func barTitle(_ name: String, @ViewBuilder subtitle: () -> some View) -> some View {
@@ -346,8 +342,6 @@ struct SquabbleView: View {
                 .safeAreaBar(edge: .bottom) { composer(group) }
             }
         }
-        .navigationTitle(Text(verbatim: group.name))
-        .toolbar { toolbar(group) }
         #if DEBUG
         .safeAreaBar(edge: .top) {
             DebugBalanceSlider(groupID: group.id, currencyCode: group.currencyCode)
@@ -558,42 +552,59 @@ struct SquabbleView: View {
         }
     }
 
+    /// The squabble's, or while it loads, the invitation's own copy. Nil once there's neither.
+    private var barName: String? {
+        currentGroup?.name ?? (isInvitation ? invitation?.name : nil)
+    }
+
+    private var barImage: SquabbleImage? {
+        currentGroup?.image ?? (isInvitation ? invitation?.image : nil)
+    }
+
     @ToolbarContentBuilder
-    private func toolbar(_ group: SquabbleGroup) -> some ToolbarContent {
+    private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .principal) {
-            barTitle(group.name) {
-                // Joining swaps who invited you for your standing: both stay put and cross-fade.
-                // Swapped in and out instead, the bar showed the new line at once over the old.
-                ZStack {
-                    if let invitedByLine {
-                        Text(verbatim: invitedByLine)
-                            .opacity(isPreviewing ? 1 : 0)
-                            .blur(radius: isPreviewing ? 0 : 4)
-                            .accessibilityHidden(!isPreviewing)
+            if let barName {
+                barTitle(barName) {
+                    // Joining swaps who invited you for your standing: both stay put and cross-fade.
+                    // Swapped in and out instead, the bar showed the new line at once over the old.
+                    ZStack {
+                        // Read from the invitation on the first frame too: kept only in state, it
+                        // arrived a frame late and the bar laid the title out too narrow for it.
+                        if let line = invitedByLine ?? invitation.map(SquabbleInvitationRow.invitedBy) {
+                            Text(verbatim: line)
+                                .opacity(isPreviewing ? 1 : 0)
+                                .blur(radius: isPreviewing ? 0 : 4)
+                                .accessibilityHidden(!isPreviewing)
+                        }
+                        if let group = currentGroup {
+                            standing(group)
+                                .opacity(isPreviewing ? 0 : 1)
+                                .blur(radius: isPreviewing ? 4 : 0)
+                                .accessibilityHidden(isPreviewing)
+                        }
                     }
-                    standing(group)
-                        .opacity(isPreviewing ? 0 : 1)
-                        .blur(radius: isPreviewing ? 4 : 0)
-                        .accessibilityHidden(isPreviewing)
+                    .animation(Self.joinAnimation, value: isPreviewing)
                 }
-                .animation(Self.joinAnimation, value: isPreviewing)
+                #if DEBUG
+                .contentShape(.rect)
+                .onLongPressGesture { if let id = currentGroup?.id { debugBalances?.toggle(id) } }
+                #endif
             }
-            #if DEBUG
-            .contentShape(.rect)
-            .onLongPressGesture { debugBalances?.toggle(group.id) }
-            #endif
         }
         ToolbarItem(placement: .topBarTrailing) {
-            // The settings are for members.
-            if isPreviewing {
-                SquabbleImageView(group.image, size: 40)
-                    .accessibilityHidden(true)
-            } else {
-                NavigationLink(value: HomeRoute.squabbleInfo(id: group.id)) {
-                    SquabbleImageView(group.image, size: 40)
+            if let barImage {
+                // The settings are for members.
+                if isPreviewing || currentGroup == nil {
+                    SquabbleImageView(barImage, size: 40)
+                        .accessibilityHidden(true)
+                } else {
+                    NavigationLink(value: HomeRoute.squabbleInfo(id: groupID)) {
+                        SquabbleImageView(barImage, size: 40)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Squabble info", comment: "Squabble page: VoiceOver label for the picture in the bar, which opens the squabble's info page."))
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("Squabble info", comment: "Squabble page: VoiceOver label for the picture in the bar, which opens the squabble's info page."))
             }
         }
         .sharedBackgroundVisibility(.hidden)
@@ -1090,18 +1101,19 @@ struct SquabbleView: View {
                 .font(.system(size: 30))
                 .accessibilityHidden(true)
             VStack(spacing: 4) {
+                // The same page an invited person will get once in, but not theirs yet.
                 if isPreviewing {
-                    Text("Nothing's happened in here yet", comment: "Invitation page: title while the squabble being looked into has no messages or bills.")
+                    Text("This squabble is ready", comment: "Invitation page: title while the squabble being looked into has no messages or bills.")
                         .font(.headline)
                 } else {
                     Text("Your squabble is ready", comment: "Squabble page: title while there are no bills yet.")
                         .font(.headline)
                 }
-                if !group.isArchived, !isPreviewing {
-                    SquabbleInviteLink(group: group)
+                if !group.isArchived {
+                    SquabbleInviteLink(group: group, isEnabled: !isPreviewing)
                 }
             }
-            if !isPreviewing { readyPoints }
+            readyPoints
         }
     }
 
