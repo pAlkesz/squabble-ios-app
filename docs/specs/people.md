@@ -103,10 +103,13 @@ money goes, and recency is what a long list is scanned by.
   as their page). A **long press** gives the same three. The nudges' levels need what went on
   between the two, so the swipe reads what their page would (`PersonHistory`) and the nudge
   waits for it.
-- **Search:** a glass search field in the bar where the title would be (`ToolbarSearchField`, like
-  home's pill; the tab bar already names the page, so there's no title), by display name or handle, ignoring case and
-  accents (`PeopleSearch`); results are one list by recency, without the strip or pins.
-  Nothing found says so in a line.
+- **Search** (Revolut-style, Dec 8, 2026): a glass "Search" pill spanning the bar where the title
+  would be (`ToolbarSearchField`; the tab bar already names the page, so there's no title).
+  Tapping it starts the search: a ✕ comes in beside it, the hint becomes "Name or @handle", and
+  results show over the page on a dark frosted layer (`SearchResultsLayer`), so the list below
+  keeps its place and filter. Everyone at first (pinned first), then matches by display name or
+  handle, ignoring case and accents (`PeopleSearch`), by recency, without the strip; rows swipe
+  as on the list. Only the ✕ ends it. Nothing found says so in a line.
 - The settle-up-plan footnote is on a person's page only: on a long list nobody would see it.
 - Tapping a row pushes the person's page.
 - **Empty:** the thinking bird (`SquabblePlaceholder`), "No people yet".

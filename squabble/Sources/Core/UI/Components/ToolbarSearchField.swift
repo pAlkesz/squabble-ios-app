@@ -1,10 +1,19 @@
 import SwiftUI
 
-/// A search field for a toolbar's principal slot, drawn like home's search pill. `.searchable`
-/// can't go there on iPhone: `.toolbarPrincipal` falls back to the drawer under the bar.
+/// A search field for a tab root's principal toolbar slot, drawn like home's search pill and
+/// filling the bar. Revolut-style: focusing it makes the search active, the hint turns into what
+/// it searches, and the page swaps its other toolbar items for a `SearchCloseButton` and shows
+/// results over itself (`SearchResultsLayer`). Only that button ends the search, so scrolling
+/// the results away from the keyboard keeps them. `.searchable` can't do this at the top on
+/// iPhone: its `.toolbarPrincipal` placement falls back to the drawer under the bar.
 struct ToolbarSearchField: View {
     @Binding var text: String
-    let prompt: Text
+    @Binding var isActive: Bool
+    /// What can be searched, shown once the field is focused ("Name or @handle").
+    let activePrompt: Text
+    /// Set from outside: a toolbar item takes its content's natural width, so `maxWidth:
+    /// .infinity` would shrink it to the prompt instead (see `width(in:besideItems:)`).
+    let width: CGFloat
 
     @FocusState private var isFocused: Bool
 
@@ -34,10 +43,42 @@ struct ToolbarSearchField: View {
         .foregroundStyle(.white)
         .tint(.white)
         .padding(.horizontal, 16)
-        .frame(width: 220, height: 40)
+        .frame(width: width, height: 40)
         .contentShape(.capsule)
-        .onTapGesture { isFocused = true }
-        // The principal slot gets no glass of its own.
+        // The tap starts the search too: a field in the bar's centred slot doesn't report its
+        // focus to `isFocused` (Squabbles' leading one does).
+        .simultaneousGesture(TapGesture().onEnded { activate() })
+        // Its own glass: the page hides the bar's shared one behind it.
         .glassEffect(.regular.interactive(), in: .capsule)
+        .onChange(of: isFocused) { _, focused in
+            if focused { activate() }
+        }
+        .onChange(of: isActive) { _, active in
+            if !active { isFocused = false }
+        }
+        // A page may move the field to another toolbar slot as the search starts, which makes
+        // it a new view: keep the keyboard up.
+        .onAppear {
+            if isActive { isFocused = true }
+        }
+    }
+
+    /// What's left of a page `pageWidth` wide for a field beside `items` glass buttons (44 pt
+    /// each, 12 pt apart) inside the bar's 16 pt margins. A centred field counts the buttons on
+    /// both sides, as the bar keeps it centred. Alone in the bar it has to be centred
+    /// (principal): a leading item that wide goes into the bar's overflow menu.
+    static func width(in pageWidth: CGFloat, besideItems items: Int) -> CGFloat {
+        max(120, pageWidth - 2 * 16 - CGFloat(items) * (44 + 12))
+    }
+
+    private func activate() {
+        isFocused = true
+        guard !isActive else { return }
+        withAnimation(.snappy) { isActive = true }
+    }
+
+    /// Plain "Search" at rest: the tab already says what's being searched.
+    private var prompt: Text {
+        isActive ? activePrompt : Text("Search", comment: "Home: placeholder of the search bar in the top bar.")
     }
 }

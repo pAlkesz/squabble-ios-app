@@ -14,6 +14,8 @@ struct PeopleView: View {
     @Environment(PreferencesStore.self) private var preferences
     @Environment(AuthSession.self) private var session
     @State private var query = ""
+    @State private var isSearchActive = false
+    @State private var pageWidth: CGFloat = 0
     @State private var filter: PeopleList.Filter?
     @State private var settlingUp: Person?
     @State private var reminding: Person?
@@ -26,25 +28,39 @@ struct PeopleView: View {
         // Filling the page either way: a scroll view around the placeholder would size it to
         // its content, not the screen.
         ZStack {
-            if people.hasLoaded, peopleList.isEmpty, query.isEmpty {
+            if people.hasLoaded, peopleList.isEmpty {
                 empty
                     .transition(.opacity)
             } else if people.hasLoaded {
                 list
                     .transition(.opacity)
             }
+            if isSearchActive {
+                SearchResultsLayer { searchResults }
+                    .transition(.opacity)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .animation(.snappy, value: peopleList.isEmpty && query.isEmpty)
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { pageWidth = $0 }
+        .animation(.snappy, value: peopleList.isEmpty)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .principal) {
-                ToolbarSearchField(
-                    text: $query,
-                    prompt: Text("Search people", comment: "People: placeholder of the search field over the list.")
-                )
+            // Alone it's centred, the only slot that lets it span the bar; beside the ✕ it's
+            // leading, so it reaches from the edge to the button.
+            if isSearchActive {
+                ToolbarItem(placement: .topBarLeading) {
+                    searchField
+                }
+                .sharedBackgroundVisibility(.hidden)
+                ToolbarItem(placement: .topBarTrailing) {
+                    SearchCloseButton(text: $query, isActive: $isSearchActive)
+                }
+            } else {
+                ToolbarItem(placement: .principal) {
+                    searchField
+                }
+                .sharedBackgroundVisibility(.hidden)
             }
-            .sharedBackgroundVisibility(.hidden)
         }
         .squabbleToast($toast)
         .sheet(item: $settlingUp) { person in
@@ -83,9 +99,8 @@ struct PeopleView: View {
 
     private var list: some View {
         let peopleList = peopleList
-        let isSearching = !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         return List {
-            if !isSearching, peopleList.owedCount + peopleList.owingCount > 0 {
+            if peopleList.owedCount + peopleList.owingCount > 0 {
                 Section {
                     strip(peopleList)
                         .listRowBackground(Color.clear)
@@ -108,12 +123,6 @@ struct PeopleView: View {
                     }
                 }
             }
-            if isSearching, peopleList.isEmpty {
-                Text("Nobody by that name. Suspicious.", comment: "People: in place of the list when a search finds no one.")
-                    .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.7))
-                    .listRowBackground(Color.clear)
-            }
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
@@ -122,6 +131,48 @@ struct PeopleView: View {
         .frame(maxWidth: 640)
         .frame(maxWidth: .infinity)
         // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it.
+        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollDismissesKeyboard(.immediately)
+    }
+
+    private var searchField: some View {
+        ToolbarSearchField(
+            text: $query,
+            isActive: $isSearchActive,
+            activePrompt: Text("Name or @handle", comment: "Add people sheet: placeholder of the search field."),
+            width: ToolbarSearchField.width(in: pageWidth, besideItems: isSearchActive ? 1 : 0)
+        )
+    }
+
+    /// Everyone matching, pinned first when nothing's typed yet, ignoring the strip's filter.
+    private var searchResults: some View {
+        let results = PeopleList(
+            people: people.people,
+            groups: groups.groups,
+            uid: session.user?.id ?? "",
+            pinnedIDs: Set(preferences.preferences.pinnedPersonIDs),
+            query: query,
+            homeCurrencyCode: preferences.homeCurrencyCode,
+            rates: rates.rates
+        )
+        let entries = results.pinned + results.others
+        return List {
+            if entries.isEmpty {
+                Text("Nobody by that name. Suspicious.", comment: "People: in place of the list when a search finds no one.")
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.7))
+                    .listRowBackground(Color.clear)
+            } else {
+                Section {
+                    rows(entries)
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .contentMargins(.top, 8, for: .scrollContent)
+        .frame(maxWidth: 640)
+        .frame(maxWidth: .infinity)
         .scrollEdgeEffectStyle(.soft, for: .top)
         .scrollDismissesKeyboard(.immediately)
     }
@@ -328,7 +379,6 @@ struct PeopleView: View {
             uid: session.user?.id ?? "",
             pinnedIDs: Set(preferences.preferences.pinnedPersonIDs),
             filter: filter,
-            query: query,
             homeCurrencyCode: preferences.homeCurrencyCode,
             rates: rates.rates
         )

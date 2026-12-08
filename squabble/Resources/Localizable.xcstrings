@@ -577,6 +577,17 @@
         }
       }
     },
+    "Close search" : {
+      "comment" : "Search: VoiceOver label of the button that ends the search.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keresés bezárása"
+          }
+        }
+      }
+    },
     "Everyone else" : {
       "comment" : "People: header above the people who aren't pinned, when some are.",
       "localizations" : {
@@ -764,28 +775,6 @@
         }
       }
     },
-    "Search people" : {
-      "comment" : "People: placeholder of the search field over the list.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keresés az emberek között"
-          }
-        }
-      }
-    },
-    "Search squabbles" : {
-      "comment" : "Squabbles list: placeholder of the search field over the list.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keresés a veszekedések között"
-          }
-        }
-      }
-    },
     "Settle up with %@" : {
       "comment" : "Person page: title of the sheet that settles up with them across squabbles; their name.",
       "localizations" : {
@@ -804,6 +793,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Csak őket mutatja"
+          }
+        }
+      }
+    },
+    "Squabble name" : {
+      "comment" : "Squabbles list: placeholder of the search field once focused; squabbles are found by name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A veszekedés neve"
           }
         }
       }

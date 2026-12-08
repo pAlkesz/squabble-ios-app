@@ -17,6 +17,7 @@ struct HomeView: View {
     @Environment(\.isMembershipWelcomeShowing) private var isWelcomeShowing
     @State private var isCreatingSquabble = false
     @State private var newSquabbleSource = NewSquabbleSource.homeToolbar
+    @State private var pageWidth: CGFloat = 0
     @Namespace private var transitions
     #if DEBUG
     @State private var debugBalance: Double?
@@ -50,6 +51,7 @@ struct HomeView: View {
         }
         // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it.
         .scrollEdgeEffectStyle(.soft, for: .top)
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { pageWidth = $0 }
         .background { backdrop }
         .containerBackground(.clear, for: .navigation)
         .navigationBarTitleDisplayMode(.inline)
@@ -82,7 +84,8 @@ struct HomeView: View {
         ToolbarItem(placement: .principal) {
             Button {} label: {
                 Label("Search", systemImage: "magnifyingglass")
-                    .labelStyle(SearchPillLabelStyle())
+                    // Kept centred by the bar, so it gives up room for both the avatar and +.
+                    .labelStyle(SearchPillLabelStyle(width: ToolbarSearchField.width(in: pageWidth, besideItems: 2)))
             }
             .buttonStyle(.plain)
             // The principal slot gets no glass of its own.
@@ -267,6 +270,8 @@ struct HomeView: View {
 }
 
 private struct SearchPillLabelStyle: LabelStyle {
+    let width: CGFloat
+
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 10) {
             configuration.icon
@@ -277,7 +282,7 @@ private struct SearchPillLabelStyle: LabelStyle {
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 16)
-        .frame(width: 220, height: 40, alignment: .leading)
+        .frame(width: width, height: 40, alignment: .leading)
         .contentShape(.capsule)
     }
 }

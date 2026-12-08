@@ -4,7 +4,7 @@ import SwiftUI
 /// conversation list: cards of big pictures with the date on the right; pinned ones in their own
 /// card at the top. Archived ones live on the account page instead (`ArchivedSquabblesView`),
 /// so this stays the squabbles still going. The Squabbles tab's root; home's tile leads here.
-/// Long-pressing one pins or unpins it. The search field filters both cards by name. Its `+` presents the create sheet from this page, so the
+/// Long-pressing one pins or unpins it. The search field shows matches by name over the page. Its `+` presents the create sheet from this page, so the
 /// sheet zooms out of this page's own toolbar button.
 struct SquabbleListView: View {
     let currencyCode: String
@@ -15,6 +15,8 @@ struct SquabbleListView: View {
     @Environment(PreferencesStore.self) private var preferences
     @State private var isCreating = false
     @State private var query = ""
+    @State private var isSearchActive = false
+    @State private var pageWidth: CGFloat = 0
     @Namespace private var transitions
 
     private static let newSquabbleSource = "newSquabble"
@@ -23,38 +25,52 @@ struct SquabbleListView: View {
         // Filling the page either way: a scroll view around the placeholder would size it to
         // its content, not the screen. Nothing until the first answer, so it doesn't flash.
         ZStack {
-            if groups.hasLoaded, pinned.isEmpty, others.isEmpty, !isSearching {
+            if groups.hasLoaded, pinned.isEmpty, others.isEmpty {
                 empty
                     .transition(.opacity)
             } else if groups.hasLoaded {
                 list
                     .transition(.opacity)
             }
+            if isSearchActive {
+                SearchResultsLayer { searchResults }
+                    .transition(.opacity)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .animation(.snappy, value: pinned.isEmpty && others.isEmpty && !isSearching)
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { pageWidth = $0 }
+        .animation(.snappy, value: pinned.isEmpty && others.isEmpty)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .principal) {
+            // Leading rather than principal, so it can reach from the edge to the + or ✕.
+            ToolbarItem(placement: .topBarLeading) {
                 ToolbarSearchField(
                     text: $query,
-                    prompt: Text("Search squabbles", comment: "Squabbles list: placeholder of the search field over the list.")
+                    isActive: $isSearchActive,
+                    activePrompt: Text("Squabble name", comment: "Squabbles list: placeholder of the search field once focused; squabbles are found by name."),
+                    width: ToolbarSearchField.width(in: pageWidth, besideItems: 1)
                 )
             }
             .sharedBackgroundVisibility(.hidden)
 
-            ToolbarItem(placement: .topBarTrailing) {
-                // A styled label: toolbar buttons take the accent colour and ignore `.tint`.
-                Button {
-                    isCreating = true
-                } label: {
-                    Image(systemName: "plus")
-                        .foregroundStyle(.white)
+            if isSearchActive {
+                ToolbarItem(placement: .topBarTrailing) {
+                    SearchCloseButton(text: $query, isActive: $isSearchActive)
                 }
-                .disabled(session.profile == nil)
-                .accessibilityLabel("New squabble")
+            } else {
+                ToolbarItem(placement: .topBarTrailing) {
+                    // A styled label: toolbar buttons take the accent colour and ignore `.tint`.
+                    Button {
+                        isCreating = true
+                    } label: {
+                        Image(systemName: "plus")
+                            .foregroundStyle(.white)
+                    }
+                    .disabled(session.profile == nil)
+                    .accessibilityLabel("New squabble")
+                }
+                .matchedTransitionSource(id: Self.newSquabbleSource, in: transitions)
             }
-            .matchedTransitionSource(id: Self.newSquabbleSource, in: transitions)
         }
         .sheet(isPresented: $isCreating) {
             if let profile = session.profile {
@@ -100,12 +116,6 @@ struct SquabbleListView: View {
                         pinButton(for: $0)
                     }
                 }
-                if isSearching, pinned.isEmpty, others.isEmpty {
-                    Text("No squabble by that name. Peaceful, for once.", comment: "Squabbles list: in place of the list when a search finds nothing.")
-                        .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.7))
-                        .padding(.horizontal, 16)
-                }
             }
             .animation(SquabbleRow.reorder, value: pinned.map(\.id) + others.map(\.id))
             .padding(16)
@@ -117,19 +127,40 @@ struct SquabbleListView: View {
         .scrollDismissesKeyboard(.immediately)
     }
 
-    /// In the order they were pinned is less useful than activity, so both cards sort the same.
-    private var pinned: [SquabbleGroup] {
-        groups.openGroups.filter { preferences.isPinned($0.id) && SquabbleSearch.matches($0.name, query: query) }
+    /// Everything still going that matches, invitations included, by latest activity.
+    private var searchResults: some View {
+        let results = SquabbleListEntry.merging(groups.openGroups, groups.invitations)
+            .filter { SquabbleSearch.matches($0.name, query: query) }
+        return ScrollView {
+            Group {
+                if results.isEmpty {
+                    Text("No squabble by that name. Peaceful, for once.", comment: "Squabbles list: in place of the list when a search finds nothing.")
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.7))
+                        .padding(.horizontal, 16)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    SquabbleListCard(entries: results) {
+                        pinButton(for: $0)
+                    }
+                }
+            }
+            .padding(16)
+            .frame(maxWidth: 640)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollDismissesKeyboard(.immediately)
     }
 
-    private var isSearching: Bool {
-        !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    /// In the order they were pinned is less useful than activity, so both cards sort the same.
+    private var pinned: [SquabbleGroup] {
+        groups.openGroups.filter { preferences.isPinned($0.id) }
     }
 
     /// Invitations sit among them by when they arrived; they can't be pinned.
     private var others: [SquabbleListEntry] {
         SquabbleListEntry.merging(groups.openGroups.filter { !preferences.isPinned($0.id) }, groups.invitations)
-            .filter { SquabbleSearch.matches($0.name, query: query) }
     }
 
     private func pinButton(for group: SquabbleGroup) -> some View {

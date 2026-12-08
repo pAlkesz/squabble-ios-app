@@ -568,9 +568,14 @@ stutters on a device even when the simulator looks smooth.
 
 ### Screen conventions worth knowing
 
-- **Tab roots have no title:** the tab bar already names the page. Their search is a
-  `ToolbarSearchField` in the bar's principal slot (a glass pill like home's), not `.searchable`,
-  whose `.toolbarPrincipal` placement falls back to the drawer under the bar on iPhone.
+- **Tab roots have no title:** the tab bar already names the page. Their search is
+  Revolut's: a `ToolbarSearchField` pill spanning the bar ("Search"), which on tap swaps the
+  other items for a `SearchCloseButton`, says what it searches, and shows results over the page
+  in a `SearchResultsLayer`. Not `.searchable`: on iPhone it can't sit in the bar
+  (`.toolbarPrincipal` falls back to the drawer under it). Toolbar items take their content's
+  natural width, so the page measures itself and passes `ToolbarSearchField.width(in:besideItems:)`;
+  a field alone must be centred (principal), as a leading item that wide goes to the overflow
+  menu, and a principal field doesn't report focus, so the tap starts the search.
 
 - **A `+` in the toolbar zooms its sheet out of itself:** `.matchedTransitionSource(id:in:)` on
   the toolbar item, `.navigationTransition(.zoom(sourceID:in:))` on the sheet's content. Sheets
