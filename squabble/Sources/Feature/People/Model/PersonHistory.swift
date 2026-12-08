@@ -1,0 +1,87 @@
+import FactoryKit
+import Foundation
+
+/// What went on between the user and one person (docs/specs/people.md, "History"): payments
+/// either way and reminders either way, across the squabbles they share, read once when their
+/// page opens rather than listened to. One fetch of each squabble's latest payments and
+/// reminders; older ones than that don't make the page.
+@MainActor
+@Observable
+final class PersonHistory {
+    struct Payment: Identifiable, Equatable {
+        let groupID: String
+        let settlement: Settlement
+
+        var id: String { "\(groupID)/\(settlement.id)" }
+    }
+
+    /// Newest first.
+    private(set) var payments: [Payment] = []
+    /// Reminders the user sent them, and they sent the user.
+    private(set) var nudgesSent = 0
+    private(set) var nudgesReceived = 0
+    /// What each squabble holds between the two, for the status label and the next nudge's level.
+    private(set) var records: [String: PaymentHabit.Record] = [:]
+    private(set) var hasLoaded = false
+
+    static let perSquabble = 100
+
+    @ObservationIgnored @Injected(\.settlementRepository) private var settlementRepository
+    @ObservationIgnored @Injected(\.reminderRepository) private var reminderRepository
+
+    func load(groupIDs: [String], uid: String, personID: String) async {
+        var records: [String: PaymentHabit.Record] = [:]
+        for groupID in groupIDs {
+            do {
+                async let settlements = settlementRepository.settlements(in: groupID, before: .distantFuture, limit: Self.perSquabble)
+                async let reminders = reminderRepository.reminders(in: groupID, before: .distantFuture, limit: Self.perSquabble)
+                records[groupID] = try await PaymentHabit.Record(settlements: settlements.items, reminders: reminders.items)
+            } catch {
+                guard !Task.isCancelled else { return }
+                AppLog.error(error, "Loading a person's history failed")
+            }
+        }
+        guard !Task.isCancelled else { return }
+        self.records = records
+        payments = records
+            .flatMap { groupID, record in
+                record.settlements
+                    .filter { !$0.isDeleted && $0.involves(uid) && $0.involves(personID) }
+                    .map { Payment(groupID: groupID, settlement: $0) }
+            }
+            .sorted { ($0.settlement.createdAt ?? .now) > ($1.settlement.createdAt ?? .now) }
+        let reminders = records.values.flatMap(\.reminders)
+        nudgesSent = reminders.count { $0.createdBy == uid && $0.to == personID }
+        nudgesReceived = reminders.count { $0.createdBy == personID && $0.to == uid }
+        hasLoaded = true
+    }
+
+    /// Adds what the user just recorded or sent here, so the page and the next nudge's level
+    /// count it without reading again.
+    func add(_ settlement: Settlement, in groupID: String, uid: String, personID: String) {
+        records[groupID, default: PaymentHabit.Record(settlements: [], reminders: [])].settlements.append(settlement)
+        if settlement.involves(uid), settlement.involves(personID) {
+            payments.insert(Payment(groupID: groupID, settlement: settlement), at: 0)
+        }
+    }
+
+    func add(_ reminder: Reminder, in groupID: String) {
+        records[groupID, default: PaymentHabit.Record(settlements: [], reminders: [])].reminders.append(reminder)
+        nudgesSent += 1
+    }
+
+    func habit(uid: String, personID: String, owed: [String: Int64]) -> PaymentHabit? {
+        guard hasLoaded else { return nil }
+        let withOwed = records.map { groupID, record in
+            var record = record
+            record.owedMinor = owed[groupID] ?? 0
+            return record
+        }
+        return PaymentHabit(records: withOwed, uid: uid, personID: personID)
+    }
+
+    func nextLevel(from uid: String, to personID: String, in groupID: String) -> Int {
+        let record = records[groupID]
+        return Reminder.nextLevel(from: uid, to: personID, reminders: record?.reminders ?? [], settlements: record?.settlements ?? [])
+    }
+}

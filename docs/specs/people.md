@@ -1,9 +1,8 @@
 # People
 
-**Status:** Partly built (Dec 2026). **Built:** the list, the functions that keep it, adding
-people to a squabble from it, the People tab and the first part of a person's page (Dec 8,
-2026). **Draft:** the rest of a person's page (settling up, reminders, history, status label,
-"Squabble with them").
+**Status:** Built (Dec 8, 2026): the list, the functions that keep it, adding people to a
+squabble from it, the People tab and a person's page. **Later:** your record against them, once
+[Games](games.md) exist.
 
 ## Summary
 
@@ -98,35 +97,60 @@ share.
 
 ## A person's page (Dec 2026)
 
-Proposed Dec 6, 2026. **Built** Dec 8, 2026 (`PersonPageView`): where you stand. The rest is
-**Draft**.
+Proposed Dec 6, 2026. **Built** Dec 8, 2026 (`PersonPageView`), top to bottom:
 
-- **Who they are:** avatar, name and handle.
-- **Where you stand** (built): "Anna owes you" / "You owe Anna" over the total with them, or
-  "All square", then **Squabbles together**: every open squabble you share, with the amount in
-  each ("Owes you 12 €", "You owe 5 €", "All square"), each row pushing that squabble. The
-  same plan line as the list sits under it. The backdrop glows from the corner, as a
-  squabble's page does, in the mood of the total with them. Someone no longer on the list
-  shows "They're gone".
+- **Who they are:** avatar, name and handle, and under them a **status label**
+  (`PaymentHabitBadge`), once there's something to go on (below).
+- **Where you stand:** "Anna owes you" / "You owe Anna" over the total with them, or "All
+  square". The backdrop glows from the corner, as a squabble's page does, in the mood of the
+  total with them. Someone no longer on the list shows "They're gone".
+- **Settle up** (while anything is owed either way): `PersonSettleUpSheet` lists each shared
+  squabble's payment with them at its plan's amount, what the user pays first, with the first
+  picked; the receiver's payment details as chips, as on a squabble's own sheet; Mark as paid /
+  received, and Remind for what they owe. Marking one records it in its own squabble
+  ([Settling up](settlements.md)), ticks it off and picks the next; the sheet closes after the
+  last. So the money stays exact and there's no payment across squabbles. The list is what was
+  owed when the sheet opened: balances move as the payments land, and rows shouldn't move with
+  them.
+- **Remind** (while they owe the user anywhere): after a confirmation, one reminder in each
+  squabble where they owe, at that squabble's plan amount, each at the next level up from the
+  user's earlier nudges there, as a squabble's own Remind does. A toast says how many went.
+- **Squabble with them:** always opens the create sheet, prefilled "Emma & Anna" (first names)
+  in the home currency, whether or not two-person squabbles with them exist (decided Dec 8,
+  2026: several are fine). Once created it opens, and they're added straight in (they're on the
+  People list) as soon as the squabble reaches the server, which `addMember` needs. Offline for
+  a minute or more, that gives up; they can still be added from the squabble.
+- **Their payment details:** read from a shared squabble's copy (`payments/`, as a squabble
+  shows them; their own is owner-only), as chips that copy or open, without an amount. Hidden
+  with no squabble shared, or no details.
+- **Squabbles together:** every open squabble you share, with the amount in each ("Owes you
+  12 €", "You owe 5 €", "All square"), each row pushing that squabble.
+- **History:** the latest ten payments between the two, either way, newest first, each with its
+  squabble and day and pushing it; then how many times each has nudged the other.
+- The same plan footnote as the list.
 
-Not built yet (Draft):
+### Status label
 
-- **Settle up with them:** one button that steps through each squabble's settle-up with
-  them. Every payment is still recorded in its own squabble, at its plan's amount
-  ([Settling up](settlements.md)), so the money stays exact and no cross-squabble payment
-  type is needed.
-- **Remind them about all of it:** one reminder per squabble where they owe you, sent in one
-  go.
-- **Their payment details**, to copy, as shown in a squabble.
-- **History:** payments between the two of you, the squabbles you share, and how long they
-  usually take to pay you back.
-- **A playful status label** worked out from that history ("Pays before you ask",
-  "Fashionably late", "Chronic 'I'll get you next time'"). The tone rule applies: petty, never
-  mean.
-- **Squabble with them:** opens the two-person squabble with them, or creates one. This stands in
-  for private messages: a two-person squabble is already a chat that can hold bills, which
-  keeps the "every bill belongs to a squabble" rule ([Groups](groups.md#decisions-nov-2026)).
-- **Your record against them**, once [Games](games.md) exist.
+Decided Dec 8, 2026: **the nudges it took** (`PaymentHabit`). In each shared squabble, every
+payment they made the user counts the reminders the user had sent them there since the two last
+settled, either way (as a reminder's level counts them). Averaged over all their payments:
+
+| Label | When |
+| --- | --- |
+| "Pays before you ask" | under half a nudge a payment |
+| "Fashionably late" | under three |
+| "Chronic “I’ll get you next time”" | three or more, or they still owe in a squabble where the pettiest line (level 3) has gone since they last settled, whatever came before |
+
+No label while they've never paid the user and nothing is overdue. Deleted payments don't
+count; nor does anyone else's nudging.
+
+### Reads
+
+The squabbles, balances and plans come from `GroupsStore` as before. History and the label
+read each shared squabble's latest 100 payments and 100 reminders **once** when the page opens
+(`PersonHistory`), again only if the squabbles shared change, never listening; what the user
+records or sends from the page is added to it without reading again. Their payment details
+listen to one shared squabble's `payments/`.
 
 ### Where the per-person amounts come from
 
@@ -141,9 +165,9 @@ you paid. The screen presents the amount as the plan's, not as a debt between th
 - **The sections needn't add up to home's total:** what a deleted account still owes or is
   owed in a squabble belongs to nobody on the list, so it shows on home and in the squabble
   but not here.
-- **No extra reads:** the balances come from the squabbles listener the tabs already keep
-  (`GroupsStore`), so the People tab and a person's page read nothing of their own beyond the
-  People list.
+- **No extra reads for the amounts:** the balances come from the squabbles listener the tabs
+  already keep (`GroupsStore`), so the People tab reads nothing of its own beyond the People
+  list; a person's page reads only its history and their payment details (see "Reads").
 
 ## Decided (Dec 8, 2026)
 
@@ -153,6 +177,4 @@ you paid. The screen presents the amount as the plan's, not as a debt between th
 
 ## Open questions
 
-- What the history shows, and the thresholds behind each status label.
-- "Squabble with them" when several two-person squabbles with them exist: open the most
-  recently active one, or ask?
+None for now.

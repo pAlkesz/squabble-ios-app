@@ -5,14 +5,16 @@ import SwiftUI
 struct SettlePaymentDetails: View {
     /// `nil` while they load.
     let methods: [PaymentMethod]?
-    let amount: Money
+    /// Filled into links whose provider takes one; without it they open plain.
+    let amount: Money?
+    var title = Text("Send it to", comment: "Settle up: heading over the receiver's payment details.")
 
     @Environment(\.openURL) private var openURL
     @State private var copiedID: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SquabbleSectionHeader(Text("Send it to", comment: "Settle up: heading over the receiver's payment details."))
+            SquabbleSectionHeader(title)
             if let methods, !methods.isEmpty {
                 chips(methods)
             } else if methods == nil {

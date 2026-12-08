@@ -1,6 +1,28 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ & %@" : {
+      "comment" : "Person page: the name a new squabble with the person starts with; the user's first name, then theirs.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ & %2$@"
+          }
+        }
+      }
+    },
+    "%@ paid you %@" : {
+      "comment" : "Person page, History: the person paid the user; their name, then the amount.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ fizetett neked: %2$@"
+          }
+        }
+      }
+    },
     "%@ · %@" : {
       "comment" : "Squabble info, a bill in Transactions: when it was added, then the user's part in it ('You lent 12 €').",
       "localizations" : {
@@ -529,6 +551,182 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "Chronic “I’ll get you next time”" : {
+      "comment" : "Person page: status for someone who needs many reminders, or still owes after the pettiest one.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krónikus „majd legközelebb”"
+          }
+        }
+      }
+    },
+    "Fashionably late" : {
+      "comment" : "Person page: status for someone who pays the user back after a reminder or two.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stílusosan késik"
+          }
+        }
+      }
+    },
+    "History" : {
+      "comment" : "Person page: header over the payments and reminders between the user and the person.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Előzmények"
+          }
+        }
+      }
+    },
+    "No money has changed hands yet. Give it time." : {
+      "comment" : "Person page: History when no payment has gone between the user and the person.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Még nem cserélt gazdát pénz. Adj neki időt."
+          }
+        }
+      }
+    },
+    "Nudge them?" : {
+      "comment" : "Person page: title of the confirmation before reminding the person in every squabble where they owe the user.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megbököd?"
+          }
+        }
+      }
+    },
+    "Nudged" : {
+      "comment" : "Person settle-up: the Remind button once the reminder has gone.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megbökve"
+          }
+        }
+      }
+    },
+    "Nudged in ^[%lld squabble](inflect: true)" : {
+      "comment" : "Person page: toast after reminding the person in every squabble where they owe the user; how many.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megbökve %lld veszekedésben"
+          }
+        }
+      }
+    },
+    "One nudge in each squabble where they owe you, each a little pettier than the last." : {
+      "comment" : "Person page: explains Remind about all of it.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minden veszekedésben kap egy bökést, ahol tartozik neked. Mindegyik kicsit kicsinyesebb az előzőnél."
+          }
+        }
+      }
+    },
+    "Payment habit: %@" : {
+      "comment" : "Person page: VoiceOver label of the status pill; the label itself.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fizetési szokás: %@"
+          }
+        }
+      }
+    },
+    "Pays before you ask" : {
+      "comment" : "Person page: status for someone who pays the user back without being reminded.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fizet, mielőtt kérnéd"
+          }
+        }
+      }
+    },
+    "Recorded" : {
+      "comment" : "Person settle-up: under a squabble whose payment the user just marked.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rögzítve"
+          }
+        }
+      }
+    },
+    "Remind in ^[%lld squabble](inflect: true)" : {
+      "comment" : "Person page: confirms sending one reminder in each squabble where the person owes the user; how many squabbles.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emlékeztetés %lld veszekedésben"
+          }
+        }
+      }
+    },
+    "Settle up with %@" : {
+      "comment" : "Person page: title of the sheet that settles up with them across squabbles; their name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elszámolás vele: %@"
+          }
+        }
+      }
+    },
+    "Squabble with them" : {
+      "comment" : "Person page: button that starts a new squabble with just the user and the person.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Veszekedj vele"
+          }
+        }
+      }
+    },
+    "Their payment details" : {
+      "comment" : "Person page: header over the person's bank accounts and payment links.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fizetési adatai"
+          }
+        }
+      }
+    },
+    "They’ve nudged you ^[%lld time](inflect: true)." : {
+      "comment" : "Person page, History: how many reminders they sent the user; the user sent none.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld alkalommal bökött meg. Te őt egyszer sem."
           }
         }
       }
@@ -5808,6 +6006,17 @@
         }
       }
     },
+    "You paid %@ %@" : {
+      "comment" : "Person page, History: the user paid the person; their name, then the amount.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fizettél neki (%1$@): %2$@"
+          }
+        }
+      }
+    },
     "You paid %@ · %@" : {
       "comment" : "Bill in the chat: the user paid; the total, and what for.",
       "localizations" : {
@@ -6123,6 +6332,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kész a veszekedésed"
+          }
+        }
+      }
+    },
+    "You’ve nudged them ^[%lld time](inflect: true), they’ve nudged you ^[%lld time](inflect: true)." : {
+      "comment" : "Person page, History: how many reminders went each way; the user's count, then the person's.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld alkalommal bökted meg, ő téged %2$lld alkalommal."
+          }
+        }
+      }
+    },
+    "You’ve nudged them ^[%lld time](inflect: true)." : {
+      "comment" : "Person page, History: how many reminders the user sent them; they sent none.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld alkalommal bökted meg. Ő téged egyszer sem."
           }
         }
       }

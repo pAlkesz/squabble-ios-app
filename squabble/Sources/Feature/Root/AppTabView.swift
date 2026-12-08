@@ -104,6 +104,7 @@ struct AppTabView: View {
         #endif
         .environment(\.selectTab, SelectTabAction { selection = $0 })
         .environment(\.showAccountPage, ShowAccountPageAction { push(.account($0)) })
+        .environment(\.openSquabble, OpenSquabbleAction { push(.squabble(id: $0)) })
         .environment(\.closeSquabble, CloseSquabbleAction { groupID in
             let path = paths[selection] ?? []
             if let first = path.firstIndex(where: { $0.groupID == groupID }) {

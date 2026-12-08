@@ -15,7 +15,7 @@ Design, branding and code conventions stay in [`CLAUDE.md`](../CLAUDE.md).
 | [Home & balance](specs/home.md) | Partly built | Total balance, balance mood, home currency |
 | [Data & sync](specs/data-and-sync.md) | Built | Firestore layout, security rules, offline behaviour, money storage, data deletion |
 | [Groups (squabbles)](specs/groups.md) | Partly built | Creating squabbles, members, invites, archiving |
-| [People](specs/people.md) | Partly built | People you've squabbled with, the People screen, a person's page |
+| [People](specs/people.md) | Built | People you've squabbled with, the People screen, a person's page |
 | [Bills & splitting](specs/bills.md) | Partly built | Bills, the split algorithm, settlements, reminders |
 | [Settling up](specs/settlements.md) | Built | Recording payments, settle-up suggestions, the Settle up button, reminders |
 | [Testing with several people](specs/testing.md) | Built | Emulator, fake people, rules tests |

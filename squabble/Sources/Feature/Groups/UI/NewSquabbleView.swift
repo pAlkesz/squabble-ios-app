@@ -33,9 +33,12 @@ struct NewSquabbleView: View {
         case drawing
     }
 
-    init(creator: UserProfile, currencyCode: String, onCreate: @escaping (String) -> Void) {
+    /// `name` starts the field filled in, as a person's "Squabble with them" does; it counts as
+    /// what the sheet opened with, so closing it straight away asks nothing.
+    init(creator: UserProfile, currencyCode: String, name: String = "", onCreate: @escaping (String) -> Void) {
         self.onCreate = onCreate
-        let draft = NewSquabbleDraft(creator: creator, currencyCode: currencyCode)
+        var draft = NewSquabbleDraft(creator: creator, currencyCode: currencyCode)
+        draft.setName(name)
         _draft = State(initialValue: draft)
         _original = State(initialValue: draft)
     }
