@@ -357,7 +357,13 @@ struct SquabbleView: View {
         // quick flash too fast to read.
         .overlay {
             if isAwaitingMessages {
-                ChatLoadingView(isTakingLong: chat.isTakingLong, seemsUnreachable: chat.seemsUnreachable) { timelineFadesIn = true }
+                // Fading out, it would still show itself once its delay ran out, and ask a
+                // timeline that had already appeared to fade in: the messages vanished.
+                ChatLoadingView(
+                    isTakingLong: chat.isTakingLong,
+                    seemsUnreachable: chat.seemsUnreachable,
+                    isStillLoading: { [chat] in !chat.hasLoaded || chat.isWaitingForServer }
+                ) { timelineFadesIn = true }
                     .allowsHitTesting(false)
                     .transition(.opacity.animation(.easeOut(duration: 0.3)))
             }

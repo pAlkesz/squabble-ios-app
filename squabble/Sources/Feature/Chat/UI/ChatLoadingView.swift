@@ -7,6 +7,10 @@ import SwiftUI
 struct ChatLoadingView: View {
     let isTakingLong: Bool
     var seemsUnreachable = false
+    /// Asked, live, before it shows itself. A view on its way out keeps running its task
+    /// through the removal transition, and with the inputs it had, so this is how it learns the
+    /// wait is already over.
+    var isStillLoading: () -> Bool = { true }
     /// Once it's actually visible, so the timeline knows to fade in rather than just appear.
     let onShown: () -> Void
 
@@ -43,7 +47,7 @@ struct ChatLoadingView: View {
         .accessibilityLabel(Text("Loading messages", comment: "Chat: VoiceOver label of the spinner shown while the messages load."))
         .task {
             try? await Task.sleep(for: Self.delay)
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, isStillLoading() else { return }
             isShown = true
             onShown()
         }
