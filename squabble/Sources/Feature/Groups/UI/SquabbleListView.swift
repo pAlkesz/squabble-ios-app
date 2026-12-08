@@ -33,14 +33,16 @@ struct SquabbleListView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(.snappy, value: pinned.isEmpty && others.isEmpty && !isSearching)
-        .navigationTitle(Text("Squabbles", comment: "Home: title of the tile listing the user's squabbles."))
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(
-            text: $query,
-            placement: .navigationBarDrawer(displayMode: .automatic),
-            prompt: Text("Search squabbles", comment: "Squabbles list: placeholder of the search field over the list.")
-        )
         .toolbar {
+            ToolbarItem(placement: .principal) {
+                ToolbarSearchField(
+                    text: $query,
+                    prompt: Text("Search squabbles", comment: "Squabbles list: placeholder of the search field over the list.")
+                )
+            }
+            .sharedBackgroundVisibility(.hidden)
+
             ToolbarItem(placement: .topBarTrailing) {
                 // A styled label: toolbar buttons take the accent colour and ignore `.tint`.
                 Button {
@@ -112,6 +114,7 @@ struct SquabbleListView: View {
         }
         // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it.
         .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollDismissesKeyboard(.immediately)
     }
 
     /// In the order they were pinned is less useful than activity, so both cards sort the same.

@@ -568,6 +568,10 @@ stutters on a device even when the simulator looks smooth.
 
 ### Screen conventions worth knowing
 
+- **Tab roots have no title:** the tab bar already names the page. Their search is a
+  `ToolbarSearchField` in the bar's principal slot (a glass pill like home's), not `.searchable`,
+  whose `.toolbarPrincipal` placement falls back to the drawer under the bar on iPhone.
+
 - **A `+` in the toolbar zooms its sheet out of itself:** `.matchedTransitionSource(id:in:)` on
   the toolbar item, `.navigationTransition(.zoom(sourceID:in:))` on the sheet's content. Sheets
   that are pages of their own (like add members) sit on `Color.backdropDeep` and use

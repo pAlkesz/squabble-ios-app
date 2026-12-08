@@ -36,13 +36,16 @@ struct PeopleView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(.snappy, value: peopleList.isEmpty && query.isEmpty)
-        .navigationTitle(Text("People", comment: "People: the tab and the page listing everyone the user has squabbled with."))
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(
-            text: $query,
-            placement: .navigationBarDrawer(displayMode: .automatic),
-            prompt: Text("Search people", comment: "People: placeholder of the search field over the list.")
-        )
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                ToolbarSearchField(
+                    text: $query,
+                    prompt: Text("Search people", comment: "People: placeholder of the search field over the list.")
+                )
+            }
+            .sharedBackgroundVisibility(.hidden)
+        }
         .squabbleToast($toast)
         .sheet(item: $settlingUp) { person in
             if let uid = session.user?.id {
@@ -120,6 +123,7 @@ struct PeopleView: View {
         .frame(maxWidth: .infinity)
         // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it.
         .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollDismissesKeyboard(.immediately)
     }
 
     private func header(_ title: Text) -> some View {

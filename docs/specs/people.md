@@ -103,7 +103,8 @@ money goes, and recency is what a long list is scanned by.
   as their page). A **long press** gives the same three. The nudges' levels need what went on
   between the two, so the swipe reads what their page would (`PersonHistory`) and the nudge
   waits for it.
-- **Search:** the system search field in the bar, by display name or handle, ignoring case and
+- **Search:** a glass search field in the bar where the title would be (`ToolbarSearchField`, like
+  home's pill; the tab bar already names the page, so there's no title), by display name or handle, ignoring case and
   accents (`PeopleSearch`); results are one list by recency, without the strip or pins.
   Nothing found says so in a line.
 - The settle-up-plan footnote is on a person's page only: on a long list nobody would see it.
