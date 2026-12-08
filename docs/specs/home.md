@@ -29,8 +29,19 @@ Built Dec 8, 2026 (`AppTabView`, `AppTab`), the system's Liquid Glass tab bar, i
 - **One navigation stack per tab**, each able to push any page (`HomeRoute`,
   `HomeRouteDestination`), so a squabble opens on the tab it was tapped from. A new squabble,
   an account page and an invite link's squabble open on the current tab too.
-- **A squabble's pages hide the tab bar** (the chat, its info, members and transactions, and
-  an invitation), as a chat does, so the composer keeps the bottom of the screen.
+- **The tab bar shows on each tab's root page only** (Dec 8, 2026): every pushed page hides
+  it, so a chat's composer, the account pages and a person's page have the bottom of the
+  screen. It goes as a page is pushed and comes back as the stack returns to the root; on an
+  interactive swipe back, only once the finger lifts and the pop goes through (a cancelled
+  swipe leaves it hidden).
+  - Done in UIKit (`tabBarOnlyAtRoot`, `Core/UI/Util`): SwiftUI's
+    `toolbarVisibility(.hidden, for: .tabBar)` only switches the bar once the page is up, which
+    looked like a glitch, and SwiftUI's tab bar controller ignores UIKit's
+    `hidesBottomBarWhenPushed` (tried, Dec 8, 2026: set in time, still shown). Instead each tab's
+    navigation controller calls `setTabBarHidden(_:animated:)` on the tab bar controller as its
+    stack changes, through a swizzle of its push, pop and `setViewControllers` methods that only
+    acts on the tabs' own stacks. The bar fades out at the start of a push rather than sliding
+    away with the page, as the system's own Liquid Glass hide does.
 - The stores (`GroupsStore`, `PeopleStore`, `RatesStore`, `PreferencesStore`) belong to the
   tab view, which keeps them live while signed in. Signing out empties every stack and goes
   back to Home.

@@ -434,8 +434,10 @@ stutters on a device even when the simulator looks smooth.
 - **Tab bar** (Dec 8, 2026; `Feature/Root/AppTabView`): Home · Squabbles · People, a
   leaderboard to come. It owns the stores (`GroupsStore`, `PeopleStore`, `RatesStore`,
   `PreferencesStore`) and one `NavigationStack` per tab; every stack pushes any `HomeRoute`
-  through `HomeRouteDestination`, which gives each page its backdrop and hides the tab bar on a
-  squabble's pages. Pushes go onto the current tab (`\.showAccountPage`, `\.closeSquabble`);
+  through `HomeRouteDestination`, which gives each page its backdrop. The tab bar shows on the
+  tabs' root pages only (`tabBarOnlyAtRoot`: UIKit `setTabBarHidden` driven by a narrow swizzle
+  of the tabs' navigation controllers; SwiftUI's `toolbarVisibility` glitched and SwiftUI's tab
+  bar ignores `hidesBottomBarWhenPushed`). Pushes go onto the current tab (`\.showAccountPage`, `\.closeSquabble`);
   `\.selectTab` switches tabs (home's Squabbles tile does). Spec: `docs/specs/home.md`, "Tabs".
 - **Home, in progress:** `HomeView` (the Home tab) follows a Revolut-style layout on
   `SquabbleBackdrop`; squabbles are pushed from it like conversations.

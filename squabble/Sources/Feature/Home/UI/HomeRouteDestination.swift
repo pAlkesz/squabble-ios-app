@@ -2,15 +2,14 @@ import SwiftUI
 
 /// The page for a route on any tab's stack, with its backdrop. Pushed pages carry their own
 /// backdrop, as onboarding's pages do: a shared one behind the stack would show both pages'
-/// content overlapping mid-push. A squabble's pages hide the tab bar, as a chat does, so the
-/// composer has the bottom of the screen to itself.
+/// content overlapping mid-push. The tab bar is hidden on every one of them: it belongs to the
+/// tabs' root pages (`tabBarOnlyAtRoot`).
 struct HomeRouteDestination: View {
     let route: HomeRoute
 
     var body: some View {
         page
             .containerBackground(.clear, for: .navigation)
-            .toolbarVisibility(route.groupID == nil ? .automatic : .hidden, for: .tabBar)
     }
 
     @ViewBuilder

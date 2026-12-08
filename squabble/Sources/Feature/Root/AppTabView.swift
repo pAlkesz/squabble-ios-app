@@ -115,6 +115,7 @@ struct AppTabView: View {
     private func stack(for tab: AppTab, @ViewBuilder root: () -> some View) -> some View {
         NavigationStack(path: path(for: tab)) {
             root()
+                .tabBarOnlyAtRoot()
                 .navigationDestination(for: HomeRoute.self) { route in
                     HomeRouteDestination(route: route)
                 }
