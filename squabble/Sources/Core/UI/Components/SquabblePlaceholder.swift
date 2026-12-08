@@ -30,6 +30,9 @@ struct SquabblePlaceholder<Actions: View>: View {
         .padding(32)
         .frame(maxWidth: 420)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Centred on the screen, not the space under the bar: there it sat ~50 pt low and
+        // read as off-centre. Not the keyboard's area, which it should still make way for.
+        .ignoresSafeArea(.container, edges: .vertical)
     }
 }
 

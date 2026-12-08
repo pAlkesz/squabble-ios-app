@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The logo bird with a thought bubble holding a symbol: what a full-screen placeholder
 /// (`SquabblePlaceholder`) shows above its words. The bubble rises off the bird's head, clear
-/// of the receipt in its beak, and pops in a beat after the bird, smallest circle first.
+/// of the receipt in its beak, and pops in a beat after the bird, smallest dot first.
 /// Reduce Motion: everything fades in together.
 struct ThinkingBirdView: View {
     let systemImage: String
@@ -19,18 +19,21 @@ struct ThinkingBirdView: View {
                 .position(x: 66, y: 139)
                 .opacity(stage >= 1 ? 1 : 0)
                 .scaleEffect(stage >= 1 || reduceMotion ? 1 : 0.85, anchor: .bottom)
-            bubble(Circle().frame(width: 9, height: 9), from: 2)
-                .position(x: 116, y: 90)
-            bubble(Circle().frame(width: 15, height: 15), from: 3)
-                .position(x: 134, y: 70)
+            // Three dots on a gentle curve, steepening as they grow, like a drawn thought
+            // bubble's trail; the first clear of the receipt, the last close under the bubble.
+            ForEach(Self.trail.indices, id: \.self) { index in
+                let dot = Self.trail[index]
+                bubble(Circle().frame(width: dot.size, height: dot.size), from: 2 + index)
+                    .position(dot.center)
+            }
             bubble(
                 Image(systemName: systemImage)
                     .font(.system(size: 26, weight: .semibold))
                     .frame(width: 66, height: 66)
                     .glassEffect(.regular, in: .circle),
-                from: 4
+                from: 2 + Self.trail.count
             )
-            .position(x: 166, y: 36)
+            .position(x: 150, y: 37)
         }
         .frame(width: 200, height: 180)
         // The bird, not the whole picture, sits over the centred words.
@@ -39,6 +42,12 @@ struct ThinkingBirdView: View {
         .accessibilityHidden(true)
         .task { await play() }
     }
+
+    private static let trail: [(center: CGPoint, size: CGFloat)] = [
+        (CGPoint(x: 110, y: 96), 6),
+        (CGPoint(x: 119, y: 87), 9),
+        (CGPoint(x: 127, y: 74), 12),
+    ]
 
     private func bubble(_ content: some View, from step: Int) -> some View {
         content
@@ -49,12 +58,12 @@ struct ThinkingBirdView: View {
     private func play() async {
         guard stage == 0 else { return }
         if reduceMotion {
-            withAnimation(.easeOut(duration: 0.3)) { stage = 4 }
+            withAnimation(.easeOut(duration: 0.3)) { stage = 2 + Self.trail.count }
             return
         }
         withAnimation(.spring(duration: 0.4, bounce: 0.3)) { stage = 1 }
-        for next in 2...4 {
-            try? await Task.sleep(for: .milliseconds(next == 2 ? 300 : 120))
+        for next in 2...(1 + Self.trail.count + 1) {
+            try? await Task.sleep(for: .milliseconds(next == 2 ? 300 : 110))
             withAnimation(.spring(duration: 0.35, bounce: 0.45)) { stage = next }
         }
     }
