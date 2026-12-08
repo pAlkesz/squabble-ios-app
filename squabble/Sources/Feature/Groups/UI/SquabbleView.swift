@@ -224,6 +224,10 @@ struct SquabbleView: View {
         currentGroup?.isAwaitingServer ?? false
     }
 
+    private var isAwaitingMessages: Bool {
+        !chat.hasLoaded || chat.isWaitingForServer
+    }
+
     private var timelineEntries: [ChatEntry] {
         ChatEntry.timeline(chat.entries)
     }
@@ -231,8 +235,9 @@ struct SquabbleView: View {
     private func content(_ group: SquabbleGroup) -> some View {
         ScrollViewReader { proxy in
             // Mounted with its content, so it opens at the bottom rather than scrolling there.
-            if !chat.hasLoaded || chat.isWaitingForServer {
-                ChatLoadingView(isTakingLong: chat.isTakingLong, seemsUnreachable: chat.seemsUnreachable) { timelineFadesIn = true }
+            if isAwaitingMessages {
+                // The bird is in the overlay below, so it can stay while the timeline comes in.
+                Color.clear
                     .safeAreaBar(edge: .bottom) { composer(group) }
             } else {
                 ScrollView {
@@ -344,6 +349,17 @@ struct SquabbleView: View {
                 // there before the scroll view and never got its fade underneath. Last, so the
                 // empty state and toasts above are laid out above the composer.
                 .safeAreaBar(edge: .bottom) { composer(group) }
+            }
+        }
+        // Over the swap rather than one side of it: the same bird fades out, from however far it
+        // had faded in, as the timeline fades in. Cut off with the loading view instead, a load
+        // just past the bird's delay blinked it away mid-fade, then faded the messages in: one
+        // quick flash too fast to read.
+        .overlay {
+            if isAwaitingMessages {
+                ChatLoadingView(isTakingLong: chat.isTakingLong, seemsUnreachable: chat.seemsUnreachable) { timelineFadesIn = true }
+                    .allowsHitTesting(false)
+                    .transition(.opacity.animation(.easeOut(duration: 0.3)))
             }
         }
         #if DEBUG

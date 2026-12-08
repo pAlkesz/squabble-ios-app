@@ -245,7 +245,10 @@ groups/{gid}/messages/{messageId}
   `ChatStore.serverPatience` (2 s) a line under it owns up to the wait, and after
   `unreachableAfter` (12 s) it says the server can't be reached and the messages will turn up
   once it answers. Never an error: offline only means waiting, and Firestore keeps trying. The timeline then
-  fades in (0.3 s) instead of popping up; a chat the cache answers at once just appears.
+  fades in (0.3 s) instead of popping up, while the bird fades out over it from however far it
+  had got (it sits over the loading switch, not in it); a chat the cache answers at once just
+  appears. Cut off instead, a load just past the bird's delay blinked it away mid-fade and then
+  faded the messages in, one flash too quick to read (Dec 8, 2026).
 - **Load errors** (Dec 2026), the server refusing rather than being slow: with nothing cached,
   `ChatLoadFailedView` (the thinking bird, `SquabblePlaceholder`, with an exclamation mark in its bubble, "The chat won't load" and a white **Try again** button, which
   starts listening again); with cached messages on screen, they stay and a "The chat stopped
