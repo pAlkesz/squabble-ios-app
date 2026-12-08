@@ -31,6 +31,18 @@ nonisolated enum ChatEntry: Identifiable, Equatable, Sendable {
         if case .message(let message) = self { message.isFailed } else { false }
     }
 
+    /// A line the functions write when someone starts, joins or leaves ("Zoli started the
+    /// squabble"), rather than anything a person posted.
+    var isMembershipLine: Bool {
+        if case .message(let message) = self { message.event != nil } else { false }
+    }
+
+    /// What the timeline shows: nothing while there are only membership lines, so a squabble
+    /// nobody has posted in yet still gets its "ready" state instead of a lone start line.
+    static func timeline(_ entries: [ChatEntry]) -> [ChatEntry] {
+        entries.allSatisfy(\.isMembershipLine) ? [] : entries
+    }
+
     var isPending: Bool {
         switch self {
         case .message(let message): message.isPending

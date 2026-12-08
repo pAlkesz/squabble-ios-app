@@ -212,7 +212,7 @@ Laid out like Revolut's group pages (Nov 2026):
   fields as numbers and a currency code).
 - **Squabble** (`SquabbleView`): the name in the bar with the user's standing under it, the
   picture on the right of the bar, and the chat with its composer below (see [Chat](chat.md)).
-  Before any message, the middle says "Your squabble is ready", with the invite link under
+  Before any message (membership lines don't count), the middle says "Your squabble is ready", with the invite link under
   it and a card of what to do next.
 - **Info** (`SquabbleInfoView`, from the picture in the bar): see "Info page" below.
 

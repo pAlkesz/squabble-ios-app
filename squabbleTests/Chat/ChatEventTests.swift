@@ -37,6 +37,15 @@ struct ChatEventTests {
         #expect(firstEnds && lastStarts && showsName)
     }
 
+    @Test func onlyMembershipLinesLeaveTheTimelineEmpty() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let started = ChatEntry.message(ChatMessage(id: "1", authorID: "zoli", createdAt: now, text: "", event: ChatEvent(kind: .started, subjectID: "zoli", subjectName: "Zoli")))
+        let invited = ChatEntry.message(ChatMessage(id: "2", authorID: "zoli", createdAt: now + 1, text: "", event: ChatEvent(kind: .invited, subjectID: "emma", subjectName: "Emma")))
+        let hello = ChatEntry.message(ChatMessage(id: "3", authorID: "zoli", createdAt: now + 2, text: "hi"))
+        #expect(ChatEntry.timeline([started, invited]).isEmpty)
+        #expect(ChatEntry.timeline([started, invited, hello]) == [started, invited, hello])
+    }
+
     @Test func namesFallBackToTheStoredOneThenSomeone() {
         let removed = ChatEvent(kind: .removed, subjectID: "anna", subjectName: "Anna")
         #expect(ChatEventText.text(for: removed, by: "emma", in: group, me: "zoli") == "Emma showed Anna the door")

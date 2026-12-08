@@ -42,6 +42,9 @@ newest at the bottom. The composer sits at the bottom.
   large, "You paid Béla" / "Anna paid you" / "Anna paid Béla", and the time; in runs with
   messages and bills, like a bill card. Details in [Settling up](settlements.md).
 - **Empty:** the ready state ("Your squabble is ready", the invite link, next steps).
+  Membership lines alone count as empty (Dec 8, 2026): a new squabble's lone "Zoli started the
+  squabble" (and an invitation's "invited" line) gave way to the ready state, so they're held back
+  until something is posted, then show in their place in the timeline.
 - The bar shows the name and, under it, the user's standing ("You're settled up", "You
   owe 12 €", "You're owed 30 €").
 

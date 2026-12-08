@@ -224,6 +224,10 @@ struct SquabbleView: View {
         currentGroup?.isAwaitingServer ?? false
     }
 
+    private var timelineEntries: [ChatEntry] {
+        ChatEntry.timeline(chat.entries)
+    }
+
     private func content(_ group: SquabbleGroup) -> some View {
         ScrollViewReader { proxy in
             // Mounted with its content, so it opens at the bottom rather than scrolling there.
@@ -241,7 +245,7 @@ struct SquabbleView: View {
                                 .frame(maxWidth: .infinity, minHeight: Self.olderPageRowHeight)
                                 .accessibilityLabel(Text("Loading older messages", comment: "Chat: VoiceOver label of the spinner at the top of the chat while older messages load."))
                         }
-                        ForEach(ChatTimeline.rows(for: chat.entries)) { row in
+                        ForEach(ChatTimeline.rows(for: timelineEntries)) { row in
                             switch row {
                             case .day(let day):
                                 ChatDayHeader(day: day)
@@ -308,12 +312,12 @@ struct SquabbleView: View {
                 // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it.
                 .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
                 .overlay {
-                    if chat.entries.isEmpty {
+                    if timelineEntries.isEmpty {
                         emptyState(group)
                     }
                 }
                 .overlay(alignment: .top) {
-                    if chat.failed, !chat.entries.isEmpty {
+                    if chat.failed, !timelineEntries.isEmpty {
                         ChatStoppedNotice(onRetry: retryLoading)
                             .padding(.top, 8)
                             .transition(.move(edge: .top).combined(with: .opacity))
