@@ -104,26 +104,28 @@ struct SettlementTimelineTests {
     }
 }
 
-@MainActor
-@Suite(.serialized)
-struct SettlementStoreTests {
-    private let settlements = FakeSettlementRepository()
+extension SharedContainerTests {
+    @MainActor
+    @Suite
+    struct SettlementStoreTests {
+        private let settlements = FakeSettlementRepository()
 
-    init() {
-        Container.shared.chatRepository.register { FakeChatRepository() }
-        Container.shared.billRepository.register { FakeBillRepository() }
-        Container.shared.settlementRepository.register { [settlements] in settlements }
-        Container.shared.reminderRepository.register { FakeReminderRepository() }
-        Container.shared.chatOutbox.register { ChatOutbox() }
-    }
+        init() {
+            Container.shared.chatRepository.register { FakeChatRepository() }
+            Container.shared.billRepository.register { FakeBillRepository() }
+            Container.shared.settlementRepository.register { [settlements] in settlements }
+            Container.shared.reminderRepository.register { FakeReminderRepository() }
+            Container.shared.chatOutbox.register { ChatOutbox() }
+        }
 
-    @Test func recordsTodayInTheGivenCurrency() {
-        let store = ChatStore(groupID: "g1")
-        store.recordSettlement(from: "pal", to: "anna", amount: Money(minorUnits: 6250, currencyCode: "EUR"), by: "pal")
-        let added = settlements.added.first
-        #expect(added?.from == "pal" && added?.to == "anna" && added?.createdBy == "pal")
-        #expect(added?.amountMinor == 6250 && added?.currencyCode == "EUR")
-        #expect(added?.date == CalendarDay(.now))
+        @Test func recordsTodayInTheGivenCurrency() {
+            let store = ChatStore(groupID: "g1")
+            store.recordSettlement(from: "pal", to: "anna", amount: Money(minorUnits: 6250, currencyCode: "EUR"), by: "pal")
+            let added = settlements.added.first
+            #expect(added?.from == "pal" && added?.to == "anna" && added?.createdBy == "pal")
+            #expect(added?.amountMinor == 6250 && added?.currencyCode == "EUR")
+            #expect(added?.date == CalendarDay(.now))
+        }
     }
 }
 

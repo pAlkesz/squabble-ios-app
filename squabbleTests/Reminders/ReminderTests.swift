@@ -49,29 +49,31 @@ struct ReminderTests {
     }
 }
 
-@MainActor
-@Suite(.serialized)
-struct ReminderStoreTests {
-    private let reminders = FakeReminderRepository()
+extension SharedContainerTests {
+    @MainActor
+    @Suite
+    struct ReminderStoreTests {
+        private let reminders = FakeReminderRepository()
 
-    init() {
-        Container.shared.chatRepository.register { FakeChatRepository() }
-        Container.shared.billRepository.register { FakeBillRepository() }
-        Container.shared.settlementRepository.register { FakeSettlementRepository() }
-        Container.shared.reminderRepository.register { [reminders] in reminders }
-        Container.shared.chatOutbox.register { ChatOutbox() }
-    }
+        init() {
+            Container.shared.chatRepository.register { FakeChatRepository() }
+            Container.shared.billRepository.register { FakeBillRepository() }
+            Container.shared.settlementRepository.register { FakeSettlementRepository() }
+            Container.shared.reminderRepository.register { [reminders] in reminders }
+            Container.shared.chatOutbox.register { ChatOutbox() }
+        }
 
-    @Test func remindsWithTheNextLevel() async {
-        reminders.latest = [FeedPage(items: [
-            Reminder(id: "old", to: "bela", amountMinor: 500, currencyCode: "EUR", level: 0, createdBy: "anna", createdAt: Date(timeIntervalSince1970: 1)),
-        ], isFull: false, isFromCache: false)]
-        let store = ChatStore(groupID: "g1")
-        await store.observe()
-        store.remind("bela", of: Money(minorUnits: 500, currencyCode: "EUR"), by: "anna")
-        #expect(reminders.added.count == 1)
-        #expect(reminders.added.first?.level == 1)
-        #expect(reminders.added.first?.to == "bela")
-        #expect(reminders.added.first?.amountMinor == 500)
+        @Test func remindsWithTheNextLevel() async {
+            reminders.latest = [FeedPage(items: [
+                Reminder(id: "old", to: "bela", amountMinor: 500, currencyCode: "EUR", level: 0, createdBy: "anna", createdAt: Date(timeIntervalSince1970: 1)),
+            ], isFull: false, isFromCache: false)]
+            let store = ChatStore(groupID: "g1")
+            await store.observe()
+            store.remind("bela", of: Money(minorUnits: 500, currencyCode: "EUR"), by: "anna")
+            #expect(reminders.added.count == 1)
+            #expect(reminders.added.first?.level == 1)
+            #expect(reminders.added.first?.to == "bela")
+            #expect(reminders.added.first?.amountMinor == 500)
+        }
     }
 }

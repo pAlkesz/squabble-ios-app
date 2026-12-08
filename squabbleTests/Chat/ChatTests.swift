@@ -115,219 +115,221 @@ struct ChatTimelineTests {
     }
 }
 
-@MainActor
-@Suite(.serialized)
-struct ChatStoreTests {
-    private let repository = FakeChatRepository()
-    private let bills = FakeBillRepository()
-    private let settlements = FakeSettlementRepository()
+extension SharedContainerTests {
+    @MainActor
+    @Suite
+    struct ChatStoreTests {
+        private let repository = FakeChatRepository()
+        private let bills = FakeBillRepository()
+        private let settlements = FakeSettlementRepository()
 
-    init() {
-        Container.shared.chatRepository.register { [repository] in repository }
-        Container.shared.billRepository.register { [bills] in bills }
-        Container.shared.settlementRepository.register { [settlements] in settlements }
-        Container.shared.reminderRepository.register { FakeReminderRepository() }
-        // A fresh one per test, made with the fake repository above.
-        Container.shared.chatOutbox.register { ChatOutbox() }
-    }
-
-    /// Lets the sends the store starts in the background run.
-    private func settle() async {
-        for _ in 0..<20 { await Task.yield() }
-    }
-
-    @Test func sendsTrimmedTextWithTheReplyAndIgnoresBlanks() async {
-        let store = ChatStore(groupID: "g1")
-        let original = ChatMessage(id: "m1", authorID: "anna", text: "Pizza?")
-        store.send("   ", replyingTo: nil, as: "pal")
-        store.send("  Yes, obviously  ", replyingTo: ChatReply(quoting: original), as: "pal")
-        await settle()
-        #expect(repository.sent.count == 1)
-        #expect(repository.sent.first?.text == "Yes, obviously")
-        #expect(repository.sent.first?.replyTo == ChatReply(quoting: original))
-        #expect(repository.sent.first?.authorID == "pal")
-    }
-
-    @Test func aRefusedMessageStaysUntilItIsSentAgainOrDiscarded() async {
-        let store = ChatStore(groupID: "g1")
-        repository.sendError = ChatError.unavailable
-        store.send("Who took my fries", replyingTo: nil, as: "pal")
-        await settle()
-        let failed = try? #require(store.messages.isEmpty ? store.entries.first : nil)
-        guard case .message(let message)? = failed else {
-            Issue.record("The refused message isn't in the timeline")
-            return
+        init() {
+            Container.shared.chatRepository.register { [repository] in repository }
+            Container.shared.billRepository.register { [bills] in bills }
+            Container.shared.settlementRepository.register { [settlements] in settlements }
+            Container.shared.reminderRepository.register { FakeReminderRepository() }
+            // A fresh one per test, made with the fake repository above.
+            Container.shared.chatOutbox.register { ChatOutbox() }
         }
-        #expect(message.isFailed)
-        #expect(message.text == "Who took my fries")
 
-        store.retry(message)
-        await settle()
-        #expect(repository.sent.map(\.id) == [message.id, message.id])
-        #expect(store.entries.count == 1)
-
-        repository.sendError = nil
-        guard case .message(let again)? = store.entries.first else { return }
-        store.retry(again)
-        await settle()
-        #expect(store.entries.isEmpty)
-        #expect(repository.sent.count == 3)
-        #expect(repository.sent.last?.isFailed == false)
-
-        repository.sendError = ChatError.unavailable
-        store.send("Fine, keep them", replyingTo: nil, as: "pal")
-        await settle()
-        guard case .message(let other)? = store.entries.first else { return }
-        store.discard(other)
-        #expect(store.entries.isEmpty)
-    }
-
-    @Test func aMessageStaysOnScreenUntilTheServerAnswersAndARefusalOutlivesThePage() async {
-        repository.sendError = ChatError.unavailable
-        let store = ChatStore(groupID: "g1")
-        store.send("Who took my fries", replyingTo: nil, as: "pal")
-        guard case .message(let pending)? = store.entries.first else {
-            Issue.record("The message isn't on screen while it's on its way")
-            return
+        /// Lets the sends the store starts in the background run.
+        private func settle() async {
+            for _ in 0..<20 { await Task.yield() }
         }
-        #expect(pending.isPending)
-        await settle()
-        let reopened = ChatStore(groupID: "g1")
-        guard case .message(let failed)? = reopened.entries.first else {
-            Issue.record("The refused message didn't outlive its page")
-            return
+
+        @Test func sendsTrimmedTextWithTheReplyAndIgnoresBlanks() async {
+            let store = ChatStore(groupID: "g1")
+            let original = ChatMessage(id: "m1", authorID: "anna", text: "Pizza?")
+            store.send("   ", replyingTo: nil, as: "pal")
+            store.send("  Yes, obviously  ", replyingTo: ChatReply(quoting: original), as: "pal")
+            await settle()
+            #expect(repository.sent.count == 1)
+            #expect(repository.sent.first?.text == "Yes, obviously")
+            #expect(repository.sent.first?.replyTo == ChatReply(quoting: original))
+            #expect(repository.sent.first?.authorID == "pal")
         }
-        #expect(failed.isFailed)
-        #expect(ChatStore(groupID: "g2").entries.isEmpty)
-    }
 
-    @Test func tappingYourOwnReactionTakesItBack() {
-        let store = ChatStore(groupID: "g1")
-        let message = ChatMessage(id: "m1", authorID: "anna", text: "hi", reactions: ["pal": "❤️"])
-        store.toggleReaction("❤️", on: message, by: "pal")
-        store.toggleReaction("😂", on: message, by: "pal")
-        #expect(repository.reactions.map(\.emoji) == [nil, "😂"])
-    }
+        @Test func aRefusedMessageStaysUntilItIsSentAgainOrDiscarded() async {
+            let store = ChatStore(groupID: "g1")
+            repository.sendError = ChatError.unavailable
+            store.send("Who took my fries", replyingTo: nil, as: "pal")
+            await settle()
+            let failed = try? #require(store.messages.isEmpty ? store.entries.first : nil)
+            guard case .message(let message)? = failed else {
+                Issue.record("The refused message isn't in the timeline")
+                return
+            }
+            #expect(message.isFailed)
+            #expect(message.text == "Who took my fries")
 
-    @Test func deletingTheMessageTheListsQuoteMakesThemSayItWasDeleted() {
-        let store = ChatStore(groupID: "g1")
-        let message = ChatMessage(id: "m1", authorID: "pal", text: "Oops")
-        store.delete(message, lastActivity: .message(message))
-        store.delete(message, lastActivity: SquabbleActivity(kind: .message, by: "anna", id: "m2", text: "Later"))
-        #expect(repository.replacedActivities == [SquabbleActivity(kind: .messageDeleted, by: "pal", id: "m1"), nil])
-    }
+            store.retry(message)
+            await settle()
+            #expect(repository.sent.map(\.id) == [message.id, message.id])
+            #expect(store.entries.count == 1)
 
-    private func messages(_ range: Range<Int>, text: String = "x") -> [ChatMessage] {
-        range.map {
-            ChatMessage(id: "m\($0)", authorID: "pal", createdAt: Date(timeIntervalSince1970: Double($0)), text: text)
+            repository.sendError = nil
+            guard case .message(let again)? = store.entries.first else { return }
+            store.retry(again)
+            await settle()
+            #expect(store.entries.isEmpty)
+            #expect(repository.sent.count == 3)
+            #expect(repository.sent.last?.isFailed == false)
+
+            repository.sendError = ChatError.unavailable
+            store.send("Fine, keep them", replyingTo: nil, as: "pal")
+            await settle()
+            guard case .message(let other)? = store.entries.first else { return }
+            store.discard(other)
+            #expect(store.entries.isEmpty)
         }
-    }
 
-    private func page(_ range: Range<Int>, text: String = "x", cached: Bool = false) -> FeedPage<ChatMessage> {
-        FeedPage(items: messages(range, text: text), isFull: range.count >= ChatStore.pageSize, isFromCache: cached)
-    }
+        @Test func aMessageStaysOnScreenUntilTheServerAnswersAndARefusalOutlivesThePage() async {
+            repository.sendError = ChatError.unavailable
+            let store = ChatStore(groupID: "g1")
+            store.send("Who took my fries", replyingTo: nil, as: "pal")
+            guard case .message(let pending)? = store.entries.first else {
+                Issue.record("The message isn't on screen while it's on its way")
+                return
+            }
+            #expect(pending.isPending)
+            await settle()
+            let reopened = ChatStore(groupID: "g1")
+            guard case .message(let failed)? = reopened.entries.first else {
+                Issue.record("The refused message didn't outlive its page")
+                return
+            }
+            #expect(failed.isFailed)
+            #expect(ChatStore(groupID: "g2").entries.isEmpty)
+        }
 
-    private func ids(_ range: Range<Int>) -> [String] { range.map { "m\($0)" } }
+        @Test func tappingYourOwnReactionTakesItBack() {
+            let store = ChatStore(groupID: "g1")
+            let message = ChatMessage(id: "m1", authorID: "anna", text: "hi", reactions: ["pal": "❤️"])
+            store.toggleReaction("❤️", on: message, by: "pal")
+            store.toggleReaction("😂", on: message, by: "pal")
+            #expect(repository.reactions.map(\.emoji) == [nil, "😂"])
+        }
 
-    @Test func anEmptyCacheIsNotTrustedWhenTheSquabbleHasActivity() async {
-        let empty = FeedPage<ChatMessage>(items: [], isFull: false, isFromCache: true)
-        let noBills = FeedPage<Bill>(items: [], isFull: false, isFromCache: true)
-        repository.latest = [empty]
-        bills.latest = [noBills]
-        let store = ChatStore(groupID: "g1")
-        await store.observe(expectsContent: true)
-        #expect(store.hasLoaded)
-        #expect(store.isWaitingForServer)
-        await store.observe(expectsContent: false)
-        #expect(!store.isWaitingForServer)
-        repository.latest = [page(0..<3)]
-        await store.observe(expectsContent: true)
-        #expect(!store.isWaitingForServer)
-    }
+        @Test func deletingTheMessageTheListsQuoteMakesThemSayItWasDeleted() {
+            let store = ChatStore(groupID: "g1")
+            let message = ChatMessage(id: "m1", authorID: "pal", text: "Oops")
+            store.delete(message, lastActivity: .message(message))
+            store.delete(message, lastActivity: SquabbleActivity(kind: .message, by: "anna", id: "m2", text: "Later"))
+            #expect(repository.replacedActivities == [SquabbleActivity(kind: .messageDeleted, by: "pal", id: "m1"), nil])
+        }
 
-    @Test func aRefusalBeforeTheSquabbleReachesTheServerIsNotAFailure() async {
-        repository.latestError = ChatError.unavailable
-        let store = ChatStore(groupID: "g1")
-        await store.observe(isAwaitingServer: true)
-        #expect(store.hasLoaded)
-        #expect(!store.failed)
-        repository.latestError = nil
-        repository.latest = [page(0..<3)]
-        await store.observe()
-        #expect(store.messages.map(\.id) == ids(0..<3))
-    }
+        private func messages(_ range: Range<Int>, text: String = "x") -> [ChatMessage] {
+            range.map {
+                ChatMessage(id: "m\($0)", authorID: "pal", createdAt: Date(timeIntervalSince1970: Double($0)), text: text)
+            }
+        }
 
-    @Test func aRefusalOtherwiseFailsUntilItWorksAgain() async {
-        repository.latestError = ChatError.unavailable
-        let store = ChatStore(groupID: "g1")
-        await store.observe()
-        #expect(store.failed)
-        repository.latestError = nil
-        await store.observe()
-        #expect(!store.failed)
-    }
+        private func page(_ range: Range<Int>, text: String = "x", cached: Bool = false) -> FeedPage<ChatMessage> {
+            FeedPage(items: messages(range, text: text), isFull: range.count >= ChatStore.pageSize, isFromCache: cached)
+        }
 
-    @Test func olderPagesGoBeforeTheLivePageWithoutDuplicates() async {
-        repository.latest = [page(100..<150)]
-        repository.olderPages = [page(90..<101, text: "stale")]
-        let store = ChatStore(groupID: "g1")
-        await store.observe()
-        #expect(store.canLoadOlder)
-        await store.loadOlder()
-        #expect(store.messages.map(\.id) == ids(90..<150))
-        #expect(store.message(id: "m100")?.text == "x")
-        #expect(!store.canLoadOlder)
-    }
+        private func ids(_ range: Range<Int>) -> [String] { range.map { "m\($0)" } }
 
-    @Test func aShortCachedPageDoesNotHideOlderMessages() async {
-        repository.latest = [page(140..<150, cached: true), page(100..<150)]
-        let store = ChatStore(groupID: "g1")
-        await store.observe()
-        #expect(store.messages.map(\.id) == ids(100..<150))
-        #expect(store.canLoadOlder)
-    }
+        @Test func anEmptyCacheIsNotTrustedWhenTheSquabbleHasActivity() async {
+            let empty = FeedPage<ChatMessage>(items: [], isFull: false, isFromCache: true)
+            let noBills = FeedPage<Bill>(items: [], isFull: false, isFromCache: true)
+            repository.latest = [empty]
+            bills.latest = [noBills]
+            let store = ChatStore(groupID: "g1")
+            await store.observe(expectsContent: true)
+            #expect(store.hasLoaded)
+            #expect(store.isWaitingForServer)
+            await store.observe(expectsContent: false)
+            #expect(!store.isWaitingForServer)
+            repository.latest = [page(0..<3)]
+            await store.observe(expectsContent: true)
+            #expect(!store.isWaitingForServer)
+        }
 
-    @Test func messagesTheLivePageMovesPastStay() async {
-        repository.latest = [page(0..<49), page(0..<50), page(2..<52)]
-        let store = ChatStore(groupID: "g1")
-        await store.observe()
-        #expect(store.messages.map(\.id) == ids(0..<52))
-        #expect(!store.canLoadOlder)
-    }
+        @Test func aRefusalBeforeTheSquabbleReachesTheServerIsNotAFailure() async {
+            repository.latestError = ChatError.unavailable
+            let store = ChatStore(groupID: "g1")
+            await store.observe(isAwaitingServer: true)
+            #expect(store.hasLoaded)
+            #expect(!store.failed)
+            repository.latestError = nil
+            repository.latest = [page(0..<3)]
+            await store.observe()
+            #expect(store.messages.map(\.id) == ids(0..<3))
+        }
 
-    @Test func loadedOlderPagesStayJoinedAsTheLivePageMoves() async {
-        repository.latest = [page(100..<150)]
-        repository.olderPages = [page(50..<100)]
-        let store = ChatStore(groupID: "g1")
-        await store.observe()
-        await store.loadOlder()
-        repository.latest = [page(103..<153, text: "new")]
-        await store.observe()
-        #expect(store.messages.map(\.id) == ids(50..<153))
-        #expect(store.message(id: "m103")?.text == "new")
-        #expect(store.canLoadOlder)
-    }
+        @Test func aRefusalOtherwiseFailsUntilItWorksAgain() async {
+            repository.latestError = ChatError.unavailable
+            let store = ChatStore(groupID: "g1")
+            await store.observe()
+            #expect(store.failed)
+            repository.latestError = nil
+            await store.observe()
+            #expect(!store.failed)
+        }
 
-    @Test func aGapStartsOverEvenWhenAnUnsentMessageOverlaps() async {
-        let mine = ChatMessage(id: "mine", authorID: "pal", createdAt: Date(timeIntervalSince1970: 400), text: "x")
-        repository.latest = [
-            FeedPage(items: messages(1..<50) + [mine], isFull: true, isFromCache: true),
-            FeedPage(items: messages(200..<249) + [mine], isFull: true, isFromCache: false),
-        ]
-        let store = ChatStore(groupID: "g1")
-        await store.observe()
-        #expect(store.messages.map(\.id) == ids(200..<249) + ["mine"])
-        #expect(store.canLoadOlder)
-    }
+        @Test func olderPagesGoBeforeTheLivePageWithoutDuplicates() async {
+            repository.latest = [page(100..<150)]
+            repository.olderPages = [page(90..<101, text: "stale")]
+            let store = ChatStore(groupID: "g1")
+            await store.observe()
+            #expect(store.canLoadOlder)
+            await store.loadOlder()
+            #expect(store.messages.map(\.id) == ids(90..<150))
+            #expect(store.message(id: "m100")?.text == "x")
+            #expect(!store.canLoadOlder)
+        }
 
-    @Test func aShortOlderPageFromTheCacheIsNotTheStart() async {
-        repository.latest = [page(100..<150)]
-        repository.olderPages = [page(95..<100, cached: true)]
-        let store = ChatStore(groupID: "g1")
-        await store.observe()
-        await store.loadOlder()
-        #expect(store.messages.first?.id == "m95")
-        #expect(store.canLoadOlder)
+        @Test func aShortCachedPageDoesNotHideOlderMessages() async {
+            repository.latest = [page(140..<150, cached: true), page(100..<150)]
+            let store = ChatStore(groupID: "g1")
+            await store.observe()
+            #expect(store.messages.map(\.id) == ids(100..<150))
+            #expect(store.canLoadOlder)
+        }
+
+        @Test func messagesTheLivePageMovesPastStay() async {
+            repository.latest = [page(0..<49), page(0..<50), page(2..<52)]
+            let store = ChatStore(groupID: "g1")
+            await store.observe()
+            #expect(store.messages.map(\.id) == ids(0..<52))
+            #expect(!store.canLoadOlder)
+        }
+
+        @Test func loadedOlderPagesStayJoinedAsTheLivePageMoves() async {
+            repository.latest = [page(100..<150)]
+            repository.olderPages = [page(50..<100)]
+            let store = ChatStore(groupID: "g1")
+            await store.observe()
+            await store.loadOlder()
+            repository.latest = [page(103..<153, text: "new")]
+            await store.observe()
+            #expect(store.messages.map(\.id) == ids(50..<153))
+            #expect(store.message(id: "m103")?.text == "new")
+            #expect(store.canLoadOlder)
+        }
+
+        @Test func aGapStartsOverEvenWhenAnUnsentMessageOverlaps() async {
+            let mine = ChatMessage(id: "mine", authorID: "pal", createdAt: Date(timeIntervalSince1970: 400), text: "x")
+            repository.latest = [
+                FeedPage(items: messages(1..<50) + [mine], isFull: true, isFromCache: true),
+                FeedPage(items: messages(200..<249) + [mine], isFull: true, isFromCache: false),
+            ]
+            let store = ChatStore(groupID: "g1")
+            await store.observe()
+            #expect(store.messages.map(\.id) == ids(200..<249) + ["mine"])
+            #expect(store.canLoadOlder)
+        }
+
+        @Test func aShortOlderPageFromTheCacheIsNotTheStart() async {
+            repository.latest = [page(100..<150)]
+            repository.olderPages = [page(95..<100, cached: true)]
+            let store = ChatStore(groupID: "g1")
+            await store.observe()
+            await store.loadOlder()
+            #expect(store.messages.first?.id == "m95")
+            #expect(store.canLoadOlder)
+        }
     }
 }
 
