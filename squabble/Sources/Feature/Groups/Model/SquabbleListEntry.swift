@@ -21,7 +21,7 @@ nonisolated enum SquabbleListEntry: Identifiable, Equatable, Sendable {
         }
     }
 
-    private var name: String {
+    var name: String {
         switch self {
         case .group(let group): group.name
         case .invitation(let invitation): invitation.name

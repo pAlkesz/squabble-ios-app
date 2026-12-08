@@ -36,7 +36,7 @@ groups and bills are in [Groups](groups.md) and [Bills](bills.md).
 users/{uid}                      public profile; any signed-in user can read it
   displayName, handle, avatar, createdAt, updatedAt
 users/{uid}/private/payment      owner-only: { methods: [...] } (max 5)
-users/{uid}/private/preferences  owner-only: { homeCurrency?, pinnedGroupIds? }
+users/{uid}/private/preferences  owner-only: { homeCurrency?, pinnedGroupIds?, pinnedPersonIds? }
 handles/{handle}                 { uid }: the uniqueness lock
 groups/{groupId}                 a squabble; current members can read it (see groups.md)
   inviteCode?                    written only by the invite functions

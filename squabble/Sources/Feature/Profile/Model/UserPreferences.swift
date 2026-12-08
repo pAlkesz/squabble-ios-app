@@ -8,6 +8,8 @@ nonisolated struct UserPreferences: Equatable, Sendable {
     var homeCurrencyCode: String?
     /// Squabbles the user keeps at the top of the full list, most recently pinned last.
     var pinnedGroupIDs: [String] = []
+    /// People the user keeps at the top of the People tab, most recently pinned last.
+    var pinnedPersonIDs: [String] = []
 
     var resolvedHomeCurrencyCode: String {
         homeCurrencyCode ?? Self.deviceCurrencyCode

@@ -130,7 +130,7 @@ struct SquabbleSettingsMappingTests {
     }
 
     @Test func pinsRoundTripAndEmptyIsNoField() {
-        let preferences = UserPreferences(homeCurrencyCode: nil, pinnedGroupIDs: ["a", "b"])
+        let preferences = UserPreferences(homeCurrencyCode: nil, pinnedGroupIDs: ["a", "b"], pinnedPersonIDs: ["anna"])
         #expect(UserPreferences(firestoreData: preferences.firestoreData) == preferences)
         #expect(UserPreferences(pinnedGroupIDs: []).firestoreData.isEmpty)
     }

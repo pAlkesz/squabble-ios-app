@@ -71,7 +71,7 @@ struct AppTabView: View {
             Tab(value: AppTab.people) {
                 stack(for: .people) {
                     PeopleView()
-                        .background { QuietBackdrop() }
+                        .background { QuietBackdrop(tone: .people) }
                         .containerBackground(.clear, for: .navigation)
                 }
             } label: {

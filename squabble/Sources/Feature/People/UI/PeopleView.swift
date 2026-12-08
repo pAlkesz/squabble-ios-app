@@ -1,22 +1,32 @@
 import SwiftUI
 
 /// The People tab (docs/specs/people.md, "The People screen"): everyone the user has squabbled
-/// with, sorted by money. Who owes the user and whom the user owes, each with its total in the
-/// home currency, then everyone square by how recently they last shared a squabble. Each row
-/// pushes the person's page. The amounts are the settle-up plans', which a line under the list
-/// says. Costs no reads of its own: the balances come from the squabbles home already listens to.
+/// with, like a conversation list. Pinned people first, then everyone else, each by their latest
+/// shared activity; above them a strip with what's owed either way, which filters the list to
+/// those people. Rows push the person's page; swipes and a long press pin, settle up and remind
+/// without opening it. A `List`, because swipe actions only exist there. Costs no reads of its
+/// own: the balances come from the squabbles home already listens to (a swipe that nudges reads
+/// what a person's page would, for the nudge's level).
 struct PeopleView: View {
     @Environment(PeopleStore.self) private var people
     @Environment(GroupsStore.self) private var groups
     @Environment(RatesStore.self) private var rates
     @Environment(PreferencesStore.self) private var preferences
     @Environment(AuthSession.self) private var session
+    @State private var query = ""
+    @State private var filter: PeopleList.Filter?
+    @State private var settlingUp: Person?
+    @State private var reminding: Person?
+    /// What went on with the person a swipe acts on, for their nudges' levels.
+    @State private var history = PersonHistory()
+    @State private var historyPersonID: String?
+    @State private var toast: SquabbleToast?
 
     var body: some View {
         // Filling the page either way: a scroll view around the placeholder would size it to
         // its content, not the screen.
         ZStack {
-            if people.hasLoaded, people.people.isEmpty {
+            if people.hasLoaded, peopleList.isEmpty, query.isEmpty {
                 empty
                     .transition(.opacity)
             } else if people.hasLoaded {
@@ -25,72 +35,279 @@ struct PeopleView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .animation(.snappy, value: people.people.isEmpty)
+        .animation(.snappy, value: peopleList.isEmpty && query.isEmpty)
         .navigationTitle(Text("People", comment: "People: the tab and the page listing everyone the user has squabbled with."))
         .navigationBarTitleDisplayMode(.inline)
+        .searchable(
+            text: $query,
+            placement: .navigationBarDrawer(displayMode: .automatic),
+            prompt: Text("Search people", comment: "People: placeholder of the search field over the list.")
+        )
+        .squabbleToast($toast)
+        .sheet(item: $settlingUp) { person in
+            if let uid = session.user?.id {
+                PersonSettleUpSheet(
+                    person: person,
+                    shares: standing(of: person.id)?.shares ?? [],
+                    uid: uid,
+                    onRemind: { groupID, amount in
+                        Task {
+                            await history.loaded()
+                            history.remind(person.id, of: amount, in: groupID, by: uid)
+                        }
+                    }
+                ) { groupID, from, to, amount in
+                    history.record(from: from, to: to, amount: amount, in: groupID, by: uid, with: person.id)
+                }
+                .presentationBackground(Color.backdropDeep)
+            }
+        }
+        .confirmationDialog(
+            Text("Nudge them?", comment: "Person page: title of the confirmation before reminding the person in every squabble where they owe the user."),
+            isPresented: Binding(get: { reminding != nil }, set: { if !$0 { reminding = nil } }),
+            titleVisibility: .hidden,
+            presenting: reminding
+        ) { person in
+            Button {
+                remindAll(person)
+            } label: {
+                Text("Remind in ^[\(owedShares(of: person.id).count) squabble](inflect: true)", comment: "Person page: confirms sending one reminder in each squabble where the person owes the user; how many squabbles.")
+            }
+        } message: { _ in
+            Text("One nudge in each squabble where they owe you, each a little pettier than the last.", comment: "Person page: explains Remind about all of it.")
+        }
     }
 
     private var list: some View {
-        let sections = sections
-        return ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                section(
-                    sections.owesYou,
-                    title: Text("Owes you", comment: "People: header over the people who owe the user."),
-                    total: sections.owedTotal
-                )
-                section(
-                    sections.youOwe,
-                    title: Text("You owe", comment: "People: header over the people the user owes."),
-                    total: sections.owingTotal
-                )
-                section(
-                    sections.square,
-                    title: Text("All square", comment: "People: section and status for people the user owes nothing and who owe the user nothing."),
-                    total: nil
-                )
-                if !sections.owesYou.isEmpty || !sections.youOwe.isEmpty {
-                    PlanFootnote()
+        let peopleList = peopleList
+        let isSearching = !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return List {
+            if !isSearching, peopleList.owedCount + peopleList.owingCount > 0 {
+                Section {
+                    strip(peopleList)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
                 }
             }
-            .animation(SquabbleRow.reorder, value: sections.owesYou.map(\.id) + sections.youOwe.map(\.id) + sections.square.map(\.id))
-            .padding(16)
-            .frame(maxWidth: 640)
-            .frame(maxWidth: .infinity)
+            if !peopleList.pinned.isEmpty {
+                Section {
+                    rows(peopleList.pinned)
+                } header: {
+                    header(Text("Pinned", comment: "Squabbles list: header above the squabbles the user pinned."))
+                }
+            }
+            if !peopleList.others.isEmpty {
+                Section {
+                    rows(peopleList.others)
+                } header: {
+                    if !peopleList.pinned.isEmpty {
+                        header(Text("Everyone else", comment: "People: header above the people who aren't pinned, when some are."))
+                    }
+                }
+            }
+            if isSearching, peopleList.isEmpty {
+                Text("Nobody by that name. Suspicious.", comment: "People: in place of the list when a search finds no one.")
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.7))
+                    .listRowBackground(Color.clear)
+            }
         }
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .listSectionSpacing(20)
+        .animation(SquabbleRow.reorder, value: peopleList.pinned.map(\.id) + peopleList.others.map(\.id))
+        .frame(maxWidth: 640)
+        .frame(maxWidth: .infinity)
         // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it.
         .scrollEdgeEffectStyle(.soft, for: .top)
     }
 
-    @ViewBuilder
-    private func section(_ entries: [PeopleSections.Entry], title: Text, total: HomeTotal?) -> some View {
-        if !entries.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .firstTextBaseline) {
-                    SquabbleSectionHeader(title)
-                    Spacer()
-                    if let total {
-                        Text(verbatim: total.magnitudeText)
-                            .font(.footnote.weight(.semibold))
-                            .monospacedDigit()
-                            .foregroundStyle(.white.opacity(0.7))
-                            .padding(.horizontal, 16)
-                    }
+    private func header(_ title: Text) -> some View {
+        // As `SquabbleSectionHeader`, without its inset: the list's header already has one.
+        title
+            .font(.footnote.weight(.semibold))
+            .textCase(.uppercase)
+            .foregroundStyle(.white.opacity(0.7))
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private func rows(_ entries: [PeopleList.Entry]) -> some View {
+        ForEach(entries) { entry in
+            // Behind the row, so the list draws no disclosure chevron, as on the squabble rows.
+            ZStack {
+                NavigationLink(value: HomeRoute.person(id: entry.id)) { EmptyView() }
+                    .opacity(0)
+                PersonRow(entry: entry)
+            }
+            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.white.opacity(0.08))
+            .swipeActions(edge: .leading) {
+                pinButton(for: entry.person, isShort: true)
+            }
+            .swipeActions(edge: .trailing) {
+                if entry.direction != .square {
+                    settleUpButton(for: entry.person)
                 }
-                LazyVStack(spacing: 0) {
-                    ForEach(entries) { entry in
-                        NavigationLink(value: HomeRoute.person(id: entry.id)) {
-                            PersonRow(person: entry.person, standing: entry.standing)
-                        }
-                        .buttonStyle(.plain)
-                        .transition(SquabbleRow.arrival)
-                    }
+                if entry.direction == .owesYou {
+                    remindButton(for: entry.person)
                 }
-                .padding(.vertical, 8)
-                .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
+            }
+            .contextMenu {
+                pinButton(for: entry.person, isShort: false)
+                if entry.direction != .square {
+                    settleUpButton(for: entry.person)
+                }
+                if entry.direction == .owesYou {
+                    remindButton(for: entry.person)
+                }
             }
         }
     }
+
+    // MARK: - The strip
+
+    private func strip(_ peopleList: PeopleList) -> some View {
+        HStack(spacing: 10) {
+            if peopleList.owedCount > 0 {
+                chip(
+                    .owesYou,
+                    title: Text("Owed to you", comment: "People: the strip's side with what everyone owes the user; tapping it shows only them."),
+                    total: peopleList.owedTotal,
+                    isSelected: peopleList.filter == .owesYou
+                )
+            }
+            if peopleList.owingCount > 0 {
+                chip(
+                    .youOwe,
+                    title: Text("You owe", comment: "People: header over the people the user owes."),
+                    total: peopleList.owingTotal,
+                    isSelected: peopleList.filter == .youOwe
+                )
+            }
+        }
+    }
+
+    private func chip(_ side: PeopleList.Filter, title: Text, total: HomeTotal, isSelected: Bool) -> some View {
+        Button {
+            withAnimation(.snappy) { filter = isSelected ? nil : side }
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                title
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.7))
+                Text(verbatim: total.magnitudeText)
+                    .font(.headline)
+                    .monospacedDigit()
+                    .foregroundStyle(total.mood(rates: rates.rates).palette.top)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .background(.white.opacity(isSelected ? 0.2 : 0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
+            .overlay {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: SquabbleMetrics.cornerRadius)
+                        .strokeBorder(.white.opacity(0.6), lineWidth: 1.5)
+                }
+            }
+            .contentShape(.rect(cornerRadius: SquabbleMetrics.cornerRadius))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityHint(Text("Shows only these people", comment: "People: VoiceOver hint on a side of the strip, which filters the list."))
+        .sensoryFeedback(.selection, trigger: isSelected)
+    }
+
+    // MARK: - Actions
+
+    private func pinButton(for person: Person, isShort: Bool) -> some View {
+        let isPinned = preferences.isPinned(person: person.id)
+        return Button {
+            do {
+                try preferences.setPinned(!isPinned, personID: person.id, keeping: Set(people.people.map(\.id)))
+            } catch {
+                AppLog.error(error, "Pinning a person failed")
+            }
+        } label: {
+            if isPinned {
+                Label {
+                    isShort
+                        ? Text("Unpin", comment: "People: swipe action that takes a person out of the pinned ones.")
+                        : Text("Unpin from favourites", comment: "Squabble info: takes the squabble out of the pinned ones at the top of the list.")
+                } icon: {
+                    Image(systemName: "pin.slash.fill")
+                }
+            } else {
+                Label {
+                    isShort
+                        ? Text("Pin", comment: "People: swipe action that keeps a person at the top of the list.")
+                        : Text("Pin to favourites", comment: "Squabble info: keeps the squabble at the top of the full list.")
+                } icon: {
+                    Image(systemName: "pin.fill")
+                }
+            }
+        }
+        .tint(.avatarIndigo)
+    }
+
+    private func settleUpButton(for person: Person) -> some View {
+        Button {
+            prepareHistory(for: person.id)
+            settlingUp = person
+        } label: {
+            Label {
+                Text("Settle up", comment: "Squabble: button that opens the settle-up sheet.")
+            } icon: {
+                Image(systemName: "checkmark.circle.fill")
+            }
+        }
+        .tint(.accent)
+    }
+
+    private func remindButton(for person: Person) -> some View {
+        Button {
+            prepareHistory(for: person.id)
+            reminding = person
+        } label: {
+            Label {
+                Text("Remind", comment: "Settle up: button that sends the person who owes a cheeky reminder in the chat.")
+            } icon: {
+                Image(systemName: "bell.fill")
+            }
+        }
+        .tint(.balanceAmberHigh)
+    }
+
+    /// Starts reading what went on with them, which the nudges' levels need, as the swipe lands.
+    private func prepareHistory(for personID: String) {
+        guard let uid = session.user?.id else { return }
+        if historyPersonID != personID {
+            history = PersonHistory()
+            historyPersonID = personID
+        }
+        history.startLoading(groupIDs: sharedGroupIDs(with: personID), uid: uid, personID: personID)
+    }
+
+    private func remindAll(_ person: Person) {
+        guard let uid = session.user?.id else { return }
+        let shares = owedShares(of: person.id)
+        let history = history
+        Task {
+            await history.loaded()
+            for share in shares {
+                history.remind(person.id, of: share.amount, in: share.groupID, by: uid)
+            }
+            toast = SquabbleToast(
+                title: LocalizedStringResource("Nudged in ^[\(shares.count) squabble](inflect: true)", comment: "Person page: toast after reminding the person in every squabble where they owe the user; how many."),
+                systemImage: "bell.fill"
+            )
+        }
+    }
+
+    // MARK: - Data
 
     private var empty: some View {
         SquabblePlaceholder(
@@ -100,17 +317,37 @@ struct PeopleView: View {
         )
     }
 
-    private var sections: PeopleSections {
-        PeopleSections(
-            people: people.people.filter { $0.id != session.user?.id },
-            standings: PersonStanding.standings(
-                groups: groups.groups,
-                uid: session.user?.id ?? "",
-                homeCurrencyCode: preferences.homeCurrencyCode,
-                rates: rates.rates
-            ),
+    private var peopleList: PeopleList {
+        PeopleList(
+            people: people.people,
+            groups: groups.groups,
+            uid: session.user?.id ?? "",
+            pinnedIDs: Set(preferences.preferences.pinnedPersonIDs),
+            filter: filter,
+            query: query,
             homeCurrencyCode: preferences.homeCurrencyCode,
             rates: rates.rates
         )
+    }
+
+    private func standing(of personID: String) -> PersonStanding? {
+        PersonStanding.standings(
+            groups: groups.groups,
+            uid: session.user?.id ?? "",
+            homeCurrencyCode: preferences.homeCurrencyCode,
+            rates: rates.rates
+        )[personID]
+    }
+
+    private func owedShares(of personID: String) -> [PersonStanding.Share] {
+        standing(of: personID)?.shares.filter { $0.amount.minorUnits > 0 } ?? []
+    }
+
+    private func sharedGroupIDs(with personID: String) -> [String] {
+        guard let uid = session.user?.id else { return [] }
+        return groups.groups
+            .filter { $0.memberIds.contains(uid) && $0.memberIds.contains(personID) }
+            .map(\.id)
+            .sorted()
     }
 }

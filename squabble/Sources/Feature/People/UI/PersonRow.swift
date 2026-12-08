@@ -1,11 +1,14 @@
 import SwiftUI
 
-/// Someone on the People screen: avatar, name and handle, and what the settle-up plans have the
-/// two of them pay each other, in the home currency, tinted by its mood like a squabble row.
-/// Nothing on the right when square.
+/// Someone on the People screen: avatar, name, a line on what the two share (how many open
+/// squabbles and the latest one's name, or when they last shared one), and what the settle-up
+/// plans have them pay each other, in the home currency, tinted by its mood like a squabble row.
+/// Nothing on the right when square. The handle is on their page; searching still finds it.
 struct PersonRow: View {
-    let person: Person
-    let standing: PersonStanding?
+    let entry: PeopleList.Entry
+
+    private var person: Person { entry.person }
+    private var standing: PersonStanding? { entry.standing }
 
     @Environment(RatesStore.self) private var rates
 
@@ -16,8 +19,8 @@ struct PersonRow: View {
                 Text(verbatim: person.displayName)
                     .font(.body.weight(.semibold))
                     .lineLimit(1)
-                if let handle = person.handle {
-                    Text(verbatim: handle.description)
+                if let subtitle {
+                    subtitle
                         .font(.subheadline)
                         .foregroundStyle(.white.opacity(0.7))
                         .lineLimit(1)
@@ -44,6 +47,19 @@ struct PersonRow: View {
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
         .accessibilityValue(accessibilityValue)
+    }
+
+    private var subtitle: Text? {
+        if let name = entry.latestSquabbleName {
+            if entry.sharedCount > 1 {
+                return Text("^[\(entry.sharedCount) squabble](inflect: true) · \(name)", comment: "People: under a person, how many open squabbles the two share, then the one with the latest activity.")
+            }
+            return Text(verbatim: name)
+        }
+        if let date = person.lastSharedAt {
+            return Text("Last squabbled \(date, format: .relative(presentation: .named))", comment: "People: under someone the user no longer shares an open squabble with; how long ago they last shared one ('3 weeks ago').")
+        }
+        return nil
     }
 
     private var accessibilityValue: Text {

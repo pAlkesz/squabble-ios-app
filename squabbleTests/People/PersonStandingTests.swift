@@ -58,49 +58,86 @@ struct PersonStandingTests {
     }
 }
 
-struct PeopleSectionsTests {
-    private func person(_ id: String) -> Person {
-        Person(id: id, displayName: id.capitalized, handle: try? Handle(validating: id), avatar: .preset(.default(for: id)))
-    }
-
-    @Test func sortsByMoneyThenKeepsTheSquareInListOrder() {
-        var group = SquabbleGroup(id: "g", name: "g", currencyCode: "EUR", createdBy: "me", memberIds: ["me", "anna", "bob", "cili", "dani", "emma"], members: [:])
-        group.balances = ["me": 300, "anna": -100, "bob": -400, "cili": 200, "dani": 0, "emma": 0]
-        let standings = PersonStanding.standings(groups: [group], uid: "me", homeCurrencyCode: "EUR", rates: nil)
-        let sections = PeopleSections(
-            people: ["emma", "dani", "cili", "bob", "anna", "zoe"].map(person),
-            standings: standings,
-            homeCurrencyCode: "EUR",
-            rates: nil
+struct PeopleListTests {
+    private func person(_ id: String, sharedAt seconds: TimeInterval? = nil) -> Person {
+        Person(
+            id: id, displayName: id.capitalized, handle: try? Handle(validating: id), avatar: .preset(.default(for: id)),
+            lastSharedAt: seconds.map { Date(timeIntervalSince1970: $0) }
         )
-        // The plan: Bob pays me 300 and Cili 100, Anna pays Cili 100. So Anna, who owes too,
-        // is square with me.
-        #expect(sections.owesYou.map(\.id) == ["bob"])
-        #expect(sections.youOwe.isEmpty)
-        #expect(sections.square.map(\.id) == ["emma", "dani", "cili", "anna", "zoe"])
-        #expect(sections.owedTotal.headline == Money(minorUnits: 300, currencyCode: "EUR"))
     }
 
-    @Test func biggestAmountsComeFirstEitherWay() {
-        func squabble(_ id: String, _ balances: [String: Int64]) -> SquabbleGroup {
-            var group = SquabbleGroup(id: id, name: id, currencyCode: "EUR", createdBy: "me", memberIds: Array(balances.keys), members: [:])
-            group.balances = balances
-            return group
-        }
+    private func squabble(_ id: String, _ balances: [String: Int64], at seconds: TimeInterval = 0) -> SquabbleGroup {
+        var group = SquabbleGroup(id: id, name: id, currencyCode: "EUR", createdBy: "me", memberIds: Array(balances.keys).sorted(), members: [:])
+        group.balances = balances
+        group.updatedAt = Date(timeIntervalSince1970: seconds)
+        return group
+    }
+
+    private func list(_ people: [Person], _ groups: [SquabbleGroup], pinned: Set<String> = [], filter: PeopleList.Filter? = nil, query: String = "") -> PeopleList {
+        PeopleList(people: people, groups: groups, uid: "me", pinnedIDs: pinned, filter: filter, query: query, homeCurrencyCode: "EUR", rates: nil)
+    }
+
+    @Test func latestSharedActivityComesFirstWhateverTheMoney() {
         let groups = [
-            squabble("a", ["me": 100, "anna": -100]),
-            squabble("b", ["me": 900, "bob": -900]),
-            squabble("c", ["me": -50, "cili": 50]),
-            squabble("d", ["me": -700, "dani": 700]),
+            squabble("old", ["me": 900, "anna": -900], at: 100),
+            squabble("new", ["me": 0, "bob": 0], at: 300),
         ]
-        let sections = PeopleSections(
-            people: ["anna", "bob", "cili", "dani"].map(person),
-            standings: PersonStanding.standings(groups: groups, uid: "me", homeCurrencyCode: "EUR", rates: nil),
-            homeCurrencyCode: "EUR",
-            rates: nil
-        )
-        #expect(sections.owesYou.map(\.id) == ["bob", "anna"])
-        #expect(sections.youOwe.map(\.id) == ["dani", "cili"])
-        #expect(sections.owingTotal.headline == Money(minorUnits: -750, currencyCode: "EUR"))
+        // Cili shares nothing open any more; she last shared one at 200.
+        let result = list([person("anna"), person("bob"), person("cili", sharedAt: 200), person("me")], groups)
+        #expect(result.others.map(\.id) == ["bob", "cili", "anna"])
+        #expect(result.pinned.isEmpty)
+        #expect(result.owedTotal.headline == Money(minorUnits: 900, currencyCode: "EUR"))
+        #expect(result.owedCount == 1)
+        #expect(result.owingCount == 0)
+    }
+
+    @Test func pinnedPeopleGoOnTop() {
+        let groups = [squabble("a", ["me": 0, "anna": 0], at: 100), squabble("b", ["me": 0, "bob": 0], at: 200)]
+        let result = list([person("anna"), person("bob")], groups, pinned: ["anna"])
+        #expect(result.pinned.map(\.id) == ["anna"])
+        #expect(result.others.map(\.id) == ["bob"])
+    }
+
+    @Test func aFilterIsOneListBiggestFirstAndGoesWithNobodyLeft() {
+        let groups = [
+            squabble("a", ["me": 100, "anna": -100], at: 400),
+            squabble("b", ["me": 900, "bob": -900], at: 100),
+            squabble("c", ["me": -50, "cili": 50], at: 300),
+        ]
+        let people = [person("anna"), person("bob"), person("cili")]
+        let owed = list(people, groups, pinned: ["anna"], filter: .owesYou)
+        #expect(owed.pinned.isEmpty)
+        #expect(owed.others.map(\.id) == ["bob", "anna"])
+        #expect(list(people, groups, filter: .youOwe).others.map(\.id) == ["cili"])
+        let settled = [squabble("a", ["me": 0, "anna": 0])]
+        let none = list(people, settled, filter: .owesYou)
+        #expect(none.filter == nil)
+        #expect(none.others.count == 3)
+    }
+
+    @Test func searchingIsOneListByRecency() {
+        let groups = [squabble("a", ["me": 0, "anna": 0, "bela": 0], at: 100), squabble("b", ["me": 0, "bob": 0], at: 200)]
+        let people = [person("anna"), Person(id: "bela", displayName: "Béla", handle: try? Handle(validating: "bela_x"), avatar: .preset(.default(for: "bela"))), person("bob")]
+        let result = list(people, groups, pinned: ["anna"], query: "BEL")
+        #expect(result.pinned.isEmpty)
+        #expect(result.others.map(\.id) == ["bela"])
+    }
+
+    @Test func theSubtitleCountsOpenSharedSquabblesAndNamesTheLatest() {
+        var archived = squabble("archived", ["me": 0, "anna": 0], at: 500)
+        archived.archivedAt = Date(timeIntervalSince1970: 500)
+        let groups = [squabble("Ski trip", ["me": 0, "anna": 0], at: 100), squabble("Pizza", ["me": 0, "anna": 0], at: 300), archived]
+        let entry = list([person("anna")], groups).others.first
+        #expect(entry?.sharedCount == 2)
+        #expect(entry?.latestSquabbleName == "Pizza")
+        #expect(entry?.lastInteraction == Date(timeIntervalSince1970: 300))
+    }
+}
+
+struct SquabbleSearchTests {
+    @Test func matchesNamesIgnoringCaseAndAccents() {
+        #expect(SquabbleSearch.matches("Kávéház", query: " kaveh "))
+        #expect(SquabbleSearch.matches("Ski trip", query: ""))
+        #expect(!SquabbleSearch.matches("Ski trip", query: "pizza"))
     }
 }

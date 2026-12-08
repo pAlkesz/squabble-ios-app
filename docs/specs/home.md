@@ -94,7 +94,7 @@ A bright fade always stands for a balance; pages without one stay quiet (Nov 202
 | Home | Bright band from the top: the total balance |
 | Squabbles tab | A plain slate blue fade (`QuietBackdrop`), a hue no mood uses, so the rows' mood tints stand out (Nov 2026). Plum, cocoa and aubergine waves fought the red and amber rows; petrol looked like the other pages and like "Settled up"; brand green weakened the owed rows; charcoal and graphite were too flat; navy was the runner-up. Rows with a balance are tinted in its mood, here and on home |
 | Archived squabbles | The same slate, dimmer and greyer (`QuietBackdrop(tone: .archived)`), for nothing going on there (Dec 2026). Not the account pages' green, which blurred into the owed rows |
-| People tab | The same slate: many balances, none of them the page's (Dec 8, 2026) |
+| People tab | A violet fade, bright only at the top and deep by the list (`QuietBackdrop(tone: .people)`, Dec 8, 2026), so the tab reads as its own place while the rows' mood colours sit on dark. Brighter than the invitations' purple. Was the squabbles' slate |
 | A person's page | The squabble page's corner glow, in the mood of the total with them |
 | Invitations | A muted purple fade (`QuietBackdrop(tone: .invitations)`, Dec 8, 2026): not squabbles yet, and a hue no balance mood uses |
 | Squabble page | Wavy glow from the top-right corner (a clean diagonal felt too rigid), by the picture: the balance in that squabble |

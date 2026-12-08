@@ -555,6 +555,17 @@
         }
       }
     },
+    "^[%lld squabble](inflect: true) · %@" : {
+      "comment" : "People: under a person, how many open squabbles the two share, then the one with the latest activity.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld veszekedés · %2$@"
+          }
+        }
+      }
+    },
     "Chronic “I’ll get you next time”" : {
       "comment" : "Person page: status for someone who needs many reminders, or still owes after the pettiest one.",
       "localizations" : {
@@ -562,6 +573,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Krónikus „majd legközelebb”"
+          }
+        }
+      }
+    },
+    "Everyone else" : {
+      "comment" : "People: header above the people who aren't pinned, when some are.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mindenki más"
           }
         }
       }
@@ -588,6 +610,17 @@
         }
       }
     },
+    "Last squabbled %@" : {
+      "comment" : "People: under someone the user no longer shares an open squabble with; how long ago they last shared one ('3 weeks ago').",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utoljára %@ veszekedtetek"
+          }
+        }
+      }
+    },
     "No money has changed hands yet. Give it time." : {
       "comment" : "Person page: History when no payment has gone between the user and the person.",
       "localizations" : {
@@ -595,6 +628,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Még nem cserélt gazdát pénz. Adj neki időt."
+          }
+        }
+      }
+    },
+    "No squabble by that name. Peaceful, for once." : {
+      "comment" : "Squabbles list: in place of the list when a search finds nothing.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs ilyen nevű veszekedés. Most az egyszer béke van."
+          }
+        }
+      }
+    },
+    "Nobody by that name. Suspicious." : {
+      "comment" : "People: in place of the list when a search finds no one.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs ilyen nevű ismerősöd. Gyanús."
           }
         }
       }
@@ -643,6 +698,17 @@
         }
       }
     },
+    "Owed to you" : {
+      "comment" : "People: the strip's side with what everyone owes the user; tapping it shows only them.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neked tartoznak"
+          }
+        }
+      }
+    },
     "Payment habit: %@" : {
       "comment" : "Person page: VoiceOver label of the status pill; the label itself.",
       "localizations" : {
@@ -661,6 +727,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fizet, mielőtt kérnéd"
+          }
+        }
+      }
+    },
+    "Pin" : {
+      "comment" : "People: swipe action that keeps a person at the top of the list.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kitűzés"
           }
         }
       }
@@ -687,6 +764,28 @@
         }
       }
     },
+    "Search people" : {
+      "comment" : "People: placeholder of the search field over the list.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keresés az emberek között"
+          }
+        }
+      }
+    },
+    "Search squabbles" : {
+      "comment" : "Squabbles list: placeholder of the search field over the list.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keresés a veszekedések között"
+          }
+        }
+      }
+    },
     "Settle up with %@" : {
       "comment" : "Person page: title of the sheet that settles up with them across squabbles; their name.",
       "localizations" : {
@@ -694,6 +793,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elszámolás vele: %@"
+          }
+        }
+      }
+    },
+    "Shows only these people" : {
+      "comment" : "People: VoiceOver hint on a side of the strip, which filters the list.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Csak őket mutatja"
           }
         }
       }
@@ -5473,6 +5583,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Egyedi. Ezzel találnak meg."
+          }
+        }
+      }
+    },
+    "Unpin" : {
+      "comment" : "People: swipe action that takes a person out of the pinned ones.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Levétel"
           }
         }
       }

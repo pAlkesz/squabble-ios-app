@@ -4,7 +4,9 @@ import Foundation
 /// What went on between the user and one person (docs/specs/people.md, "History"): payments
 /// either way and reminders either way, across the squabbles they share, read once when their
 /// page opens rather than listened to. One fetch of each squabble's latest payments and
-/// reminders; older ones than that don't make the page.
+/// reminders; older ones than that don't make the page. It also records payments and sends
+/// nudges for the page, the settle-up sheet and the People list's swipes, so each nudge's level
+/// counts what went before.
 @MainActor
 @Observable
 final class PersonHistory {
@@ -28,6 +30,47 @@ final class PersonHistory {
 
     @ObservationIgnored @Injected(\.settlementRepository) private var settlementRepository
     @ObservationIgnored @Injected(\.reminderRepository) private var reminderRepository
+    @ObservationIgnored private var loading: Task<Void, Never>?
+
+    /// For a caller that acts before it can wait, like a sheet opened from a swipe: `loaded()`
+    /// waits for it.
+    func startLoading(groupIDs: [String], uid: String, personID: String) {
+        guard loading == nil, !hasLoaded else { return }
+        loading = Task { await load(groupIDs: groupIDs, uid: uid, personID: personID) }
+    }
+
+    func loaded() async {
+        await loading?.value
+    }
+
+    func record(from: String, to: String, amount: Money, in groupID: String, by uid: String, with personID: String) {
+        let settlement = Settlement(id: settlementRepository.newSettlementID(in: groupID), from: from, to: to, amount: amount, recordedBy: uid)
+        do {
+            try settlementRepository.add(settlement, in: groupID)
+            add(settlement, in: groupID, uid: uid, personID: personID)
+        } catch {
+            AppLog.error(error, "Recording a settlement failed")
+        }
+    }
+
+    /// As a squabble's own Remind: a little pettier than the user's last nudge to them there.
+    func remind(_ personID: String, of amount: Money, in groupID: String, by uid: String) {
+        let reminder = Reminder(
+            id: reminderRepository.newReminderID(in: groupID),
+            to: personID,
+            amountMinor: amount.minorUnits,
+            currencyCode: amount.currencyCode,
+            level: nextLevel(from: uid, to: personID, in: groupID),
+            createdBy: uid,
+            createdAt: .now
+        )
+        do {
+            try reminderRepository.add(reminder, in: groupID)
+            add(reminder, in: groupID)
+        } catch {
+            AppLog.error(error, "Sending a reminder failed")
+        }
+    }
 
     func load(groupIDs: [String], uid: String, personID: String) async {
         var records: [String: PaymentHabit.Record] = [:]

@@ -45,6 +45,20 @@ final class PreferencesStore {
         preferences = updated
     }
 
+    func isPinned(person personID: String) -> Bool {
+        preferences.pinnedPersonIDs.contains(personID)
+    }
+
+    /// Pins of people no longer on the People list go on the way.
+    func setPinned(_ isPinned: Bool, personID: String, keeping current: Set<String>) throws {
+        guard let uid else { throw AuthError.notSignedIn }
+        var updated = preferences
+        updated.pinnedPersonIDs.removeAll { $0 == personID || !current.contains($0) }
+        if isPinned { updated.pinnedPersonIDs.append(personID) }
+        try profiles.setPreferences(updated, for: uid)
+        preferences = updated
+    }
+
     /// `nil` goes back to following the device.
     func setHomeCurrency(_ code: String?) throws {
         guard let uid else { throw AuthError.notSignedIn }

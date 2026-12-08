@@ -294,6 +294,9 @@ pointing at the row that asked for it.
 - Only the full list shows pins (decided Dec 2026): a **Pinned** section at the top, then the
   rest, each most recently active first. Long-pressing an open squabble there gives a menu
   with **Pin to favourites** / **Unpin from favourites**; home's tile has no menu. Home's tile stays the 3 most recently active.
+- **Search** (Dec 8, 2026): the system search field in the full list's bar filters both cards
+  by name, ignoring case and accents (`SquabbleSearch`), invitations included. Nothing found
+  says so in a line, not the empty state.
 - A pin to a squabble the user is no longer in is ignored, and dropped the next time the
   pins are written.
 

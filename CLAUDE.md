@@ -145,8 +145,9 @@ users/{uid}                      public profile — any signed-in user can read
   createdAt, updatedAt
 users/{uid}/private/payment      owner-only: { methods: [ {id, kind: bankAccount, iban, holderName}
                                                | {id, kind: link, provider, username} ] }
-users/{uid}/private/preferences  owner-only: { homeCurrency? } — no field means "follow the
-                                 device's region"; only written once the user picks one
+users/{uid}/private/preferences  owner-only: { homeCurrency?, pinnedGroupIds?, pinnedPersonIds? } —
+                                 no homeCurrency means "follow the device's region"; only
+                                 written once the user picks one
 users/{uid}/people/{otherUid}    owner reads, functions write: people you've squabbled with
                                  (symmetric; docs/specs/people.md)
 users/{uid}/invitations/{gid}    owner reads and declines, `addMember` writes: an invitation from
@@ -323,7 +324,8 @@ them through `updatePaymentCopies`, into `payments/` (members only).
     behind money pages without a balance (the squabbles list). `ArchivedTop` `#252A37`,
     `ArchivedDeep` `#0B0D12` — the same fade turned down, for the archived squabbles page.
     `InvitationsTop` `#4B3A6B`, `InvitationsDeep` `#161024` — a muted purple fade, for the
-    invitations page.
+    invitations page. `PeopleTop` `#8A3FC8`, `PeopleDeep` `#130A1E` — the People tab's violet,
+    bright only at the top and deep by 45% down, so the rows' mood colours sit on dark.
   - `ReceiptPaper` `#F4F0E4`, `ReceiptInk` `#271814` — prop-receipt paper and its ink.
   - `Squabble<Name>Top` / `Squabble<Name>Bottom` (in `SquabbleArt/`) — the two stops of each
     squabble picture gradient (`SquabbleBackground`: mint, sky, peach, lilac, sunrise,
@@ -533,8 +535,10 @@ stutters on a device even when the simulator looks smooth.
   `users/{uid}/people`), an exact handle lookup. Someone on the People list goes straight in
   (`addMember`); anyone else gets an invitation, shown on home's Invitations tile
   (`SquabbleInvitationsTile`: the newest three, "See all" pushing `SquabbleInvitationsView`, which answers several at once) and among the full list's squabbles by arrival time, each pushing the squabble's own page read-only (`SquabbleView(isInvitation:)`, Messenger-style: the chat but no taps, menus or info link, invited people can read the group) with Decline and Join side by side; joining (`acceptInvitation`) turns it live in place. Every membership change writes a line into the chat (`kind: event`, functions only; chat.md, "Membership lines"). **People** (Dec 8, 2026, spec `docs/specs/people.md`): the People tab (`PeopleView`)
-  sorts the People list by money (Owes you / You owe / All square) from each shared open squabble's
-  settle-up plan (`PersonStanding`, `PeopleSections`), and a row pushes `PersonPageView`: where
+  lists people like conversations (`PeopleList`: pinned, then by latest shared activity), with a
+  strip of what's owed either way that filters the list, search, and swipes / long press to pin,
+  settle up or remind; amounts are each shared open squabble's settle-up plan (`PersonStanding`).
+  It's a `List`, as swipe actions need one. A row pushes `PersonPageView`: where
   you stand with them, a status label from the nudges it took (`PaymentHabit`), settling up and
   reminding across every shared squabble at once (`PersonSettleUpSheet`), their payment details,
   the squabbles you share, history (`PersonHistory`) and "Squabble with them". Archived squabbles count nowhere, home's total

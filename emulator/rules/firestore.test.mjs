@@ -131,6 +131,13 @@ describe("private documents", () => {
     await assertFails(setDoc(preferences, { pinnedGroupIds: Array.from({ length: 51 }, (_, i) => `g${i}`) }));
     await assertFails(setDoc(preferences, { pinnedGroupIds: "g" }));
   });
+  test("preferences hold up to 50 pinned people", async () => {
+    const preferences = doc(anna, "users/anna/private/preferences");
+    await assertSucceeds(setDoc(preferences, { pinnedGroupIds: ["g"], pinnedPersonIds: ["bela"] }));
+    await assertFails(setDoc(preferences, { pinnedPersonIds: Array.from({ length: 51 }, (_, i) => `p${i}`) }));
+    await assertFails(setDoc(preferences, { pinnedPersonIds: "bela" }));
+    await assertFails(setDoc(preferences, { pinnedPeople: ["bela"] }));
+  });
 });
 
 describe("people and invitations", () => {

@@ -76,24 +76,43 @@ has A on their list" is A's own list, and no collection-group query (or its inde
 
 ## The People screen (Dec 2026)
 
-**Built** Dec 8, 2026 (`PeopleView`). A bare list of names would be thin. Sorted by money, it
-shows what no squabble page can: where you stand with one person across every squabble you
-share.
+**Built** Dec 8, 2026 (`PeopleView`, `PeopleList`). A bare list of names would be thin; this
+one shows what no squabble page can: where you stand with one person across every squabble you
+share. Reworked the same day from three money sections (Owes you / You owe / All square) into
+one conversation-style list, as decided with the user: the row fades already say which way the
+money goes, and recency is what a long list is scanned by.
 
 - **The People tab**, the third of the tab bar (Home · Squabbles · People, see
-  [Home](home.md#tabs)), on the quiet slate backdrop the squabbles list uses: the page has
-  many balances and no single one.
-- **Three sections:** **Owes you** and **You owe**, biggest first, each header with its
-  total in the home currency, then **All square**, by `lastSharedAt`. An empty section isn't
-  shown. Someone who shares no open squabble with you any more is square.
-- Each row (`PersonRow`): avatar, display name, handle, and the amount (or nothing when
-  square), tinted in its mood like a squabble row.
-- A line under the list, while anyone owes either way, says the amounts follow each
-  squabble's settle-up plan and can differ from who paid for what.
+  [Home](home.md#tabs)), on a violet fade that is bright only at the top
+  (`QuietBackdrop(tone: .people)`): its own place, with the rows' mood colours on dark.
+- **The strip** at the top, while anyone owes either way: **Owed to you** and **You owe**,
+  each with its total in the home currency in its mood colour; a side nobody is on isn't
+  shown. Tapping a side filters the list to those people, biggest amount first; tapping it
+  again, or nobody being left on that side, clears the filter.
+- **Pinned** people first, then **Everyone else** (that header only when some are pinned),
+  each by the latest activity in an open squabble the two share, or else when they last shared
+  one (`lastSharedAt`). Pins are private and roam: `users/{uid}/private/preferences.pinnedPersonIds`
+  (≤ 50, like pinned squabbles); pins of people no longer listed drop the next time pins are
+  written.
+- Each row (`PersonRow`): avatar, display name, a line on what you share, and the amount (or
+  nothing when square), tinted in its mood like a squabble row. The line is the latest shared
+  squabble's name, "3 squabbles · Pizza night" when there are several, or "Last squabbled
+  3 weeks ago" with none open. The handle is on their page; search still matches it.
+- **Swipes:** from the left, **Pin** / **Unpin**; from the right, **Settle up** (any balance,
+  opening `PersonSettleUpSheet`) and **Remind** (when they owe you, after the same confirmation
+  as their page). A **long press** gives the same three. The nudges' levels need what went on
+  between the two, so the swipe reads what their page would (`PersonHistory`) and the nudge
+  waits for it.
+- **Search:** the system search field in the bar, by display name or handle, ignoring case and
+  accents (`PeopleSearch`); results are one list by recency, without the strip or pins.
+  Nothing found says so in a line.
+- The settle-up-plan footnote is on a person's page only: on a long list nobody would see it.
 - Tapping a row pushes the person's page.
 - **Empty:** the thinking bird (`SquabblePlaceholder`), "No people yet".
 - Nothing shows until the list's first answer, so a returning user never sees the empty state
   flash.
+- A SwiftUI `List` (swipe actions exist nowhere else), with its own background hidden and each
+  section drawn like the app's cards.
 
 ## A person's page (Dec 2026)
 
@@ -127,7 +146,8 @@ Proposed Dec 6, 2026. **Built** Dec 8, 2026 (`PersonPageView`), top to bottom:
   12 €", "You owe 5 €", "All square"), each row pushing that squabble.
 - **History:** the latest ten payments between the two, either way, newest first, each with its
   squabble and day and pushing it; then how many times each has nudged the other.
-- The same plan footnote as the list.
+- The plan footnote: amounts follow each squabble's settle-up plan, so they can differ from who
+  paid for what.
 
 ### Status label
 

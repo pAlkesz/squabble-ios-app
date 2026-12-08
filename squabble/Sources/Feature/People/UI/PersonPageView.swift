@@ -15,8 +15,6 @@ struct PersonPageView: View {
     @Environment(PreferencesStore.self) private var preferences
     @Environment(AuthSession.self) private var session
     @Environment(\.openSquabble) private var openSquabble
-    @Injected(\.settlementRepository) private var settlementRepository
-    @Injected(\.reminderRepository) private var reminderRepository
     @Injected(\.groupPaymentRepository) private var paymentCopies
     @Injected(\.inviteRepository) private var invites
     @State private var history = PersonHistory()
@@ -420,32 +418,11 @@ struct PersonPageView: View {
     }
 
     private func record(from: String, to: String, amount: Money, in groupID: String, by uid: String) {
-        let settlement = Settlement(id: settlementRepository.newSettlementID(in: groupID), from: from, to: to, amount: amount, recordedBy: uid)
-        do {
-            try settlementRepository.add(settlement, in: groupID)
-            history.add(settlement, in: groupID, uid: uid, personID: personID)
-        } catch {
-            AppLog.error(error, "Recording a settlement failed")
-        }
+        history.record(from: from, to: to, amount: amount, in: groupID, by: uid, with: personID)
     }
 
-    /// As a squabble's own Remind: a little pettier than the user's last nudge to them there.
     private func remind(in groupID: String, of amount: Money, by uid: String) {
-        let reminder = Reminder(
-            id: reminderRepository.newReminderID(in: groupID),
-            to: personID,
-            amountMinor: amount.minorUnits,
-            currencyCode: amount.currencyCode,
-            level: history.nextLevel(from: uid, to: personID, in: groupID),
-            createdBy: uid,
-            createdAt: .now
-        )
-        do {
-            try reminderRepository.add(reminder, in: groupID)
-            history.add(reminder, in: groupID)
-        } catch {
-            AppLog.error(error, "Sending a reminder failed")
-        }
+        history.remind(personID, of: amount, in: groupID, by: uid)
     }
 
     private func remindAll() {

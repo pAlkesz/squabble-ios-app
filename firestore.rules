@@ -5,7 +5,7 @@ rules_version = '2';
 //   users/{uid}/private/payment owner-only payment methods
 //   users/{uid}/people          people you've squabbled with — owner reads, functions write (docs/specs/people.md)
 //   users/{uid}/invitations     invitations to squabbles — owner reads and declines, functions write
-//   users/{uid}/private/preferences owner-only settings (home currency, pinned squabbles)
+//   users/{uid}/private/preferences owner-only settings (home currency, pinned squabbles and people)
 //   handles/{handle}            { uid } — the lock that keeps handles unique
 //   groups/{groupId}            a squabble — readable by its current members (docs/specs/groups.md)
 //   groups/{groupId}/messages   its chat (docs/specs/chat.md)
@@ -86,13 +86,16 @@ service cloud.firestore {
             && request.resource.data.methods.size() <= 5)
           // No homeCurrency means "follow the device".
           || (document == 'preferences'
-            && request.resource.data.keys().hasOnly(['homeCurrency', 'pinnedGroupIds'])
+            && request.resource.data.keys().hasOnly(['homeCurrency', 'pinnedGroupIds', 'pinnedPersonIds'])
             && (!('homeCurrency' in request.resource.data)
               || (request.resource.data.homeCurrency is string
                 && request.resource.data.homeCurrency.matches('[A-Z]{3}')))
             && (!('pinnedGroupIds' in request.resource.data)
               || (request.resource.data.pinnedGroupIds is list
-                && request.resource.data.pinnedGroupIds.size() <= 50)))
+                && request.resource.data.pinnedGroupIds.size() <= 50))
+            && (!('pinnedPersonIds' in request.resource.data)
+              || (request.resource.data.pinnedPersonIds is list
+                && request.resource.data.pinnedPersonIds.size() <= 50)))
         );
       }
 
