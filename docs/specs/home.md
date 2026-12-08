@@ -1,20 +1,41 @@
 # Home & balance
 
-**Status:** Partly built. The layout, balance mood, home currency and the Squabbles tile
-are done. Totals convert into the home currency.
+**Status:** Partly built. The tab bar, the layout, balance mood, home currency and the
+Squabbles tile are done. Totals convert into the home currency.
 
 ## Summary
 
-Home is the app's root screen: the user's avatar (opens the account page), search, a `+`
-to start a squabble, and the **total balance**, which is the net of everything owed in
-either direction. There's no tab bar; squabbles are pushed from home like conversations.
+Home is the first tab: the user's avatar (opens the account page), search, a `+` to start a
+squabble, and the **total balance**, which is the net of everything owed in either direction.
+Squabbles are pushed like conversations, from home or from the Squabbles tab.
 
 ## Decisions
 
-- **No tab bar** (Oct 2026). Add a `TabView` only once there are 3 or more peer
-  destinations.
+- **A tab bar** (Dec 8, 2026; Oct 2026 had none until there were 3 or more peer
+  destinations): Home, Squabbles and People, with a leaderboard to come. See "Tabs".
 - **The account page is pushed, not a sheet** (Oct 2026). Its photo picker and payment
   editor would otherwise stack a sheet on a sheet.
+
+## Tabs
+
+Built Dec 8, 2026 (`AppTabView`, `AppTab`), the system's Liquid Glass tab bar, in white:
+
+| Tab | Root |
+| --- | --- |
+| **Home** | This page |
+| **Squabbles** | The full list (`SquabbleListView`, [Groups](groups.md#squabble-pages)) |
+| **People** | The People screen (`PeopleView`, [People](people.md#the-people-screen-dec-2026)) |
+
+- **One navigation stack per tab**, each able to push any page (`HomeRoute`,
+  `HomeRouteDestination`), so a squabble opens on the tab it was tapped from. A new squabble,
+  an account page and an invite link's squabble open on the current tab too.
+- **A squabble's pages hide the tab bar** (the chat, its info, members and transactions, and
+  an invitation), as a chat does, so the composer keeps the bottom of the screen.
+- The stores (`GroupsStore`, `PeopleStore`, `RatesStore`, `PreferencesStore`) belong to the
+  tab view, which keeps them live while signed in. Signing out empties every stack and goes
+  back to Home.
+- **Later:** a leaderboard tab ([Games](games.md#leaderboard)); maybe search as the system's
+  search tab once it has a destination.
 
 ## Total balance
 
@@ -60,8 +81,10 @@ A bright fade always stands for a balance; pages without one stay quiet (Nov 202
 | Page | Backdrop |
 | --- | --- |
 | Home | Bright band from the top: the total balance |
-| Squabbles list | A plain slate blue fade (`QuietBackdrop`), a hue no mood uses, so the rows' mood tints stand out (Nov 2026). Plum, cocoa and aubergine waves fought the red and amber rows; petrol looked like the other pages and like "Settled up"; brand green weakened the owed rows; charcoal and graphite were too flat; navy was the runner-up. Rows with a balance are tinted in its mood, here and on home |
+| Squabbles tab | A plain slate blue fade (`QuietBackdrop`), a hue no mood uses, so the rows' mood tints stand out (Nov 2026). Plum, cocoa and aubergine waves fought the red and amber rows; petrol looked like the other pages and like "Settled up"; brand green weakened the owed rows; charcoal and graphite were too flat; navy was the runner-up. Rows with a balance are tinted in its mood, here and on home |
 | Archived squabbles | The same slate, dimmer and greyer (`QuietBackdrop(tone: .archived)`), for nothing going on there (Dec 2026). Not the account pages' green, which blurred into the owed rows |
+| People tab | The same slate: many balances, none of them the page's (Dec 8, 2026) |
+| A person's page | The squabble page's corner glow, in the mood of the total with them |
 | Invitations | A muted purple fade (`QuietBackdrop(tone: .invitations)`, Dec 8, 2026): not squabbles yet, and a hue no balance mood uses |
 | Squabble page | Wavy glow from the top-right corner (a clean diagonal felt too rigid), by the picture: the balance in that squabble |
 | Squabble info | The same glow, dimmed |
@@ -80,7 +103,7 @@ rows. Rows have a 48 pt picture, a title and a grey subtitle, and no chevron.
   shows the picture, the name, "N members · CODE" and the last activity date; tapping it
   pushes the squabble.
   Only the **3 most recently active** show. The title has a chevron, and a **See all** row
-  closes the card when there are more than three; both push the full list (see
+  closes the card when there are more than three; both switch to the **Squabbles tab** (see
   [Groups](groups.md#squabble-pages)). With three or fewer only the chevron leads there, as
   "See all" would show nothing more (Dec 8, 2026; the Invitations tile does the same).
   The user's balance in it shows on the right unless it's zero. Pins don't change the order

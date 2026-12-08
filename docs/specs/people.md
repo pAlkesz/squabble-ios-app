@@ -1,8 +1,9 @@
 # People
 
-**Status:** Partly built (Dec 2026). **Built:** the list, the functions that keep it, and
-adding people to a squabble from it. **Draft:** the People screen and a person's page, which
-still have open questions.
+**Status:** Partly built (Dec 2026). **Built:** the list, the functions that keep it, adding
+people to a squabble from it, the People tab and the first part of a person's page (Dec 8,
+2026). **Draft:** the rest of a person's page (settling up, reminders, history, status label,
+"Squabble with them").
 
 ## Summary
 
@@ -29,7 +30,7 @@ social network: there are no friend requests, followers or feeds.
 - **Adding people to a squabble** (**+** on a squabble's members page): the invite link, then
   people, with a handle lookup when searching. This is the main use.
 - **Home search:** results across squabbles and people.
-- **The People screen** and **a person's page** (below).
+- **The People tab** and **a person's page** (below).
 - **Later:** the friends leaderboard ([Games](games.md#leaderboard)).
 
 ## Data model
@@ -76,20 +77,40 @@ has A on their list" is A's own list, and no collection-group query (or its inde
 
 ## The People screen (Dec 2026)
 
-Proposed Dec 6, 2026. A bare list of names would be thin. Sorted by money, it shows what no
-squabble page can: where you stand with one person across every squabble you share.
+**Built** Dec 8, 2026 (`PeopleView`). A bare list of names would be thin. Sorted by money, it
+shows what no squabble page can: where you stand with one person across every squabble you
+share.
 
-- **Three sections:** **Owes you** and **You owe**, each with the amount in the home
-  currency, then **All square**, by `lastSharedAt`.
-- Each row: avatar, display name, handle, and the amount (or nothing when square).
+- **The People tab**, the third of the tab bar (Home · Squabbles · People, see
+  [Home](home.md#tabs)), on the quiet slate backdrop the squabbles list uses: the page has
+  many balances and no single one.
+- **Three sections:** **Owes you** and **You owe**, biggest first, each header with its
+  total in the home currency, then **All square**, by `lastSharedAt`. An empty section isn't
+  shown. Someone who shares no open squabble with you any more is square.
+- Each row (`PersonRow`): avatar, display name, handle, and the amount (or nothing when
+  square), tinted in its mood like a squabble row.
+- A line under the list, while anyone owes either way, says the amounts follow each
+  squabble's settle-up plan and can differ from who paid for what.
 - Tapping a row pushes the person's page.
+- **Empty:** the thinking bird (`SquabblePlaceholder`), "No people yet".
+- Nothing shows until the list's first answer, so a returning user never sees the empty state
+  flash.
 
 ## A person's page (Dec 2026)
 
-Proposed Dec 6, 2026.
+Proposed Dec 6, 2026. **Built** Dec 8, 2026 (`PersonPageView`): where you stand. The rest is
+**Draft**.
 
-- **Where you stand:** the total with them, and below it the amount per shared squabble
-  (each row pushes that squabble).
+- **Who they are:** avatar, name and handle.
+- **Where you stand** (built): "Anna owes you" / "You owe Anna" over the total with them, or
+  "All square", then **Squabbles together**: every open squabble you share, with the amount in
+  each ("Owes you 12 €", "You owe 5 €", "All square"), each row pushing that squabble. The
+  same plan line as the list sits under it. The backdrop glows from the corner, as a
+  squabble's page does, in the mood of the total with them. Someone no longer on the list
+  shows "They're gone".
+
+Not built yet (Draft):
+
 - **Settle up with them:** one button that steps through each squabble's settle-up with
   them. Every payment is still recorded in its own squabble, at its plan's amount
   ([Settling up](settlements.md)), so the money stays exact and no cross-squabble payment
@@ -111,19 +132,27 @@ Proposed Dec 6, 2026.
 
 Squabbles store each member's overall balance, not who owes whom. "Anna owes you 34 €" is
 therefore **what each squabble's settle-up plan (`SettleUpPlan`) says**, summed across
-shared squabbles and converted to the home currency like home's total. The plan uses the
-fewest payments, so it can change as bills are added, and it may route money differently
-from who paid what: Anna can owe Bob for a dinner you paid. The screen has to present the
-amount as the plan's, not as a debt between the two of you.
+shared squabbles and converted to the home currency like home's total (`PersonStanding`,
+`HomeTotal(amounts:)`). The plan uses the fewest payments, so it can change as bills are
+added, and it may route money differently from who paid what: Anna can owe Bob for a dinner
+you paid. The screen presents the amount as the plan's, not as a debt between the two of you.
+
+- **Archived squabbles don't count** (Dec 8, 2026), as on home.
+- **The sections needn't add up to home's total:** what a deleted account still owes or is
+  owed in a squabble belongs to nobody on the list, so it shows on home and in the squabble
+  but not here.
+- **No extra reads:** the balances come from the squabbles listener the tabs already keep
+  (`GroupsStore`), so the People tab and a person's page read nothing of their own beyond the
+  People list.
+
+## Decided (Dec 8, 2026)
+
+- **The plan's amounts get a short footnote** on the People tab and a person's page, rather
+  than wording in the headers.
+- **The People screen is a tab** of a new tab bar, not a home tile ([Home](home.md#tabs)).
 
 ## Open questions
 
-- Is the plan-based per-person amount clear enough, or does the person's page need to say
-  "according to the settle-up plan" in so many words?
-- Working out the amounts needs every shared squabble's balances. Home already listens to
-  all of the user's groups, so this should cost no extra reads; confirm when building.
 - What the history shows, and the thresholds behind each status label.
 - "Squabble with them" when several two-person squabbles with them exist: open the most
   recently active one, or ask?
-- Where the People screen lives: a home tile with "See all" (today's layout) or a tab, if
-  the tab bar comes ([Home](home.md)).

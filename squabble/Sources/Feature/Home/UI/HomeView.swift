@@ -1,164 +1,68 @@
 import SwiftUI
 
-/// The hub of the app: the user's overall balance and their squabbles, with the account
-/// behind the avatar and search / new squabble in the toolbar. One navigation stack, no tab bar — every
-/// squabble is pushed from here, and so is the account. The backdrop takes its colour from
-/// the total (`BalanceMood`); a squabble's pages take theirs from its own balance, and pages
-/// without a balance stay quiet.
+/// The home tab: the user's overall balance, invitations and the latest squabbles, with the
+/// account behind the avatar and search / new squabble in the toolbar. The backdrop takes its
+/// colour from the total (`BalanceMood`); a squabble's pages take theirs from its own balance,
+/// and pages without a balance stay quiet. The stores and the navigation stack belong to
+/// `AppTabView`.
 struct HomeView: View {
+    let onCreated: (String) -> Void
+
     @Environment(AuthSession.self) private var session
-    @Environment(InviteInbox.self) private var inviteInbox
+    @Environment(PreferencesStore.self) private var preferences
+    @Environment(GroupsStore.self) private var groups
+    @Environment(RatesStore.self) private var rates
+    @Environment(\.showAccountPage) private var showAccountPage
     @Environment(\.reportAvatarFrame) private var reportAvatarFrame
     @Environment(\.isMembershipWelcomeShowing) private var isWelcomeShowing
-    @State private var preferences = PreferencesStore()
-    @State private var groups = GroupsStore()
-    @State private var people = PeopleStore()
-    @State private var rates = RatesStore()
-    @State private var path: [HomeRoute] = []
     @State private var isCreatingSquabble = false
-    @State private var newSquabble = NewSquabbleHandoff()
     @State private var newSquabbleSource = NewSquabbleSource.homeToolbar
     @Namespace private var transitions
     #if DEBUG
     @State private var debugBalance: Double?
-    @State private var debugBalances = DebugBalances()
     #endif
 
     var body: some View {
-        home
-            .task(id: session.user?.id) {
-                guard let uid = session.user?.id else { return }
-                async let preferences: Void = preferences.observe(uid: uid)
-                async let groups: Void = groups.observe(uid: uid)
-                async let people: Void = people.observe(uid: uid)
-                async let rates: Void = rates.observe()
-                _ = await (preferences, groups, people, rates)
-            }
-            .onChange(of: session.profile, initial: true) { _, profile in
-                groups.profile = profile
-            }
-            // Signing out happens from the Membership page; the next sign-in should land on
-            // home, not back where the last one left off.
-            .onChange(of: session.user == nil) { _, isSignedOut in
-                if isSignedOut { path.removeAll() }
-            }
-    }
-
-    private var home: some View {
-        NavigationStack(path: $path) {
-            ScrollView {
-                VStack(spacing: 24) {
-                    TotalBalanceView(
-                        amount: balance,
-                        currencyCode: headlineCurrencyCode,
-                        others: total.others
-                    )
-                        .frame(maxWidth: .infinity)
-                        // Uneven because the number's line box reaches below its digits: what
-                        // you see is centred between the toolbar and the first tile.
-                        .padding(.top, 52)
-                        .padding(.bottom, 28)
-                    #if DEBUG
-                        .onLongPressGesture {
-                            debugBalance = debugBalance == nil ? 0 : nil
-                        }
-                    #endif
-                    #if DEBUG
-                    debugBalanceSlider
-                    #endif
-                    invitations
-                    squabbleList
-                }
-                .padding(.horizontal, 16)
-            }
-            // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it.
-            .scrollEdgeEffectStyle(.soft, for: .top)
-            .background { backdrop }
-            .containerBackground(.clear, for: .navigation)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { toolbar }
-            .navigationDestination(for: HomeRoute.self) { route in
-                switch route {
-                case .squabbles:
-                    SquabbleListView(currencyCode: homeCurrencyCode) { id in
-                        openNew(id)
+        ScrollView {
+            VStack(spacing: 24) {
+                TotalBalanceView(
+                    amount: balance,
+                    currencyCode: headlineCurrencyCode,
+                    others: total.others
+                )
+                    .frame(maxWidth: .infinity)
+                    // Uneven because the number's line box reaches below its digits: what
+                    // you see is centred between the toolbar and the first tile.
+                    .padding(.top, 52)
+                    .padding(.bottom, 28)
+                #if DEBUG
+                    .onLongPressGesture {
+                        debugBalance = debugBalance == nil ? 0 : nil
                     }
-                        .background { QuietBackdrop() }
-                        .containerBackground(.clear, for: .navigation)
-                case .squabble(let id):
-                    // Paints its own backdrop, tinted by the squabble's balance.
-                    SquabbleView(groupID: id)
-                        .containerBackground(.clear, for: .navigation)
-                case .squabbleInfo(let id):
-                    SquabbleInfoView(groupID: id)
-                        .background { SquabbleMoodBackdrop(groupID: id, isDimmed: true) }
-                        .containerBackground(.clear, for: .navigation)
-                case .squabbleTransactions(let id):
-                    SquabbleTransactionsView(groupID: id)
-                        .background { SquabbleMoodBackdrop(groupID: id, isDimmed: true) }
-                        .containerBackground(.clear, for: .navigation)
-                case .squabbleMembers(let id):
-                    SquabbleMembersView(groupID: id)
-                        .background { SquabbleMoodBackdrop(groupID: id, isDimmed: true) }
-                        .containerBackground(.clear, for: .navigation)
-                case .invitations:
-                    SquabbleInvitationsView()
-                        .background { QuietBackdrop(tone: .invitations) }
-                        .containerBackground(.clear, for: .navigation)
-                case .invitation(let id):
-                    // The squabble itself, read-only until answered.
-                    SquabbleView(groupID: id, isInvitation: true)
-                        .containerBackground(.clear, for: .navigation)
-                case .account(.archivedSquabbles):
-                    // A list of squabbles, like the full list's slate rather than the account's
-                    // green, which would blur into the owed rows; dimmer, as nothing goes on there.
-                    ArchivedSquabblesView()
-                        .background { QuietBackdrop(tone: .archived) }
-                        .containerBackground(.clear, for: .navigation)
-                case .account(let page):
-                    accountPage(page)
-                        .background { ProfileBackdrop() }
-                        .containerBackground(.clear, for: .navigation)
-                }
+                #endif
+                #if DEBUG
+                debugBalanceSlider
+                #endif
+                invitations
+                squabbleList
             }
-            .sheet(isPresented: $isCreatingSquabble) {
-                if let profile = session.profile {
-                    NewSquabbleView(creator: profile, currencyCode: homeCurrencyCode) { id in
-                        openNew(id)
-                    }
+            .padding(.horizontal, 16)
+        }
+        // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it.
+        .scrollEdgeEffectStyle(.soft, for: .top)
+        .background { backdrop }
+        .containerBackground(.clear, for: .navigation)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { toolbar }
+        .sheet(isPresented: $isCreatingSquabble) {
+            if let profile = session.profile {
+                NewSquabbleView(creator: profile, currencyCode: homeCurrencyCode, onCreate: onCreated)
                     .presentationBackground(Color.backdropDeep)
                     .tint(.white)
                     // Grows out of the + button's glass and shrinks back into it.
                     .navigationTransition(.zoom(sourceID: newSquabbleSource, in: transitions))
-                }
             }
         }
-        // Held back while the membership welcome is up, so a link opened before signing up
-        // shows once the new member is home.
-        .sheet(item: Binding(
-            get: { isWelcomeShowing ? nil : inviteInbox.pending },
-            set: { inviteInbox.pending = $0 }
-        )) { invite in
-            JoinSquabbleSheet(invite: invite) { push(.squabble(id: $0)) }
-                .presentationBackground { ProfileBackdrop() }
-                .presentationDetents([.medium, .large])
-        }
-        // The system back button follows the stack's tint.
-        .tint(.white)
-        .environment(preferences)
-        .environment(groups)
-        .environment(newSquabble)
-        .environment(people)
-        .environment(rates)
-        #if DEBUG
-        .environment(debugBalances)
-        #endif
-        .environment(\.showAccountPage, ShowAccountPageAction { push(.account($0)) })
-        .environment(\.closeSquabble, CloseSquabbleAction { groupID in
-            if let first = path.firstIndex(where: { $0.groupID == groupID }) {
-                path.removeSubrange(first...)
-            }
-        })
     }
 
     @ToolbarContentBuilder
@@ -166,7 +70,7 @@ struct HomeView: View {
         // Borderless: the toolbar's glass hidden, so the avatar shows edge to edge.
         ToolbarItem(placement: .topBarLeading) {
             Button {
-                push(.account(.account))
+                showAccountPage(.account)
             } label: {
                 avatar
             }
@@ -200,8 +104,6 @@ struct HomeView: View {
         .matchedTransitionSource(id: NewSquabbleSource.homeToolbar, in: transitions)
     }
 
-    /// Pushed pages carry their own backdrop, as onboarding's pages do: a shared one behind the
-    /// stack would show both pages' content overlapping mid-push.
     private var backdrop: some View {
         SquabbleBackdrop(palette: mood.palette)
             .animation(.smooth(duration: 1.2), value: mood)
@@ -210,17 +112,6 @@ struct HomeView: View {
     private func startSquabble(from source: NewSquabbleSource) {
         newSquabbleSource = source
         isCreatingSquabble = true
-    }
-
-    private func openNew(_ id: String) {
-        newSquabble.groupID = id
-        push(.squabble(id: id))
-    }
-
-    /// Swaps a page for another in place, so going back skips it.
-    private func push(_ route: HomeRoute) {
-        guard path.last != route else { return }
-        path.append(route)
     }
 
     /// Only while there are any: invitations from people the user hasn't squabbled with.
@@ -239,7 +130,7 @@ struct HomeView: View {
         if groups.hasLoaded {
             HomeTile(
                 title: Text("Squabbles", comment: "Home: title of the tile listing the user's squabbles."),
-                destination: groups.openGroups.isEmpty ? nil : .squabbles,
+                destination: groups.openGroups.isEmpty ? nil : .tab(.squabbles),
                 hasMore: groups.openGroups.count > Self.tileSquabbleCount
             ) {
                 // Archived squabbles live on the account page, so with only those it's empty here.
@@ -304,17 +195,6 @@ struct HomeView: View {
         .padding(.top, 12)
         .padding(.bottom, 16)
         .padding(.horizontal, 16)
-    }
-
-    @ViewBuilder
-    private func accountPage(_ page: AccountPage) -> some View {
-        switch page {
-        case .account: AccountView()
-        case .displayName: DisplayNameEditView()
-        case .paymentDetails: PaymentDetailsView()
-        case .homeCurrency: HomeCurrencyPicker()
-        case .archivedSquabbles: ArchivedSquabblesView()
-        }
     }
 
     @ViewBuilder

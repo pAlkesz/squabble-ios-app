@@ -37,7 +37,7 @@ struct ContentView: View {
                 OnboardingFlowView()
                     .transition(.opacity)
             case .home:
-                HomeView()
+                AppTabView()
                     .transition(.opacity)
             }
         }

@@ -123,7 +123,7 @@
       }
     },
     "%@ owes you" : {
-      "comment" : "Reminder in the chat: the user sent it; the name of who owes.",
+      "comment" : "Reminder in the chat: the user sent it; the name of who owes.\nPerson page: above the total the person owes the user; their name.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
@@ -1334,7 +1334,7 @@
       }
     },
     "Owes you" : {
-      "comment" : "Bill split: under someone who owes the user for this bill.",
+      "comment" : "Bill split: under someone who owes the user for this bill.\nPeople: header over the people who owe the user.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
@@ -5059,7 +5059,7 @@
       }
     },
     "You owe %@" : {
-      "comment" : "Bill split: under the user, who owes the payer; the payer's name.",
+      "comment" : "Bill split: under the user, who owes the payer; the payer's name.\nThe user's balance in a squabble: what they owe altogether.\nPerson page: above the total the user owes the person; their name.\nPeople: accessibility value of a person the user owes; the amount.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
@@ -5986,6 +5986,149 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Senki nem tehet hozzá semmit, és a tartozásai kiesnek mindenki összesítőjéből. Átkerül a fiókod oldalán az Archivált veszekedések közé, ott újranyithatod."
+          }
+        }
+      }
+    },
+    "Home" : {
+      "comment" : "Tab bar: the home tab, with the total and the tiles.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kezdőlap"
+          }
+        }
+      }
+    },
+    "People" : {
+      "comment" : "People: the tab and the page listing everyone the user has squabbled with.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emberek"
+          }
+        }
+      }
+    },
+    "Owes you %@" : {
+      "comment" : "Person page: in this squabble, the person owes the user; the amount.\nPeople: accessibility value of a person who owes the user; the amount.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tartozik neked: %@"
+          }
+        }
+      }
+    },
+    "All square" : {
+      "comment" : "People: section and status for people the user owes nothing and who owe the user nothing.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kvittek vagytok"
+          }
+        }
+      }
+    },
+    "You owe" : {
+      "comment" : "People: header over the people the user owes.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te tartozol"
+          }
+        }
+      }
+    },
+    "No people yet" : {
+      "comment" : "People: title when the user hasn't squabbled with anyone.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Még senki sincs itt"
+          }
+        }
+      }
+    },
+    "Share a squabble with someone and they'll turn up here. Friendship, but with receipts." : {
+      "comment" : "People: message when the user hasn't squabbled with anyone.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Veszekedj össze valakivel egy közös kasszán, és itt fog felbukkanni. Barátság, csak blokkal."
+          }
+        }
+      }
+    },
+    "Amounts follow each squabble’s settle-up plan, so they can differ from who paid for what." : {
+      "comment" : "People: footnote under per-person amounts.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az összegek az egyes veszekedések rendezési tervét követik, így eltérhetnek attól, hogy ki mit fizetett."
+          }
+        }
+      }
+    },
+    "Nobody owes anybody. Suspicious, but nice." : {
+      "comment" : "Person page: under All square when the user and the person are even.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senki nem tartozik senkinek. Gyanús, de jólesik."
+          }
+        }
+      }
+    },
+    "Squabbles together" : {
+      "comment" : "Person page: header over the open squabbles the user shares with the person.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Közös veszekedések"
+          }
+        }
+      }
+    },
+    "No open squabbles together right now. The peace won’t last." : {
+      "comment" : "Person page: when the user shares no open squabble with the person.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Most nincs nyitott közös veszekedésetek. A béke nem tart sokáig."
+          }
+        }
+      }
+    },
+    "They’re gone" : {
+      "comment" : "Person page: title when the person is no longer on the user's People list.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eltűnt"
+          }
+        }
+      }
+    },
+    "This person has left the building. Probably to avoid paying." : {
+      "comment" : "Person page: message when the person is no longer on the user's People list.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez az ember elhagyta az épületet. Gyanítjuk, hogy a számla elől."
           }
         }
       }

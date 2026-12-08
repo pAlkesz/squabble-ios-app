@@ -3,10 +3,9 @@ import SwiftUI
 /// Every squabble the user is in, and invitations to others, most recent first, laid out like Revolut's
 /// conversation list: cards of big pictures with the date on the right; pinned ones in their own
 /// card at the top. Archived ones live on the account page instead (`ArchivedSquabblesView`),
-/// so this stays the squabbles still going. Pushed from home's tile. Long-pressing one pins or
-/// unpins it.
-/// Its `+` presents the create sheet from this page rather than from home: presented from home,
-/// the zoom out of a pushed page's toolbar button only sometimes happened.
+/// so this stays the squabbles still going. The Squabbles tab's root; home's tile leads here.
+/// Long-pressing one pins or unpins it. Its `+` presents the create sheet from this page, so the
+/// sheet zooms out of this page's own toolbar button.
 struct SquabbleListView: View {
     let currencyCode: String
     let onCreated: (String) -> Void
@@ -20,26 +19,19 @@ struct SquabbleListView: View {
     private static let newSquabbleSource = "newSquabble"
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                if !pinned.isEmpty {
-                    SquabbleListCard(groups: pinned, title: Text("Pinned", comment: "Squabbles list: header above the squabbles the user pinned.")) {
-                        pinButton(for: $0)
-                    }
-                }
-                if !others.isEmpty {
-                    SquabbleListCard(entries: others, title: pinned.isEmpty ? nil : Text("Everything else", comment: "Squabbles list: header above the squabbles that aren't pinned, when some are.")) {
-                        pinButton(for: $0)
-                    }
-                }
+        // Filling the page either way: a scroll view around the placeholder would size it to
+        // its content, not the screen. Nothing until the first answer, so it doesn't flash.
+        ZStack {
+            if groups.hasLoaded, pinned.isEmpty, others.isEmpty {
+                empty
+                    .transition(.opacity)
+            } else if groups.hasLoaded {
+                list
+                    .transition(.opacity)
             }
-            .animation(SquabbleRow.reorder, value: pinned.map(\.id) + others.map(\.id))
-            .padding(16)
-            .frame(maxWidth: 640)
-            .frame(maxWidth: .infinity)
         }
-        // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it.
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .animation(.snappy, value: pinned.isEmpty && others.isEmpty)
         .navigationTitle(Text("Squabbles", comment: "Home: title of the tile listing the user's squabbles."))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -64,6 +56,50 @@ struct SquabbleListView: View {
                     .navigationTransition(.zoom(sourceID: Self.newSquabbleSource, in: transitions))
             }
         }
+    }
+
+    private var empty: some View {
+        SquabblePlaceholder(
+            systemImage: "bubble.left.and.bubble.right",
+            title: Text("No squabbles yet", comment: "Home: title when the user has no squabbles."),
+            message: Text("Suspiciously peaceful around here. Nobody owes anybody anything… yet.", comment: "Home: message when the user has no squabbles.")
+        ) {
+            Button {
+                isCreating = true
+            } label: {
+                Label {
+                    Text("Start a squabble", comment: "Home: button in the empty squabbles tile that opens the create sheet.")
+                } icon: {
+                    Image(systemName: "plus")
+                }
+            }
+            .buttonStyle(.squabblePrimary)
+            .frame(maxWidth: 240)
+            .disabled(session.profile == nil)
+        }
+    }
+
+    private var list: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                if !pinned.isEmpty {
+                    SquabbleListCard(groups: pinned, title: Text("Pinned", comment: "Squabbles list: header above the squabbles the user pinned.")) {
+                        pinButton(for: $0)
+                    }
+                }
+                if !others.isEmpty {
+                    SquabbleListCard(entries: others, title: pinned.isEmpty ? nil : Text("Everything else", comment: "Squabbles list: header above the squabbles that aren't pinned, when some are.")) {
+                        pinButton(for: $0)
+                    }
+                }
+            }
+            .animation(SquabbleRow.reorder, value: pinned.map(\.id) + others.map(\.id))
+            .padding(16)
+            .frame(maxWidth: 640)
+            .frame(maxWidth: .infinity)
+        }
+        // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it.
+        .scrollEdgeEffectStyle(.soft, for: .top)
     }
 
     /// In the order they were pinned is less useful than activity, so both cards sort the same.

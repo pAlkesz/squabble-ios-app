@@ -1,7 +1,6 @@
-/// Everything pushed on home's navigation stack: the squabble list, a squabble, its info page
-/// and all its transactions, or the account and its pages.
+/// Everything pushed on a tab's navigation stack: a squabble, its info page and all its
+/// transactions, a person, or the account and its pages. Every tab can show every page.
 enum HomeRoute: Hashable {
-    case squabbles
     case squabble(id: String)
     case squabbleInfo(id: String)
     case squabbleTransactions(id: String)
@@ -10,6 +9,8 @@ enum HomeRoute: Hashable {
     case invitations
     /// An invitation to the squabble with this id, before joining.
     case invitation(id: String)
+    /// Someone from the People list, by uid.
+    case person(id: String)
     case account(AccountPage)
 
     /// The squabble a page belongs to, if any.
@@ -17,7 +18,7 @@ enum HomeRoute: Hashable {
         switch self {
         // An invitation turns into the squabble itself once joined, on the same page.
         case .squabble(let id), .squabbleInfo(let id), .squabbleTransactions(let id), .squabbleMembers(let id), .invitation(let id): id
-        case .squabbles, .invitations, .account: nil
+        case .invitations, .person, .account: nil
         }
     }
 }

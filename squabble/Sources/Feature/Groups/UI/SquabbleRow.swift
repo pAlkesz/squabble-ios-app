@@ -73,22 +73,10 @@ struct SquabbleRow: View {
         }
     }
 
-    /// Inset a little from the card, so neighbouring tinted rows read as separate.
     @ViewBuilder
     private var tint: some View {
         if let balance, balance.minorUnits != 0, let mood {
-            LinearGradient(
-                stops: [
-                    .init(color: mood.palette.high.opacity(0.55), location: 0),
-                    .init(color: mood.palette.high.opacity(0.18), location: 0.55),
-                    .init(color: mood.palette.high.opacity(0), location: 1),
-                ],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
-            .clipShape(.rect(cornerRadius: SquabbleMetrics.cornerRadius))
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
+            BalanceRowTint(mood: mood)
         }
     }
 

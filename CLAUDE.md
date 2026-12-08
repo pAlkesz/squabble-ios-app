@@ -386,7 +386,7 @@ first real file for it lands, following the layout above. The app target folder 
 `squabble/`; tests live in `squabbleTests/` and `squabbleUITests/` at the repo root.
 
 `ContentView` is the root router: it owns `AuthSession` and switches between
-`OnboardingFlowView` and `HomeView` on its state. There is **no loading screen**: at
+`OnboardingFlowView` and `AppTabView` (the tab bar, with `HomeView` as its first tab) on its state. There is **no loading screen**: at
 launch the splash bird waits for the answer, and afterwards the current screen stays up
 while the next one is worked out (the sign-in button keeps spinning through the profile
 check via `AuthSession.isLoadingProfile`).
@@ -431,9 +431,14 @@ stutters on a device even when the simulator looks smooth.
   models, Firestore/Storage adapters and shared views (`AvatarView`,
   `PaymentMethodEditor`). Account deletion: the app deletes the Auth user, a Cloud Function
   wipes profile data and avatars (and blanks a group's quote of their latest message).
-- **Home, in progress:** `HomeView` follows a Revolut-style layout on `SquabbleBackdrop`,
-  one `NavigationStack` and **no tab bar** (decided Oct 2026: squabbles are pushed from
-  home like conversations; add a `TabView` only once there are 3+ peer destinations).
+- **Tab bar** (Dec 8, 2026; `Feature/Root/AppTabView`): Home · Squabbles · People, a
+  leaderboard to come. It owns the stores (`GroupsStore`, `PeopleStore`, `RatesStore`,
+  `PreferencesStore`) and one `NavigationStack` per tab; every stack pushes any `HomeRoute`
+  through `HomeRouteDestination`, which gives each page its backdrop and hides the tab bar on a
+  squabble's pages. Pushes go onto the current tab (`\.showAccountPage`, `\.closeSquabble`);
+  `\.selectTab` switches tabs (home's Squabbles tile does). Spec: `docs/specs/home.md`, "Tabs".
+- **Home, in progress:** `HomeView` (the Home tab) follows a Revolut-style layout on
+  `SquabbleBackdrop`; squabbles are pushed from it like conversations.
   The avatar, a glass search pill and a `+` for a new squabble are real **toolbar items**
   (search and `+` have no destination yet). Below them `TotalBalanceView`, the net of
   everything owed either way, labelled "Total · <code>": the stored balances
@@ -453,7 +458,7 @@ stutters on a device even when the simulator looks smooth.
   a squabble's name in its bar, to get a balance slider.
 - **Account page:** the borderless 40 pt avatar (toolbar glass hidden) **pushes**
   `AccountView` onto home's stack (decided Oct 2026; it was a sheet, but the photo picker
-  and payment editor then stacked a sheet on a sheet). Home registers every `AccountPage`
+  and payment editor then stacked a sheet on a sheet). `HomeRouteDestination` registers every `AccountPage`
   destination and gives each pushed page its own backdrop — a shared one behind the stack
   would show both pages overlapping mid-push. Account pages use `ProfileBackdrop` — the dark half of
   the brand ramp with a faint glow behind the card — not the balance mood or the bright
@@ -502,7 +507,7 @@ stutters on a device even when the simulator looks smooth.
   `Assets.xcassets/SquabbleArt` framed like personas — on a `SquabbleBackground` gradient), a name with preset
   chips, and a currency. No people at creation (like Revolut), so they're added from the
   squabble later. Home lists the user's squabbles in a Revolut-style `HomeTile` (title inside the card, rows
-  without chevrons; a title chevron and "See all" push the full list), showing the 3 most
+  without chevrons; a title chevron and "See all" switch to the Squabbles tab, whose root is the full list), showing the 3 most
   recently active, from one `array-contains` listener in `GroupsStore`, sorted on the
   device. Rows push `SquabbleView` (Revolut-style: name and subtitle in the bar, picture on
   the right opening `SquabbleInfoView` with the members, "Add a bill" at the bottom) through
@@ -522,10 +527,14 @@ stutters on a device even when the simulator looks smooth.
   your own row, remove (creator only, settled members only, `removeMember`) on the others, open
   invitations below (withdrawn by their sender or the creator, `withdrawInvitation`), and **+**
   zooming open `AddMembersSheet` (Dec 6): share the link (QR, copy,
-  share), the People list (`Feature/People`: `PeopleStore`, owned by home, over
+  share), the People list (`Feature/People`: `PeopleStore`, owned by the tab view, over
   `users/{uid}/people`), an exact handle lookup. Someone on the People list goes straight in
   (`addMember`); anyone else gets an invitation, shown on home's Invitations tile
-  (`SquabbleInvitationsTile`: the newest three, "See all" pushing `SquabbleInvitationsView`, which answers several at once) and among the full list's squabbles by arrival time, each pushing the squabble's own page read-only (`SquabbleView(isInvitation:)`, Messenger-style: the chat but no taps, menus or info link, invited people can read the group) with Decline and Join side by side; joining (`acceptInvitation`) turns it live in place. Every membership change writes a line into the chat (`kind: event`, functions only; chat.md, "Membership lines"). Not yet: the People screen (spec in `docs/specs/people.md`).
+  (`SquabbleInvitationsTile`: the newest three, "See all" pushing `SquabbleInvitationsView`, which answers several at once) and among the full list's squabbles by arrival time, each pushing the squabble's own page read-only (`SquabbleView(isInvitation:)`, Messenger-style: the chat but no taps, menus or info link, invited people can read the group) with Decline and Join side by side; joining (`acceptInvitation`) turns it live in place. Every membership change writes a line into the chat (`kind: event`, functions only; chat.md, "Membership lines"). **People** (Dec 8, 2026, spec `docs/specs/people.md`): the People tab (`PeopleView`)
+  sorts the People list by money (Owes you / You owe / All square) from each shared open squabble's
+  settle-up plan (`PersonStanding`, `PeopleSections`), and a row pushes `PersonPageView`: where
+  you stand with them and the squabbles you share. Archived squabbles count nowhere, home's total
+  included (Dec 8, 2026).
 - Scrolling screens opt into `.scrollEdgeEffectStyle(.soft, for: .top)`: iOS 26's soft
   fade under the bar, which iOS 27 no longer applies by default. Add it to every new
   scrolling page.

@@ -175,9 +175,8 @@ are added afterwards from the squabble.
 
 Laid out like Revolut's group pages (Nov 2026):
 
-- **List** (`SquabbleListView`, from home's tile title or "See all"): a `+` in the bar
-  that zooms the create sheet out of itself (presented by the list page itself: presented from
-  home, the zoom out of a pushed page's button only sometimes happened), and every squabble in one card, most recently active first. Each row has a 56 pt picture, the name and, on the right on the name's line, when it was last active (`ActivityDate`: the time today, the
+- **List** (`SquabbleListView`, the **Squabbles tab**, Dec 8, 2026; home's tile title and "See
+  all" switch to it): a `+` in the bar that zooms the create sheet out of itself, and every squabble in one card, most recently active first. Each row has a 56 pt picture, the name and, on the right on the name's line, when it was last active (`ActivityDate`: the time today, the
   weekday within the last week, then the date, with the year only for earlier years).
   Under the name (`SquabbleRowSummary`, Nov 2026): the latest thing that happened ("You: …",
   "Anna: …", "Anna added “Dinner”", edited, deleted, "deleted a message"); before anything has,
@@ -195,9 +194,9 @@ Laid out like Revolut's group pages (Nov 2026):
   bills". A
   non-zero balance also tints the row (an inset rounded card fading from the left in the
   mood's colour) — an experiment that replaced a ring around the picture. Home's tile uses the
-  same rows with a 48 pt picture. The list is only reachable with at least one squabble
-  (home hides "See all" and the chevron otherwise), so it has no empty state yet; it will
-  need one once leaving or deleting can empty it while it's open.
+  same rows with a 48 pt picture. **Empty** (no open squabbles and no invitations): the
+  thinking bird (`SquabblePlaceholder`), "No squabbles yet", and a white **Start a squabble**
+  button opening the create sheet. Nothing shows before the first answer.
 - **Last activity** is written by whoever acts, in the same batch as the message or bill and
   the `updatedAt` bump, so it shows offline at once and costs no extra read. It stores what
   happened (kind, uid, message or bill id, text or title capped at 120 characters), never a
@@ -318,7 +317,7 @@ under the reasons takes an optional note: trimmed, at most 500 characters, store
   archived. Confirmed first, naming who takes over for the creator. One write: the uid leaves
   `memberIds`, `members[uid].leftAt` is set and, for the creator, `createdBy` passes on
   ("Creator succession"). The last member leaving deletes the squabble instead. The page
-  pops back to wherever the squabble was opened from (home or the full list).
+  pops back to wherever the squabble was opened from (home, the Squabbles tab or a person's page).
 - **Archive** (creator): confirmed first; the prompt says its balances drop out of everyone's total, without
   listing them, and that the squabble moves to the account page. Sets
   `archivedAt`; the composer gives way to an "Archived" note, the tiles are disabled, and

@@ -9,11 +9,17 @@ nonisolated struct HomeTotal: Equatable, Sendable {
     let others: [Money]
 
     init(groups: [SquabbleGroup], uid: String, homeCurrencyCode: String, rates: ExchangeRates?) {
+        self.init(amounts: groups.map { $0.balance(of: uid) }, homeCurrencyCode: homeCurrencyCode, rates: rates)
+    }
+
+    /// Any amounts, in any currencies, added up the same way: what the user and one person owe
+    /// each other across squabbles, say.
+    init(amounts: [Money], homeCurrencyCode: String, rates: ExchangeRates?) {
         var totals: [String: Int64] = [:]
-        for group in groups {
-            let (sum, overflow) = (totals[group.currencyCode] ?? 0)
-                .addingReportingOverflow(group.balance(of: uid).minorUnits)
-            if !overflow { totals[group.currencyCode] = sum }
+        for money in amounts {
+            let (sum, overflow) = (totals[money.currencyCode] ?? 0)
+                .addingReportingOverflow(money.minorUnits)
+            if !overflow { totals[money.currencyCode] = sum }
         }
         let home = Money(minorUnits: totals[homeCurrencyCode] ?? 0, currencyCode: homeCurrencyCode)
         let foreign = totals
