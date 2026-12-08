@@ -4,7 +4,7 @@ import SwiftUI
 struct SquabbleNameField: View {
     let name: String
     let selectedPreset: SquabblePreset?
-    let onChange: (String) -> Void
+    let onChange: @MainActor (String) -> Void
     let onChoose: (SquabblePreset) -> Void
     var isFocused: FocusState<Bool>.Binding
 

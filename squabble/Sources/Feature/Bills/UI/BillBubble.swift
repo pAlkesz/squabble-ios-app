@@ -77,7 +77,7 @@ struct BillBubble: View {
 
     /// Like a deleted message: the line in italics, quiet, with the time in its corner.
     private var deleted: some View {
-        (deletedText.italic() + Text(verbatim: "   " + timeText).font(ChatBubble.timeFont).foregroundStyle(.clear))
+        Text.joined(deletedText.italic(), Text(verbatim: "   " + timeText).font(ChatBubble.timeFont).foregroundStyle(.clear))
             .font(.body)
             .foregroundStyle(.white.opacity(0.6))
             .overlay(alignment: .bottomTrailing) { time }

@@ -51,7 +51,7 @@ struct ChatBubble: View {
     /// The time sits in the bubble's bottom corner: a clear copy at the end of the text keeps
     /// room for it, so short messages put it on the same line and long ones below.
     private func body(text: Text) -> some View {
-        (text + Text(verbatim: "   " + timeText).font(Self.timeFont).foregroundStyle(.clear))
+        Text.joined(text, Text(verbatim: "   " + timeText).font(Self.timeFont).foregroundStyle(.clear))
             .font(.body)
             .overlay(alignment: .bottomTrailing) {
                 timeLabel
