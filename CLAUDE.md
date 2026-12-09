@@ -574,8 +574,8 @@ stutters on a device even when the simulator looks smooth.
   in a `SearchResultsLayer` (a dark tint over the page, which blurs with `blurredUnderSearch`: a
   material's blur doesn't fade, it drops off in one frame). The page owns the field's focus, so
   the ✕ drops the keyboard before the items swap (a field removed while focused takes the
-  keyboard with it, unanimated). Nothing found is a `SquabblePlaceholder` with a magnifying
-  glass. Not `.searchable`: on iPhone it can't sit in the bar
+  keyboard with it, unanimated). Nothing found is a compact `SquabblePlaceholder` with a
+  magnifying glass (`isCompact`: smaller, no entrance animation, centred between bar and keyboard). Not `.searchable`: on iPhone it can't sit in the bar
   (`.toolbarPrincipal` falls back to the drawer under it). Toolbar items take their content's
   natural width, so the page measures itself and passes `ToolbarSearchField.width(in:besideItems:)`;
   a field alone must be centred (principal), as a leading item that wide goes to the overflow

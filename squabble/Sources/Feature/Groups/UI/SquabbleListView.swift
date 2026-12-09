@@ -141,7 +141,8 @@ struct SquabbleListView: View {
                 SquabblePlaceholder(
                     systemImage: "magnifyingglass",
                     title: Text("No squabble by that name", comment: "Squabbles list: title in place of the results when a search finds nothing."),
-                    message: Text("Peaceful, for once. Enjoy it while it lasts.", comment: "Squabbles list: line under the title when a search finds nothing.")
+                    message: Text("Peaceful, for once. Enjoy it while it lasts.", comment: "Squabbles list: line under the title when a search finds nothing."),
+                    isCompact: true
                 )
             } else {
                 ScrollView {

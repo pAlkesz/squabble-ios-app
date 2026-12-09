@@ -8,16 +8,22 @@ struct SquabblePlaceholder<Actions: View>: View {
     let systemImage: String
     let title: Text
     let message: Text
+    /// Inside search results: smaller, still (it comes and goes as someone types), and centred
+    /// in the space between the bar and the keyboard rather than on the screen.
+    var isCompact = false
     @ViewBuilder var actions: Actions
 
     var body: some View {
-        VStack(spacing: 22) {
-            ThinkingBirdView(systemImage: systemImage)
-            VStack(spacing: 8) {
+        VStack(spacing: isCompact ? 14 : 22) {
+            ThinkingBirdView(systemImage: systemImage, animatesIn: !isCompact)
+                // Its picture is laid out by hand at one size, so it's scaled, then framed to match.
+                .scaleEffect(isCompact ? 0.7 : 1)
+                .frame(width: isCompact ? 140 : 200, height: isCompact ? 116 : 166)
+            VStack(spacing: isCompact ? 6 : 8) {
                 title
-                    .font(.system(.title2, design: .rounded, weight: .bold))
+                    .font(.system(isCompact ? .headline : .title2, design: .rounded, weight: .bold))
                 message
-                    .font(.body)
+                    .font(isCompact ? .subheadline : .body)
                     .foregroundStyle(.white.opacity(0.7))
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -32,13 +38,14 @@ struct SquabblePlaceholder<Actions: View>: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // Centred on the screen, not the space under the bar: there it sat ~50 pt low and
         // read as off-centre. Not the keyboard's area, which it should still make way for.
-        .ignoresSafeArea(.container, edges: .vertical)
+        // Compact, with the keyboard up, the space left is what it's centred in.
+        .ignoresSafeArea(.container, edges: isCompact ? [] : .vertical)
     }
 }
 
 extension SquabblePlaceholder where Actions == EmptyView {
-    init(systemImage: String, title: Text, message: Text) {
-        self.init(systemImage: systemImage, title: title, message: message) { EmptyView() }
+    init(systemImage: String, title: Text, message: Text, isCompact: Bool = false) {
+        self.init(systemImage: systemImage, title: title, message: message, isCompact: isCompact) { EmptyView() }
     }
 }
 

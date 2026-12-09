@@ -8,7 +8,14 @@ struct ThinkingBirdView: View {
     let systemImage: String
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var stage = 0
+    @State private var stage: Int
+
+    /// `animatesIn: false` shows it whole at once, for a placeholder that comes and goes as
+    /// someone types.
+    init(systemImage: String, animatesIn: Bool = true) {
+        self.systemImage = systemImage
+        _stage = State(initialValue: animatesIn ? 0 : Self.finalStage)
+    }
 
     var body: some View {
         // Laid out by hand in a fixed frame: the bubble's place depends on where the bird's
@@ -42,6 +49,8 @@ struct ThinkingBirdView: View {
         .accessibilityHidden(true)
         .task { await play() }
     }
+
+    private static var finalStage: Int { 2 + trail.count }
 
     private static let trail: [(center: CGPoint, size: CGFloat)] = [
         (CGPoint(x: 110, y: 82), 6),

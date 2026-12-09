@@ -166,7 +166,8 @@ struct PeopleView: View {
                 SquabblePlaceholder(
                     systemImage: "magnifyingglass",
                     title: Text("Nobody by that name", comment: "People: title in place of the results when a search finds no one."),
-                    message: Text("Suspicious. Try their @handle.", comment: "People: line under the title when a search finds no one.")
+                    message: Text("Suspicious. Try their @handle.", comment: "People: line under the title when a search finds no one."),
+                    isCompact: true
                 )
             } else {
                 searchResultsList(entries)
