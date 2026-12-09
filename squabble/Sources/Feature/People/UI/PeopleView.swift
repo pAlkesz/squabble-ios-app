@@ -49,22 +49,22 @@ struct PeopleView: View {
         .animation(.snappy, value: peopleList.isEmpty)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            // Alone it's centred, the only slot that lets it span the bar; beside the ✕ it's
-            // leading, so it reaches from the edge to the button.
-            if isSearchActive {
-                ToolbarItem(placement: .topBarLeading) {
+            // Centred, the only slot that lets a field span the bar when nothing's beside it. The
+            // ✕ shares the item rather than taking the trailing slot: moving the field between
+            // slots makes it a new view, so it popped to full width instead of stretching.
+            ToolbarItem(placement: .principal) {
+                HStack(spacing: 12) {
                     searchField
+                    if isSearchActive {
+                        SearchCloseButton(text: $query, isActive: $isSearchActive, isFocused: $isSearchFocused)
+                            .frame(width: 44, height: 44)
+                            .contentShape(.circle)
+                            .glassEffect(.regular.interactive(), in: .circle)
+                            .transition(.scale(scale: 0.5).combined(with: .opacity))
+                    }
                 }
-                .sharedBackgroundVisibility(.hidden)
-                ToolbarItem(placement: .topBarTrailing) {
-                    SearchCloseButton(text: $query, isActive: $isSearchActive, isFocused: $isSearchFocused)
-                }
-            } else {
-                ToolbarItem(placement: .principal) {
-                    searchField
-                }
-                .sharedBackgroundVisibility(.hidden)
             }
+            .sharedBackgroundVisibility(.hidden)
         }
         .squabbleToast($toast)
         .sheet(item: $settlingUp) { person in

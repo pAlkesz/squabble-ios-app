@@ -579,7 +579,9 @@ stutters on a device even when the simulator looks smooth.
   (`.toolbarPrincipal` falls back to the drawer under it). Toolbar items take their content's
   natural width, so the page measures itself and passes `ToolbarSearchField.width(in:besideItems:)`;
   a field alone must be centred (principal), as a leading item that wide goes to the overflow
-  menu, and a principal field doesn't report focus, so the tap starts the search.
+  menu, so there (People) the ✕ shares the field's item: moving the field between slots makes it a
+  new view that can't animate its width. A principal field doesn't report focus, so the tap starts
+  the search and the ✕ resigns the keyboard through UIKit.
 
 - **A `+` in the toolbar zooms its sheet out of itself:** `.matchedTransitionSource(id:in:)` on
   the toolbar item, `.navigationTransition(.zoom(sourceID:in:))` on the sheet's content. Sheets
