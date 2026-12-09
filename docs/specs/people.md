@@ -89,6 +89,10 @@ money goes, and recency is what a long list is scanned by.
   each with its total in the home currency in its mood colour; a side nobody is on isn't
   shown. Tapping a side filters the list to those people, biggest amount first; tapping it
   again, or nobody being left on that side, clears the filter.
+- **Filter** (Dec 9, 2026): a filter button right of the search pill (`BalanceFilterMenu`) with
+  **All**, **Unsettled** (owing either way), **You owe** and **Owed to you**; the one in force is
+  ticked, choices with nobody are disabled, and the icon fills while a filter is on. It's the
+  same filter as the strip (`BalanceFilter`): picking a side there ticks it here.
 - **Pinned** people first, then **Everyone else** (that header only when some are pinned),
   each by the latest activity in an open squabble the two share, or else when they last shared
   one (`lastSharedAt`). Pins are private and roam: `users/{uid}/private/preferences.pinnedPersonIds`
@@ -105,7 +109,7 @@ money goes, and recency is what a long list is scanned by.
   waits for it.
 - **Search** (Revolut-style, Dec 8, 2026): a glass "Search" pill spanning the bar where the title
   would be (`ToolbarSearchField`; the tab bar already names the page, so there's no title).
-  Tapping it starts the search: a ✕ comes in beside it, the hint becomes "Name or @handle", and
+  Tapping it starts the search: the filter button turns into a ✕, the hint becomes "Name or @handle", and
   results show over the page on a dark layer, the page blurred beneath (`SearchResultsLayer`), so the list below
   keeps its place and filter. Everyone at first (pinned first), then matches by display name or
   handle, ignoring case and accents (`PeopleSearch`), by recency, without the strip; rows swipe

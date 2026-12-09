@@ -3,7 +3,7 @@ import SwiftUI
 /// The People tab (docs/specs/people.md, "The People screen"): everyone the user has squabbled
 /// with, like a conversation list. Pinned people first, then everyone else, each by their latest
 /// shared activity; above them a strip with what's owed either way, which filters the list to
-/// those people. Rows push the person's page; swipes and a long press pin, settle up and remind
+/// those people, as does the bar's filter menu (`BalanceFilterMenu`, Unsettled too). Rows push the person's page; swipes and a long press pin, settle up and remind
 /// without opening it. A `List`, because swipe actions only exist there. Costs no reads of its
 /// own: the balances come from the squabbles home already listens to (a swipe that nudges reads
 /// what a person's page would, for the nudge's level).
@@ -17,7 +17,7 @@ struct PeopleView: View {
     @State private var isSearchActive = false
     @FocusState private var isSearchFocused: Bool
     @State private var pageWidth: CGFloat = 0
-    @State private var filter: PeopleList.Filter?
+    @State private var filter: BalanceFilter?
     @State private var settlingUp: Person?
     @State private var reminding: Person?
     /// What went on with the person a swipe acts on, for their nudges' levels.
@@ -46,25 +46,25 @@ struct PeopleView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { pageWidth = $0 }
+        // Nobody left on that side: back to everything, so the menu and icon don't claim a filter.
+        .onChange(of: peopleList.filter == nil) { _, isCleared in
+            if isCleared { filter = nil }
+        }
         .animation(.snappy, value: peopleList.isEmpty)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            // Centred, the only slot that lets a field span the bar when nothing's beside it. The
-            // ✕ shares the item rather than taking the trailing slot: moving the field between
-            // slots makes it a new view, so it popped to full width instead of stretching.
-            ToolbarItem(placement: .principal) {
-                HStack(spacing: 12) {
-                    searchField
-                    if isSearchActive {
-                        SearchCloseButton(text: $query, isActive: $isSearchActive, isFocused: $isSearchFocused)
-                            .frame(width: 44, height: 44)
-                            .contentShape(.circle)
-                            .glassEffect(.regular.interactive(), in: .circle)
-                            .transition(.scale(scale: 0.5).combined(with: .opacity))
-                    }
-                }
+            ToolbarItem(placement: .topBarLeading) {
+                searchField
             }
             .sharedBackgroundVisibility(.hidden)
+            // The filter and the ✕ take turns in one slot, so the bar morphs one into the other.
+            ToolbarItem(placement: .topBarTrailing) {
+                if isSearchActive {
+                    SearchCloseButton(text: $query, isActive: $isSearchActive, isFocused: $isSearchFocused)
+                } else {
+                    BalanceFilterMenu(filter: $filter, available: peopleList.availableFilters)
+                }
+            }
         }
         .squabbleToast($toast)
         .sheet(item: $settlingUp) { person in
@@ -144,7 +144,7 @@ struct PeopleView: View {
             text: $query,
             isActive: $isSearchActive,
             activePrompt: Text("Name or @handle", comment: "Add people sheet: placeholder of the search field."),
-            width: ToolbarSearchField.width(in: pageWidth, besideItems: isSearchActive ? 1 : 0),
+            width: ToolbarSearchField.width(in: pageWidth, besideItems: 1),
             isFocused: $isSearchFocused
         )
     }
@@ -239,10 +239,10 @@ struct PeopleView: View {
         HStack(spacing: 10) {
             if peopleList.owedCount > 0 {
                 chip(
-                    .owesYou,
+                    .owedToYou,
                     title: Text("Owed to you", comment: "People: the strip's side with what everyone owes the user; tapping it shows only them."),
                     total: peopleList.owedTotal,
-                    isSelected: peopleList.filter == .owesYou
+                    isSelected: peopleList.filter == .owedToYou
                 )
             }
             if peopleList.owingCount > 0 {
@@ -256,7 +256,7 @@ struct PeopleView: View {
         }
     }
 
-    private func chip(_ side: PeopleList.Filter, title: Text, total: HomeTotal, isSelected: Bool) -> some View {
+    private func chip(_ side: BalanceFilter, title: Text, total: HomeTotal, isSelected: Bool) -> some View {
         Button {
             withAnimation(.snappy) { filter = isSelected ? nil : side }
         } label: {

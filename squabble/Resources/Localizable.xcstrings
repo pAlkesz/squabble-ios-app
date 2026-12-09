@@ -566,6 +566,17 @@
         }
       }
     },
+    "All" : {
+      "comment" : "Filter menu: shows everything, no filter.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mind"
+          }
+        }
+      }
+    },
     "Chronic “I’ll get you next time”" : {
       "comment" : "Person page: status for someone who needs many reminders, or still owes after the pettiest one.",
       "localizations" : {
@@ -606,6 +617,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stílusosan késik"
+          }
+        }
+      }
+    },
+    "Filter" : {
+      "comment" : "Filter menu: VoiceOver label of the button that narrows the list by balance.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szűrés"
           }
         }
       }
@@ -5638,6 +5660,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Levéve"
+          }
+        }
+      }
+    },
+    "Unsettled" : {
+      "comment" : "Filter menu: only what has money owed either way.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rendezetlen"
           }
         }
       }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A search field for a tab root's principal toolbar slot, drawn like home's search pill and
+/// A search field for a tab root's toolbar, drawn like home's search pill and
 /// filling the bar. Revolut-style: focusing it makes the search active, the hint turns into what
 /// it searches, and the page swaps its other toolbar items for a `SearchCloseButton` and shows
 /// results over itself (`SearchResultsLayer`). Only that button ends the search, so scrolling
@@ -63,12 +63,12 @@ struct ToolbarSearchField: View {
         }
     }
 
-    /// What's left of a page `pageWidth` wide for a field beside `items` glass buttons (44 pt
-    /// each, 12 pt apart) inside the bar's 16 pt margins. A centred field counts the buttons on
-    /// both sides, as the bar keeps it centred. Alone in the bar it has to be centred
-    /// (principal): a leading item that wide goes into the bar's overflow menu.
+    /// What's left of a page `pageWidth` wide for a leading field beside `items` glass buttons
+    /// (44 pt each, 12 pt apart) inside the bar's 16 pt margins. Two buttons share one capsule a
+    /// little wider than that, and a field that leaves the bar too little room goes into its
+    /// overflow menu along with the buttons, so they get some slack (measured on iOS 27).
     static func width(in pageWidth: CGFloat, besideItems items: Int) -> CGFloat {
-        max(120, pageWidth - 2 * 16 - CGFloat(items) * (44 + 12))
+        max(120, pageWidth - 2 * 16 - CGFloat(items) * (44 + 12) - (items > 1 ? 14 : 0))
     }
 
     private func activate() {

@@ -3,14 +3,9 @@ import Foundation
 /// What the People tab lists (docs/specs/people.md, "The People screen"): the people the user
 /// pinned, then everyone else, each by when the two last had something going on in a squabble
 /// they share, like a conversation list. Filtered to who owes the user (or whom the user owes),
-/// it's one list, biggest amount first; searching, one list by recency. The strip's totals are
+/// it's one list, biggest amount first (`BalanceFilter`, from the strip or the filter menu); searching, one list by recency. The strip's totals are
 /// everyone's, whatever is filtered.
 nonisolated struct PeopleList: Equatable, Sendable {
-    enum Filter: Equatable, Sendable {
-        case owesYou
-        case youOwe
-    }
-
     struct Entry: Identifiable, Equatable, Sendable {
         let person: Person
         /// Nil when they share no open squabble any more.
@@ -26,6 +21,15 @@ nonisolated struct PeopleList: Equatable, Sendable {
         var direction: PersonStanding.Direction {
             standing?.direction ?? .square
         }
+
+        /// Which way the money flows, as `BalanceFilter` reads it: positive when they owe the user.
+        var sign: Int64 {
+            switch direction {
+            case .owesYou: 1
+            case .youOwe: -1
+            case .square: 0
+            }
+        }
     }
 
     let pinned: [Entry]
@@ -35,7 +39,9 @@ nonisolated struct PeopleList: Equatable, Sendable {
     let owedCount: Int
     let owingCount: Int
     /// The filter in force: none when nobody is on that side any more.
-    let filter: Filter?
+    let filter: BalanceFilter?
+    /// The filters that would show someone.
+    let availableFilters: Set<BalanceFilter>
 
     var isEmpty: Bool { pinned.isEmpty && others.isEmpty }
 
@@ -44,7 +50,7 @@ nonisolated struct PeopleList: Equatable, Sendable {
         groups: [SquabbleGroup],
         uid: String,
         pinnedIDs: Set<String> = [],
-        filter: Filter? = nil,
+        filter: BalanceFilter? = nil,
         query: String = "",
         homeCurrencyCode: String,
         rates: ExchangeRates?
@@ -70,18 +76,16 @@ nonisolated struct PeopleList: Equatable, Sendable {
         owedCount = owed.count
         owingCount = owing.count
 
-        let filter: Filter? = switch filter {
-        case .owesYou where !owed.isEmpty: .owesYou
-        case .youOwe where !owing.isEmpty: .youOwe
-        default: nil
-        }
+        let signs = entries.map(\.sign)
+        availableFilters = Set(BalanceFilter.allCases.filter { option in signs.contains(where: option.matches) })
+        let filter = BalanceFilter.effective(filter, balances: signs)
         self.filter = filter
         let matches = Set(PeopleSearch.filter(entries.map(\.person), query: query).map(\.id))
         let found = entries.filter { matches.contains($0.id) }
         if let filter {
             pinned = []
             others = found
-                .filter { $0.direction == (filter == .owesYou ? .owesYou : .youOwe) }
+                .filter { filter.matches($0.sign) }
                 .sorted(by: Self.largestFirst)
         } else if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             pinned = []

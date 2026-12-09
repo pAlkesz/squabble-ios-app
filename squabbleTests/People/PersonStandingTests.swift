@@ -73,7 +73,7 @@ struct PeopleListTests {
         return group
     }
 
-    private func list(_ people: [Person], _ groups: [SquabbleGroup], pinned: Set<String> = [], filter: PeopleList.Filter? = nil, query: String = "") -> PeopleList {
+    private func list(_ people: [Person], _ groups: [SquabbleGroup], pinned: Set<String> = [], filter: BalanceFilter? = nil, query: String = "") -> PeopleList {
         PeopleList(people: people, groups: groups, uid: "me", pinnedIDs: pinned, filter: filter, query: query, homeCurrencyCode: "EUR", rates: nil)
     }
 
@@ -105,14 +105,28 @@ struct PeopleListTests {
             squabble("c", ["me": -50, "cili": 50], at: 300),
         ]
         let people = [person("anna"), person("bob"), person("cili")]
-        let owed = list(people, groups, pinned: ["anna"], filter: .owesYou)
+        let owed = list(people, groups, pinned: ["anna"], filter: .owedToYou)
         #expect(owed.pinned.isEmpty)
         #expect(owed.others.map(\.id) == ["bob", "anna"])
         #expect(list(people, groups, filter: .youOwe).others.map(\.id) == ["cili"])
         let settled = [squabble("a", ["me": 0, "anna": 0])]
-        let none = list(people, settled, filter: .owesYou)
+        let none = list(people, settled, filter: .owedToYou)
         #expect(none.filter == nil)
         #expect(none.others.count == 3)
+    }
+
+    @Test func unsettledIsEveryoneOwingEitherWay() {
+        let groups = [
+            squabble("a", ["me": 100, "anna": -100], at: 400),
+            squabble("b", ["me": 0, "bob": 0], at: 100),
+            squabble("c", ["me": -50, "cili": 50], at: 300),
+        ]
+        let people = [person("anna"), person("bob"), person("cili")]
+        let unsettled = list(people, groups, filter: .unsettled)
+        #expect(unsettled.others.map(\.id) == ["anna", "cili"])
+        #expect(unsettled.availableFilters == [.unsettled, .youOwe, .owedToYou])
+        let owedOnly = list(people, [squabble("a", ["me": 100, "anna": -100])])
+        #expect(owedOnly.availableFilters == [.unsettled, .owedToYou])
     }
 
     @Test func searchingIsOneListByRecency() {

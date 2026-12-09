@@ -295,11 +295,16 @@ pointing at the row that asked for it.
   rest, each most recently active first. Long-pressing an open squabble there gives a menu
   with **Pin to favourites** / **Unpin from favourites**; home's tile has no menu. Home's tile stays the 3 most recently active.
 - **Search** (Dec 8, 2026): a glass "Search" pill in the full list's bar in place of a title,
-  from the edge to the `+` (`ToolbarSearchField`). Tapping it swaps the `+` for a ✕, the hint
+  from the edge to the filter and `+` (`ToolbarSearchField`). Tapping it swaps both for a ✕, the hint
   becomes "Squabble name", and the results show over the page (`SearchResultsLayer`, as on
   People): one card of everything still going by activity, invitations included, narrowed by
   name, ignoring case and accents (`SquabbleSearch`). Nothing found shows the thinking bird with a
   magnifying glass: "No squabble by that name", "Peaceful, for once. Enjoy it while it lasts."
+- **Filter** (Dec 9, 2026): a filter button between the search pill and the `+`
+  (`BalanceFilterMenu`, as on People): **All**, **Unsettled**, **You owe**, **Owed to you**, by the
+  user's balance in each squabble. It narrows both cards; invitations, which have no balance,
+  show under All only. Choices with nothing are disabled, and a filter left with nothing falls
+  back to All.
 - A pin to a squabble the user is no longer in is ignored, and dropped the next time the
   pins are written.
 

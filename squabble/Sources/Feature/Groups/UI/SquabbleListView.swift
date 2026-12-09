@@ -16,6 +16,7 @@ struct SquabbleListView: View {
     @State private var isCreating = false
     @State private var query = ""
     @State private var isSearchActive = false
+    @State private var filter: BalanceFilter?
     @FocusState private var isSearchFocused: Bool
     @State private var pageWidth: CGFloat = 0
     @Namespace private var transitions
@@ -43,26 +44,34 @@ struct SquabbleListView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { pageWidth = $0 }
+        // Nobody left on that side: back to everything, so the menu and icon don't claim a filter.
+        .onChange(of: activeFilter == nil) { _, isCleared in
+            if isCleared { filter = nil }
+        }
         .animation(.snappy, value: pinned.isEmpty && others.isEmpty)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            // Leading rather than principal, so it can reach from the edge to the + or ✕.
+            // Leading rather than principal, so it can reach from the edge to the buttons or ✕.
             ToolbarItem(placement: .topBarLeading) {
                 ToolbarSearchField(
                     text: $query,
                     isActive: $isSearchActive,
                     activePrompt: Text("Squabble name", comment: "Squabbles list: placeholder of the search field once focused; squabbles are found by name."),
-                    width: ToolbarSearchField.width(in: pageWidth, besideItems: 1),
+                    width: ToolbarSearchField.width(in: pageWidth, besideItems: isSearchActive ? 1 : 2),
                     isFocused: $isSearchFocused
                 )
             }
             .sharedBackgroundVisibility(.hidden)
 
-            if isSearchActive {
-                ToolbarItem(placement: .topBarTrailing) {
+            // The filter and the ✕ take turns in one slot, so the bar morphs one into the other.
+            ToolbarItem(placement: .topBarTrailing) {
+                if isSearchActive {
                     SearchCloseButton(text: $query, isActive: $isSearchActive, isFocused: $isSearchFocused)
+                } else {
+                    BalanceFilterMenu(filter: $filter, available: availableFilters)
                 }
-            } else {
+            }
+            if !isSearchActive {
                 ToolbarItem(placement: .topBarTrailing) {
                     // A styled label: toolbar buttons take the accent colour and ignore `.tint`.
                     Button {
@@ -161,12 +170,35 @@ struct SquabbleListView: View {
 
     /// In the order they were pinned is less useful than activity, so both cards sort the same.
     private var pinned: [SquabbleGroup] {
-        groups.openGroups.filter { preferences.isPinned($0.id) }
+        filtered.filter { preferences.isPinned($0.id) }
     }
 
-    /// Invitations sit among them by when they arrived; they can't be pinned.
+    /// Invitations sit among them by when they arrived; they can't be pinned, and have no
+    /// balance, so a filter leaves them out.
     private var others: [SquabbleListEntry] {
-        SquabbleListEntry.merging(groups.openGroups.filter { !preferences.isPinned($0.id) }, groups.invitations)
+        SquabbleListEntry.merging(
+            filtered.filter { !preferences.isPinned($0.id) },
+            activeFilter == nil ? groups.invitations : []
+        )
+    }
+
+    private var filtered: [SquabbleGroup] {
+        guard let activeFilter else { return groups.openGroups }
+        return groups.openGroups.filter { activeFilter.matches(balance(in: $0)) }
+    }
+
+    /// The filter, unless nothing is on that side any more.
+    private var activeFilter: BalanceFilter? {
+        BalanceFilter.effective(filter, balances: groups.openGroups.map(balance(in:)))
+    }
+
+    private var availableFilters: Set<BalanceFilter> {
+        let balances = groups.openGroups.map(balance(in:))
+        return Set(BalanceFilter.allCases.filter { option in balances.contains(where: option.matches) })
+    }
+
+    private func balance(in group: SquabbleGroup) -> Int64 {
+        group.balance(of: session.user?.id ?? "").minorUnits
     }
 
     private func pinButton(for group: SquabbleGroup) -> some View {

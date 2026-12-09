@@ -577,11 +577,11 @@ stutters on a device even when the simulator looks smooth.
   keyboard with it, unanimated). Nothing found is a compact `SquabblePlaceholder` with a
   magnifying glass (`isCompact`: smaller, no entrance animation, centred between bar and keyboard). Not `.searchable`: on iPhone it can't sit in the bar
   (`.toolbarPrincipal` falls back to the drawer under it). Toolbar items take their content's
-  natural width, so the page measures itself and passes `ToolbarSearchField.width(in:besideItems:)`;
-  a field alone must be centred (principal), as a leading item that wide goes to the overflow
-  menu, so there (People) the ✕ shares the field's item: moving the field between slots makes it a
-  new view that can't animate its width. A principal field doesn't report focus, so the tap starts
-  the search and the ✕ resigns the keyboard through UIKit.
+  natural width, so the page measures itself and passes `ToolbarSearchField.width(in:besideItems:)`.
+  The field is a leading item beside at least one button (a leading item as wide as the bar goes
+  to the overflow menu; centred, as principal, it can't animate into a leading one), and the ✕
+  takes the place of the first button inside the same `ToolbarItem`, so the bar morphs it with its
+  own animation. Both tabs' first button is a `BalanceFilterMenu`.
 
 - **A `+` in the toolbar zooms its sheet out of itself:** `.matchedTransitionSource(id:in:)` on
   the toolbar item, `.navigationTransition(.zoom(sourceID:in:))` on the sheet's content. Sheets
