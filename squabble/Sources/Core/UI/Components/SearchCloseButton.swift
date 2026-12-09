@@ -5,13 +5,20 @@ import SwiftUI
 struct SearchCloseButton: View {
     @Binding var text: String
     @Binding var isActive: Bool
+    /// The field's focus, shared through the page.
+    var isFocused: FocusState<Bool>.Binding
 
     var body: some View {
         // A styled label: toolbar buttons take the accent colour and ignore `.tint`.
         Button {
-            withAnimation(.snappy) {
-                text = ""
-                isActive = false
+            // The keyboard goes first: ending the search swaps the toolbar items, and a field
+            // removed while focused takes the keyboard with it in one frame instead of a slide.
+            isFocused.wrappedValue = false
+            Task { @MainActor in
+                withAnimation(.snappy) {
+                    text = ""
+                    isActive = false
+                }
             }
         } label: {
             Image(systemName: "xmark")

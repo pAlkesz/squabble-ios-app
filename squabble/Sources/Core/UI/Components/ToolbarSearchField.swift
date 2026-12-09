@@ -14,8 +14,8 @@ struct ToolbarSearchField: View {
     /// Set from outside: a toolbar item takes its content's natural width, so `maxWidth:
     /// .infinity` would shrink it to the prompt instead (see `width(in:besideItems:)`).
     let width: CGFloat
-
-    @FocusState private var isFocused: Bool
+    /// Owned by the page, so its `SearchCloseButton` can drop the keyboard first.
+    var isFocused: FocusState<Bool>.Binding
 
     var body: some View {
         HStack(spacing: 10) {
@@ -25,7 +25,7 @@ struct ToolbarSearchField: View {
             TextField(text: $text, prompt: prompt.foregroundStyle(.white.opacity(0.75))) {
                 prompt
             }
-            .focused($isFocused)
+            .focused(isFocused)
             .submitLabel(.search)
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
@@ -46,20 +46,20 @@ struct ToolbarSearchField: View {
         .frame(width: width, height: 40)
         .contentShape(.capsule)
         // The tap starts the search too: a field in the bar's centred slot doesn't report its
-        // focus to `isFocused` (Squabbles' leading one does).
+        // focus (Squabbles' leading one does).
         .simultaneousGesture(TapGesture().onEnded { activate() })
         // Its own glass: the page hides the bar's shared one behind it.
         .glassEffect(.regular.interactive(), in: .capsule)
-        .onChange(of: isFocused) { _, focused in
+        .onChange(of: isFocused.wrappedValue) { _, focused in
             if focused { activate() }
         }
         .onChange(of: isActive) { _, active in
-            if !active { isFocused = false }
+            if !active { isFocused.wrappedValue = false }
         }
         // A page may move the field to another toolbar slot as the search starts, which makes
         // it a new view: keep the keyboard up.
         .onAppear {
-            if isActive { isFocused = true }
+            if isActive { isFocused.wrappedValue = true }
         }
     }
 
@@ -72,7 +72,7 @@ struct ToolbarSearchField: View {
     }
 
     private func activate() {
-        isFocused = true
+        isFocused.wrappedValue = true
         guard !isActive else { return }
         withAnimation(.snappy) { isActive = true }
     }

@@ -16,6 +16,7 @@ struct SquabbleListView: View {
     @State private var isCreating = false
     @State private var query = ""
     @State private var isSearchActive = false
+    @FocusState private var isSearchFocused: Bool
     @State private var pageWidth: CGFloat = 0
     @Namespace private var transitions
 
@@ -25,13 +26,16 @@ struct SquabbleListView: View {
         // Filling the page either way: a scroll view around the placeholder would size it to
         // its content, not the screen. Nothing until the first answer, so it doesn't flash.
         ZStack {
-            if groups.hasLoaded, pinned.isEmpty, others.isEmpty {
-                empty
-                    .transition(.opacity)
-            } else if groups.hasLoaded {
-                list
-                    .transition(.opacity)
+            Group {
+                if groups.hasLoaded, pinned.isEmpty, others.isEmpty {
+                    empty
+                        .transition(.opacity)
+                } else if groups.hasLoaded {
+                    list
+                        .transition(.opacity)
+                }
             }
+            .blurredUnderSearch(isSearchActive)
             if isSearchActive {
                 SearchResultsLayer { searchResults }
                     .transition(.opacity)
@@ -48,14 +52,15 @@ struct SquabbleListView: View {
                     text: $query,
                     isActive: $isSearchActive,
                     activePrompt: Text("Squabble name", comment: "Squabbles list: placeholder of the search field once focused; squabbles are found by name."),
-                    width: ToolbarSearchField.width(in: pageWidth, besideItems: 1)
+                    width: ToolbarSearchField.width(in: pageWidth, besideItems: 1),
+                    isFocused: $isSearchFocused
                 )
             }
             .sharedBackgroundVisibility(.hidden)
 
             if isSearchActive {
                 ToolbarItem(placement: .topBarTrailing) {
-                    SearchCloseButton(text: $query, isActive: $isSearchActive)
+                    SearchCloseButton(text: $query, isActive: $isSearchActive, isFocused: $isSearchFocused)
                 }
             } else {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -131,26 +136,26 @@ struct SquabbleListView: View {
     private var searchResults: some View {
         let results = SquabbleListEntry.merging(groups.openGroups, groups.invitations)
             .filter { SquabbleSearch.matches($0.name, query: query) }
-        return ScrollView {
-            Group {
-                if results.isEmpty {
-                    Text("No squabble by that name. Peaceful, for once.", comment: "Squabbles list: in place of the list when a search finds nothing.")
-                        .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.7))
-                        .padding(.horizontal, 16)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                } else {
+        return ZStack {
+            if results.isEmpty {
+                SquabblePlaceholder(
+                    systemImage: "magnifyingglass",
+                    title: Text("No squabble by that name", comment: "Squabbles list: title in place of the results when a search finds nothing."),
+                    message: Text("Peaceful, for once. Enjoy it while it lasts.", comment: "Squabbles list: line under the title when a search finds nothing.")
+                )
+            } else {
+                ScrollView {
                     SquabbleListCard(entries: results) {
                         pinButton(for: $0)
                     }
+                    .padding(16)
+                    .frame(maxWidth: 640)
+                    .frame(maxWidth: .infinity)
                 }
+                .scrollEdgeEffectStyle(.soft, for: .top)
+                .scrollDismissesKeyboard(.immediately)
             }
-            .padding(16)
-            .frame(maxWidth: 640)
-            .frame(maxWidth: .infinity)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
-        .scrollDismissesKeyboard(.immediately)
     }
 
     /// In the order they were pinned is less useful than activity, so both cards sort the same.

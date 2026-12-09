@@ -298,7 +298,8 @@ pointing at the row that asked for it.
   from the edge to the `+` (`ToolbarSearchField`). Tapping it swaps the `+` for a ✕, the hint
   becomes "Squabble name", and the results show over the page (`SearchResultsLayer`, as on
   People): one card of everything still going by activity, invitations included, narrowed by
-  name, ignoring case and accents (`SquabbleSearch`). Nothing found says so in a line.
+  name, ignoring case and accents (`SquabbleSearch`). Nothing found shows the thinking bird with a
+  magnifying glass: "No squabble by that name", "Peaceful, for once. Enjoy it while it lasts."
 - A pin to a squabble the user is no longer in is ignored, and dropped the next time the
   pins are written.
 

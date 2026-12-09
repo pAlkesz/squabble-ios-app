@@ -643,24 +643,24 @@
         }
       }
     },
-    "No squabble by that name. Peaceful, for once." : {
-      "comment" : "Squabbles list: in place of the list when a search finds nothing.",
+    "No squabble by that name" : {
+      "comment" : "Squabbles list: title in place of the results when a search finds nothing.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nincs ilyen nevű veszekedés. Most az egyszer béke van."
+            "value" : "Nincs ilyen nevű veszekedés"
           }
         }
       }
     },
-    "Nobody by that name. Suspicious." : {
-      "comment" : "People: in place of the list when a search finds no one.",
+    "Nobody by that name" : {
+      "comment" : "People: title in place of the results when a search finds no one.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nincs ilyen nevű ismerősöd. Gyanús."
+            "value" : "Nincs ilyen nevű ismerősöd"
           }
         }
       }
@@ -742,6 +742,17 @@
         }
       }
     },
+    "Peaceful, for once. Enjoy it while it lasts." : {
+      "comment" : "Squabbles list: line under the title when a search finds nothing.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Most az egyszer béke van. Élvezd, amíg tart."
+          }
+        }
+      }
+    },
     "Pin" : {
       "comment" : "People: swipe action that keeps a person at the top of the list.",
       "localizations" : {
@@ -815,6 +826,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Veszekedj vele"
+          }
+        }
+      }
+    },
+    "Suspicious. Try their @handle." : {
+      "comment" : "People: line under the title when a search finds no one.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gyanús. Próbáld a @felhasználónevével."
           }
         }
       }

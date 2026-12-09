@@ -106,10 +106,11 @@ money goes, and recency is what a long list is scanned by.
 - **Search** (Revolut-style, Dec 8, 2026): a glass "Search" pill spanning the bar where the title
   would be (`ToolbarSearchField`; the tab bar already names the page, so there's no title).
   Tapping it starts the search: a ✕ comes in beside it, the hint becomes "Name or @handle", and
-  results show over the page on a dark frosted layer (`SearchResultsLayer`), so the list below
+  results show over the page on a dark layer, the page blurred beneath (`SearchResultsLayer`), so the list below
   keeps its place and filter. Everyone at first (pinned first), then matches by display name or
   handle, ignoring case and accents (`PeopleSearch`), by recency, without the strip; rows swipe
-  as on the list. Only the ✕ ends it. Nothing found says so in a line.
+  as on the list. Only the ✕ ends it. Nothing found shows the thinking bird with a magnifying
+  glass: "Nobody by that name", "Suspicious. Try their @handle."
 - The settle-up-plan footnote is on a person's page only: on a long list nobody would see it.
 - Tapping a row pushes the person's page.
 - **Empty:** the thinking bird (`SquabblePlaceholder`), "No people yet".

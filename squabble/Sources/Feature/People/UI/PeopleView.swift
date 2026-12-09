@@ -15,6 +15,7 @@ struct PeopleView: View {
     @Environment(AuthSession.self) private var session
     @State private var query = ""
     @State private var isSearchActive = false
+    @FocusState private var isSearchFocused: Bool
     @State private var pageWidth: CGFloat = 0
     @State private var filter: PeopleList.Filter?
     @State private var settlingUp: Person?
@@ -28,13 +29,16 @@ struct PeopleView: View {
         // Filling the page either way: a scroll view around the placeholder would size it to
         // its content, not the screen.
         ZStack {
-            if people.hasLoaded, peopleList.isEmpty {
-                empty
-                    .transition(.opacity)
-            } else if people.hasLoaded {
-                list
-                    .transition(.opacity)
+            Group {
+                if people.hasLoaded, peopleList.isEmpty {
+                    empty
+                        .transition(.opacity)
+                } else if people.hasLoaded {
+                    list
+                        .transition(.opacity)
+                }
             }
+            .blurredUnderSearch(isSearchActive)
             if isSearchActive {
                 SearchResultsLayer { searchResults }
                     .transition(.opacity)
@@ -53,7 +57,7 @@ struct PeopleView: View {
                 }
                 .sharedBackgroundVisibility(.hidden)
                 ToolbarItem(placement: .topBarTrailing) {
-                    SearchCloseButton(text: $query, isActive: $isSearchActive)
+                    SearchCloseButton(text: $query, isActive: $isSearchActive, isFocused: $isSearchFocused)
                 }
             } else {
                 ToolbarItem(placement: .principal) {
@@ -140,7 +144,8 @@ struct PeopleView: View {
             text: $query,
             isActive: $isSearchActive,
             activePrompt: Text("Name or @handle", comment: "Add people sheet: placeholder of the search field."),
-            width: ToolbarSearchField.width(in: pageWidth, besideItems: isSearchActive ? 1 : 0)
+            width: ToolbarSearchField.width(in: pageWidth, besideItems: isSearchActive ? 1 : 0),
+            isFocused: $isSearchFocused
         )
     }
 
@@ -156,16 +161,23 @@ struct PeopleView: View {
             rates: rates.rates
         )
         let entries = results.pinned + results.others
-        return List {
+        return ZStack {
             if entries.isEmpty {
-                Text("Nobody by that name. Suspicious.", comment: "People: in place of the list when a search finds no one.")
-                    .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.7))
-                    .listRowBackground(Color.clear)
+                SquabblePlaceholder(
+                    systemImage: "magnifyingglass",
+                    title: Text("Nobody by that name", comment: "People: title in place of the results when a search finds no one."),
+                    message: Text("Suspicious. Try their @handle.", comment: "People: line under the title when a search finds no one.")
+                )
             } else {
-                Section {
-                    rows(entries)
-                }
+                searchResultsList(entries)
+            }
+        }
+    }
+
+    private func searchResultsList(_ entries: [PeopleList.Entry]) -> some View {
+        List {
+            Section {
+                rows(entries)
             }
         }
         .listStyle(.insetGrouped)
