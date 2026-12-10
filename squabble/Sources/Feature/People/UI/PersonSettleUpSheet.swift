@@ -2,11 +2,13 @@ import FactoryKit
 import SwiftUI
 
 /// Settle up with one person across every squabble the two share (docs/specs/people.md,
-/// "Settle up with them"): each squabble's payment with them, at its plan's amount, as a list
-/// with the first picked. Marking one records it in its own squabble and moves on to the next,
-/// so the money stays exact and there's no payment across squabbles; the sheet closes after the
-/// last. The list is what was owed when it opened: the balances move as payments land, and the
-/// rows shouldn't move with them.
+/// "Settle up with them"): each squabble's payment with them, at its plan's amount, in two
+/// sections, what the user pays and what they pay the user. Several on one side can be picked at
+/// once, for one transfer; the whole first side starts picked. Marking them records a payment in
+/// each one's own squabble, so the money stays exact and there's no payment across squabbles;
+/// the sheet closes after the last. Never both sides at once: netting them would be a payment
+/// across squabbles. The list is what was owed when it opened: the balances move as payments
+/// land, and the rows shouldn't move with them.
 struct PersonSettleUpSheet: View {
     let person: Person
     let uid: String
@@ -17,7 +19,7 @@ struct PersonSettleUpSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Injected(\.groupPaymentRepository) private var paymentCopies
     @State private var payments: [Payment]
-    @State private var selectedID: String?
+    @State private var selectedIDs: Set<String>
     @State private var done: Set<String> = []
     @State private var reminded: Set<String> = []
     /// The selected squabble's copy of their details; `nil` until it answers.
@@ -43,15 +45,30 @@ struct PersonSettleUpSheet: View {
             .sorted { ($0.amount.minorUnits < 0 ? 0 : 1) < ($1.amount.minorUnits < 0 ? 0 : 1) }
             .map { Payment(groupID: $0.groupID, isPaying: $0.amount.minorUnits < 0, amount: Money(minorUnits: abs($0.amount.minorUnits), currencyCode: $0.amount.currencyCode)) }
         _payments = State(initialValue: payments)
+        _selectedIDs = State(initialValue: Self.firstSide(of: payments, without: []))
+    }
+
+    /// The unrecorded payments on the first side that has any left.
+    private static func firstSide(of payments: [Payment], without done: Set<String>) -> Set<String> {
+        let left = payments.filter { !done.contains($0.id) }
+        guard let side = left.first?.isPaying else { return [] }
+        return Set(left.filter { $0.isPaying == side }.map(\.id))
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    list
-                    if let selected, selected.isPaying, !done.contains(selected.id) {
-                        SettlePaymentDetails(methods: methods, amount: selected.amount)
+                    if !paying.isEmpty {
+                        section(paying, isPaying: true)
+                    }
+                    // Under what's being paid, not below the other side.
+                    if !selected.isEmpty, selected.allSatisfy(\.isPaying) {
+                        let total = Self.total(of: selected)
+                        SettlePaymentDetails(methods: methods, amount: total.count == 1 ? total.first : nil)
+                    }
+                    if !receiving.isEmpty {
+                        section(receiving, isPaying: false)
                     }
                 }
                 .padding(16)
@@ -70,25 +87,49 @@ struct PersonSettleUpSheet: View {
                 }
             }
             .safeAreaBar(edge: .bottom) {
-                if let selected, !done.contains(selected.id) { actions(for: selected) }
+                if !selected.isEmpty { actions(for: selected) }
             }
         }
         .tint(.white)
         .presentationDetents([.medium, .large])
-        .sensoryFeedback(.selection, trigger: selectedID)
+        .sensoryFeedback(.selection, trigger: selectedIDs)
         .sensoryFeedback(.success, trigger: done.count)
-        .task(id: selected?.groupID) { await observeMethods() }
+        .task(id: detailsGroupID) { await observeMethods() }
     }
 
-    private var selected: Payment? {
-        payments.first { $0.id == selectedID } ?? payments.first { !done.contains($0.id) }
+    private var paying: [Payment] { payments.filter(\.isPaying) }
+    private var receiving: [Payment] { payments.filter { !$0.isPaying } }
+
+    /// In the list's order.
+    private var selected: [Payment] {
+        payments.filter { selectedIDs.contains($0.id) && !done.contains($0.id) }
+    }
+
+    /// Their details are the same in every squabble; any copy of one being paid will do.
+    private var detailsGroupID: String? {
+        paying.first { selectedIDs.contains($0.id) }?.groupID
+    }
+
+    /// Per currency, as the squabbles can each keep their own; never converted.
+    private static func total(of payments: [Payment]) -> [Money] {
+        Dictionary(grouping: payments, by: \.amount.currencyCode)
+            .map { code, payments in Money(minorUnits: payments.reduce(0) { $0 + $1.amount.minorUnits }, currencyCode: code) }
+            .sorted { $0.currencyCode < $1.currencyCode }
+    }
+
+    private static func totalText(of payments: [Payment]) -> String {
+        total(of: payments).map { $0.formatted() }.joined(separator: " + ")
+    }
+
+    private var firstName: String {
+        person.displayName.split(separator: " ").first.map(String.init) ?? person.displayName
     }
 
     private func observeMethods() async {
         methods = nil
-        guard let selected, selected.isPaying else { return }
+        guard let groupID = detailsGroupID else { return }
         do {
-            for try await copies in paymentCopies.paymentMethods(in: selected.groupID) {
+            for try await copies in paymentCopies.paymentMethods(in: groupID) {
                 methods = copies[person.id] ?? []
             }
         } catch {
@@ -98,20 +139,61 @@ struct PersonSettleUpSheet: View {
         }
     }
 
-    private var list: some View {
-        VStack(spacing: 0) {
-            ForEach(payments) { payment in
-                row(payment, isSelected: payment.id == selected?.id)
-                    .onTapGesture {
-                        guard !done.contains(payment.id) else { return }
-                        selectedID = payment.id
+    private func section(_ payments: [Payment], isPaying: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Group {
+                    if isPaying {
+                        Text("You pay \(firstName)", comment: "Person settle-up: header over the squabbles where the user pays the person; their first name.")
+                    } else {
+                        Text("\(firstName) pays you", comment: "Person settle-up: header over the squabbles where the person pays the user; their first name.")
                     }
-                    .accessibilityAddTraits(payments.count > 1 ? .isButton : [])
-                    .accessibilityAddTraits(payment.id == selected?.id ? .isSelected : [])
+                }
+                .textCase(.uppercase)
+                Spacer(minLength: 8)
+                Text(verbatim: Self.totalText(of: payments))
+                    .monospacedDigit()
+            }
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(isPaying ? Color.balanceRedTop : Color.backdropTop)
+            .padding(.horizontal, 16)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            VStack(spacing: 0) {
+                ForEach(payments) { payment in
+                    row(payment, isSelected: selectedIDs.contains(payment.id))
+                        .onTapGesture { toggle(payment) }
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityAddTraits(selectedIDs.contains(payment.id) ? .isSelected : [])
+                }
+            }
+            .padding(.vertical, 6)
+            .background {
+                // A wash of the side's colour, as the People tiles have.
+                RoundedRectangle(cornerRadius: SquabbleMetrics.cornerRadius)
+                    .fill(.white.opacity(0.06))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: SquabbleMetrics.cornerRadius)
+                            .fill(LinearGradient(
+                                colors: [(isPaying ? Color.balanceRedHigh : Color.accent).opacity(0.3), .clear],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ))
+                    }
             }
         }
-        .padding(.vertical, 6)
-        .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
+    }
+
+    /// Picks within a side; a row on the other side starts a new pick there.
+    private func toggle(_ payment: Payment) {
+        guard !done.contains(payment.id) else { return }
+        if selected.first.map({ $0.isPaying != payment.isPaying }) ?? false {
+            selectedIDs = [payment.id]
+        } else if selectedIDs.contains(payment.id) {
+            selectedIDs.remove(payment.id)
+        } else {
+            selectedIDs.insert(payment.id)
+        }
     }
 
     private func row(_ payment: Payment, isSelected: Bool) -> some View {
@@ -127,10 +209,8 @@ struct PersonSettleUpSheet: View {
                 Group {
                     if isDone {
                         Text("Recorded", comment: "Person settle-up: under a squabble whose payment the user just marked.")
-                    } else if payment.isPaying {
-                        Text("You pay them", comment: "Settle up: under someone the user should pay.")
-                    } else {
-                        Text("Pays you", comment: "Settle up: under someone who should pay the user.")
+                    } else if let date = groups.group(id: payment.groupID)?.updatedAt {
+                        Text(verbatim: ActivityDate.text(for: date))
                     }
                 }
                 .font(.subheadline)
@@ -154,54 +234,77 @@ struct PersonSettleUpSheet: View {
         .animation(.snappy, value: isDone)
     }
 
-    private func actions(for payment: Payment) -> some View {
-        HStack(spacing: 12) {
-            if !payment.isPaying {
-                Button {
-                    onRemind(payment.groupID, payment.amount)
-                    reminded.insert(payment.id)
-                } label: {
-                    Label {
-                        reminded.contains(payment.id)
-                            ? Text("Nudged", comment: "Person settle-up: the Remind button once the reminder has gone.")
-                            : Text("Remind", comment: "Settle up: button that sends the person who owes a cheeky reminder in the chat.")
-                    } icon: {
-                        Image(systemName: reminded.contains(payment.id) ? "checkmark" : "bell.fill")
+    private func actions(for payments: [Payment]) -> some View {
+        let isPaying = payments.first?.isPaying ?? true
+        let unreminded = payments.filter { !reminded.contains($0.id) }
+        return VStack(spacing: 10) {
+            if payments.count > 1 {
+                Text("Together: \(Self.totalText(of: payments))", comment: "Person settle-up: over the buttons when several are picked; what they add up to.")
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(.white.opacity(0.8))
+                    .contentTransition(.numericText())
+            }
+            HStack(spacing: 12) {
+                if !isPaying {
+                    Button {
+                        for payment in unreminded {
+                            onRemind(payment.groupID, payment.amount)
+                            reminded.insert(payment.id)
+                        }
+                    } label: {
+                        Label {
+                            unreminded.isEmpty
+                                ? Text("Nudged", comment: "Person settle-up: the Remind button once the reminder has gone.")
+                                : Text("Remind", comment: "Settle up: button that sends the person who owes a cheeky reminder in the chat.")
+                        } icon: {
+                            Image(systemName: unreminded.isEmpty ? "checkmark" : "bell.fill")
+                        }
+                        .font(.headline)
+                        .padding(.horizontal, 20)
+                        .frame(minHeight: 50)
+                        .contentShape(.capsule)
                     }
-                    .font(.headline)
-                    .padding(.horizontal, 20)
-                    .frame(minHeight: 50)
-                    .contentShape(.capsule)
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: .capsule)
+                    .disabled(unreminded.isEmpty)
+                    .accessibilityHint(Text("Sends them a nudge in the chat", comment: "Settle up: VoiceOver hint on Remind."))
                 }
-                .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .capsule)
-                .disabled(reminded.contains(payment.id))
-                .accessibilityHint(Text("Sends them a nudge in the chat", comment: "Settle up: VoiceOver hint on Remind."))
+                Button {
+                    record(payments)
+                } label: {
+                    switch (isPaying, payments.count) {
+                    case (true, 1):
+                        Text("Mark as paid", comment: "Settle up: button that records the user's payment.")
+                    case (true, let count):
+                        Text("Mark \(count) as paid", comment: "Person settle-up: records the user's payment in each of the picked squabbles; how many.")
+                    case (false, 1):
+                        Text("Mark as received", comment: "Settle up: button that records money the user got.")
+                    case (false, let count):
+                        Text("Mark \(count) as received", comment: "Person settle-up: records the person's payment in each of the picked squabbles; how many.")
+                    }
+                }
+                .buttonStyle(.squabblePrimary)
             }
-            Button {
-                record(payment)
-            } label: {
-                payment.isPaying
-                    ? Text("Mark as paid", comment: "Settle up: button that records the user's payment.")
-                    : Text("Mark as received", comment: "Settle up: button that records money the user got.")
-            }
-            .buttonStyle(.squabblePrimary)
         }
+        .animation(.snappy, value: payments.count > 1)
         .padding(.horizontal, 24)
         .padding(.top, 8)
         .padding(.bottom, 12)
         .frame(maxWidth: 560)
     }
 
-    private func record(_ payment: Payment) {
-        onRecord(payment.groupID, payment.isPaying ? uid : person.id, payment.isPaying ? person.id : uid, payment.amount)
-        withAnimation(.snappy) {
-            done.insert(payment.id)
-            selectedID = nil
+    private func record(_ payments: [Payment]) {
+        for payment in payments {
+            onRecord(payment.groupID, payment.isPaying ? uid : person.id, payment.isPaying ? person.id : uid, payment.amount)
         }
-        guard payments.allSatisfy({ done.contains($0.id) }) else { return }
+        withAnimation(.snappy) {
+            done.formUnion(payments.map(\.id))
+            selectedIDs = Self.firstSide(of: self.payments, without: done)
+        }
+        guard self.payments.allSatisfy({ done.contains($0.id) }) else { return }
         Task {
-            // Long enough to see the last one tick off.
+            // Long enough to see the last ones tick off.
             try? await Task.sleep(for: .milliseconds(600))
             dismiss()
         }

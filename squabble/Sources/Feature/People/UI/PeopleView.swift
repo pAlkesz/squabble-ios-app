@@ -3,10 +3,11 @@ import SwiftUI
 /// The People tab (docs/specs/people.md, "The People screen"): everyone the user has squabbled
 /// with, like a conversation list. Pinned people first, then everyone else, each by their latest
 /// shared activity; above them a strip with what's owed either way, which filters the list to
-/// those people, as does the bar's filter menu (`BalanceFilterMenu`, Unsettled too). Rows push the person's page; swipes and a long press pin, settle up and remind
-/// without opening it. A `List`, because swipe actions only exist there. Costs no reads of its
-/// own: the balances come from the squabbles home already listens to (a swipe that nudges reads
-/// what a person's page would, for the nudge's level).
+/// those people, as does the bar's filter menu (`BalanceFilterMenu`, Unsettled too). Rows push the
+/// person's page; a long press pins, settles up and reminds without opening it. Cards like the
+/// squabbles list's rather than a `List`, whose rows can only fade between sections, not move
+/// (so no swipe actions). Costs no reads of its own: the balances come from the squabbles home
+/// already listens to (a nudge reads what a person's page would, for its level).
 struct PeopleView: View {
     @Environment(PeopleStore.self) private var people
     @Environment(GroupsStore.self) private var groups
@@ -19,8 +20,7 @@ struct PeopleView: View {
     @State private var pageWidth: CGFloat = 0
     @State private var filter: BalanceFilter?
     @State private var settlingUp: Person?
-    @State private var reminding: Person?
-    /// What went on with the person a swipe acts on, for their nudges' levels.
+    /// What went on with the person a long press acts on, for their nudges' levels.
     @State private var history = PersonHistory()
     @State private var historyPersonID: String?
     @State private var toast: SquabbleToast?
@@ -85,60 +85,64 @@ struct PeopleView: View {
                 .presentationBackground(Color.backdropDeep)
             }
         }
-        .confirmationDialog(
-            Text("Nudge them?", comment: "Person page: title of the confirmation before reminding the person in every squabble where they owe the user."),
-            isPresented: Binding(get: { reminding != nil }, set: { if !$0 { reminding = nil } }),
-            titleVisibility: .hidden,
-            presenting: reminding
-        ) { person in
-            Button {
-                remindAll(person)
-            } label: {
-                Text("Remind in ^[\(owedShares(of: person.id).count) squabble](inflect: true)", comment: "Person page: confirms sending one reminder in each squabble where the person owes the user; how many squabbles.")
-            }
-        } message: { _ in
-            Text("One nudge in each squabble where they owe you, each a little pettier than the last.", comment: "Person page: explains Remind about all of it.")
-        }
     }
 
     private var list: some View {
         let peopleList = peopleList
-        return List {
-            if peopleList.owedCount + peopleList.owingCount > 0 {
-                Section {
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                if peopleList.owedCount + peopleList.owingCount > 0 {
                     strip(peopleList)
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets())
+                        .transition(.opacity)
+                }
+                if !peopleList.pinned.isEmpty {
+                    card(peopleList.pinned, title: Text("Pinned", comment: "Squabbles list: header above the squabbles the user pinned."))
+                }
+                if !peopleList.others.isEmpty {
+                    card(peopleList.others, title: peopleList.pinned.isEmpty ? nil : Text("Everyone else", comment: "People: header above the people who aren't pinned, when some are."))
                 }
             }
-            if !peopleList.pinned.isEmpty {
-                Section {
-                    rows(peopleList.pinned)
-                } header: {
-                    header(Text("Pinned", comment: "Squabbles list: header above the squabbles the user pinned."))
-                }
-            }
-            if !peopleList.others.isEmpty {
-                Section {
-                    rows(peopleList.others)
-                } header: {
-                    if !peopleList.pinned.isEmpty {
-                        header(Text("Everyone else", comment: "People: header above the people who aren't pinned, when some are."))
-                    }
-                }
-            }
+            .animation(SquabbleRow.reorder, value: peopleList.pinned.map(\.id) + peopleList.others.map(\.id))
+            // A debt arriving or going brings a tile in or out, live.
+            .animation(.snappy, value: [peopleList.owedCount > 0, peopleList.owingCount > 0])
+            .padding(16)
+            .frame(maxWidth: 640)
+            .frame(maxWidth: .infinity)
         }
-        .listStyle(.insetGrouped)
-        .scrollContentBackground(.hidden)
-        .listSectionSpacing(20)
-        // As far below the bar as the list's end sits above the tab bar.
-        .contentMargins(.top, 9, for: .scrollContent)
-        .animation(SquabbleRow.reorder, value: peopleList.pinned.map(\.id) + peopleList.others.map(\.id))
-        .frame(maxWidth: 640)
-        .frame(maxWidth: .infinity)
         // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it.
         .scrollEdgeEffectStyle(.soft, for: .top)
         .scrollDismissesKeyboard(.immediately)
+    }
+
+    /// As `SquabbleListCard`: one card of rows, each pushing the person's page, with a long-press
+    /// menu.
+    private func card(_ entries: [PeopleList.Entry], title: Text? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let title {
+                SquabbleSectionHeader(title)
+            }
+            LazyVStack(spacing: 0) {
+                ForEach(entries) { entry in
+                    NavigationLink(value: HomeRoute.person(id: entry.id)) {
+                        PersonRow(entry: entry)
+                    }
+                    .buttonStyle(.plain)
+                    .contentShape(.contextMenuPreview, .rect(cornerRadius: SquabbleMetrics.cornerRadius))
+                    .contextMenu {
+                        pinButton(for: entry.person)
+                        if entry.direction != .square {
+                            settleUpButton(for: entry.person)
+                        }
+                        if entry.direction == .owesYou {
+                            remindButton(for: entry.person)
+                        }
+                    }
+                    .transition(SquabbleRow.arrival)
+                }
+            }
+            .padding(.vertical, 8)
+            .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
+        }
     }
 
     private var searchField: some View {
@@ -178,63 +182,14 @@ struct PeopleView: View {
     }
 
     private func searchResultsList(_ entries: [PeopleList.Entry]) -> some View {
-        List {
-            Section {
-                rows(entries)
-            }
+        ScrollView {
+            card(entries)
+                .padding(16)
+                .frame(maxWidth: 640)
+                .frame(maxWidth: .infinity)
         }
-        .listStyle(.insetGrouped)
-        .scrollContentBackground(.hidden)
-        .contentMargins(.top, 8, for: .scrollContent)
-        .frame(maxWidth: 640)
-        .frame(maxWidth: .infinity)
         .scrollEdgeEffectStyle(.soft, for: .top)
         .scrollDismissesKeyboard(.immediately)
-    }
-
-    private func header(_ title: Text) -> some View {
-        // As `SquabbleSectionHeader`, without its inset: the list's header already has one.
-        title
-            .font(.footnote.weight(.semibold))
-            .textCase(.uppercase)
-            .foregroundStyle(.white.opacity(0.7))
-            .accessibilityAddTraits(.isHeader)
-    }
-
-    private func rows(_ entries: [PeopleList.Entry]) -> some View {
-        ForEach(entries) { entry in
-            // Behind the row, so the list draws no disclosure chevron, as on the squabble rows.
-            ZStack {
-                NavigationLink(value: HomeRoute.person(id: entry.id)) { EmptyView() }
-                    .opacity(0)
-                PersonRow(entry: entry)
-            }
-            // Lifted as its tint, like a squabble row, without the list cell's grey around it.
-            .contentShape(.contextMenuPreview, BalanceRowTint.Outline())
-            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
-            .listRowSeparator(.hidden)
-            .listRowBackground(Color.white.opacity(0.08))
-            .swipeActions(edge: .leading) {
-                pinButton(for: entry.person, isShort: true)
-            }
-            .swipeActions(edge: .trailing) {
-                if entry.direction != .square {
-                    settleUpButton(for: entry.person)
-                }
-                if entry.direction == .owesYou {
-                    remindButton(for: entry.person)
-                }
-            }
-            .contextMenu {
-                pinButton(for: entry.person, isShort: false)
-                if entry.direction != .square {
-                    settleUpButton(for: entry.person)
-                }
-                if entry.direction == .owesYou {
-                    remindButton(for: entry.person, confirms: false)
-                }
-            }
-        }
     }
 
     // MARK: - The strip
@@ -279,11 +234,13 @@ struct PeopleView: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityHint(Text("Shows only these people", comment: "People: VoiceOver hint on a side of the strip, which filters the list."))
         .sensoryFeedback(.selection, trigger: isSelected)
+        // The other tile makes room as this one grows in, or takes its place as it goes.
+        .transition(.opacity.combined(with: .scale(scale: 0.94)))
     }
 
     // MARK: - Actions
 
-    private func pinButton(for person: Person, isShort: Bool) -> some View {
+    private func pinButton(for person: Person) -> some View {
         let isPinned = preferences.isPinned(person: person.id)
         return Button {
             do {
@@ -294,17 +251,13 @@ struct PeopleView: View {
         } label: {
             if isPinned {
                 Label {
-                    isShort
-                        ? Text("Unpin", comment: "People: swipe action that takes a person out of the pinned ones.")
-                        : Text("Unpin from favourites", comment: "Squabble info: takes the squabble out of the pinned ones at the top of the list.")
+                    Text("Unpin from favourites", comment: "Squabble info: takes the squabble out of the pinned ones at the top of the list.")
                 } icon: {
                     Image(systemName: "pin.slash.fill")
                 }
             } else {
                 Label {
-                    isShort
-                        ? Text("Pin", comment: "People: swipe action that keeps a person at the top of the list.")
-                        : Text("Pin to favourites", comment: "Squabble info: keeps the squabble at the top of the full list.")
+                    Text("Pin to favourites", comment: "Squabble info: keeps the squabble at the top of the full list.")
                 } icon: {
                     Image(systemName: "pin.fill")
                 }
@@ -327,16 +280,11 @@ struct PeopleView: View {
         .tint(.accent)
     }
 
-    /// A swipe asks first, as it's easy to set off by accident; the menu doesn't, its long press
-    /// and tap already being deliberate.
-    private func remindButton(for person: Person, confirms: Bool = true) -> some View {
+    /// Sends at once: a long press and a tap are deliberate enough.
+    private func remindButton(for person: Person) -> some View {
         Button {
             prepareHistory(for: person.id)
-            if confirms {
-                reminding = person
-            } else {
-                remindAll(person)
-            }
+            remindAll(person)
         } label: {
             Label {
                 Text("Remind", comment: "Settle up: button that sends the person who owes a cheeky reminder in the chat.")
@@ -347,7 +295,7 @@ struct PeopleView: View {
         .tint(.balanceAmberHigh)
     }
 
-    /// Starts reading what went on with them, which the nudges' levels need, as the swipe lands.
+    /// Starts reading what went on with them, which the nudges' levels need.
     private func prepareHistory(for personID: String) {
         guard let uid = session.user?.id else { return }
         if historyPersonID != personID {

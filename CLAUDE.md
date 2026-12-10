@@ -536,9 +536,9 @@ stutters on a device even when the simulator looks smooth.
   (`addMember`); anyone else gets an invitation, shown on home's Invitations tile
   (`SquabbleInvitationsTile`: the newest three, "See all" pushing `SquabbleInvitationsView`, which answers several at once) and among the full list's squabbles by arrival time, each pushing the squabble's own page read-only (`SquabbleView(isInvitation:)`, Messenger-style: the chat but no taps, menus or info link, invited people can read the group) with Decline and Join side by side; joining (`acceptInvitation`) turns it live in place. Every membership change writes a line into the chat (`kind: event`, functions only; chat.md, "Membership lines"). **People** (Dec 8, 2026, spec `docs/specs/people.md`): the People tab (`PeopleView`)
   lists people like conversations (`PeopleList`: pinned, then by latest shared activity), with two
-  tiles of what's owed either way (who, and a bar of their shares) that filter the list, search, and swipes / long press to pin,
+  tiles of what's owed either way (who, and a bar of their shares) that filter the list, search, and a long press to pin,
   settle up or remind; amounts are each shared open squabble's settle-up plan (`PersonStanding`).
-  It's a `List`, as swipe actions need one. A row pushes `PersonPageView`: where
+  Cards like the squabbles list's, not a `List` (no swipes). A row pushes `PersonPageView`: where
   you stand with them, a status label from the nudges it took (`PaymentHabit`), settling up and
   reminding across every shared squabble at once (`PersonSettleUpSheet`), their payment details,
   the squabbles you share, history (`PersonHistory`) and "Squabble with them". Archived squabbles count nowhere, home's total

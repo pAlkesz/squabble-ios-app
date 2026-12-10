@@ -93,8 +93,10 @@ money goes, and recency is what a long list is scanned by.
   legend: a persona's disc is the colour of its slice, a photo gets its fallback colour as a
   ring. Up to three people, all by name; with more, the biggest two, then everyone else in one
   grey slice and one row: two of their faces overlapping, as on a bill in the chat, "+3 more"
-  ("+3 fő") and their amount together. So neither the bar nor the tile grows with the list. The tiles sit as far below the bar as the list's
-  end sits above the tab bar. A side nobody is on isn't shown. Tapping a side filters the list to those people, biggest amount first; tapping it
+  ("+3 fő") and their amount together. So neither the bar nor the tile grows with the list. A side nobody is on isn't shown, and the
+  other tile takes the full width (kept, Dec 10, 2026: the user liked it over an empty second
+  tile). A debt arriving or going while the page is up animates it: the new tile fades and grows
+  in as the other one makes room. Tapping a side filters the list to those people, biggest amount first; tapping it
   again, or nobody being left on that side, clears the filter.
 - **Filter** (Dec 9, 2026): a filter button right of the search pill (`BalanceFilterMenu`) with
   **All**, **Unsettled** (owing either way), **You owe** and **Owed to you**; the one in force is
@@ -113,28 +115,27 @@ money goes, and recency is what a long list is scanned by.
   name gives way, the date doesn't), the second what that activity was, as the squabble lists
   say it ("Anna: Who had the lobster?", `SquabbleRowSummary`). With none open, one line: "Last
   squabbled 3 weeks ago". How many squabbles they share is on their page. The handle is on their page; search still matches it.
-- **Swipes:** from the left, **Pin** / **Unpin**; from the right, **Settle up** (any balance,
-  opening `PersonSettleUpSheet`) and **Remind** (when they owe you, after the same confirmation
-  as their page). A **long press** gives the same three, lifting the row as its tint like a
-  squabble row (`BalanceRowTint.Outline`), and its Remind sends at once: a long press and a tap
-  are deliberate enough, a swipe isn't. The nudges' levels need what went on
-  between the two, so the swipe reads what their page would (`PersonHistory`) and the nudge
-  waits for it.
+- **Long press:** **Pin** / **Unpin**, **Settle up** (any balance, opening
+  `PersonSettleUpSheet`) and **Remind** (when they owe you), lifting the row like a squabble
+  row. Remind sends at once, without the page's confirmation: a long press and a tap are
+  deliberate enough. The nudges' levels need what went on between the two, so it reads what
+  their page would (`PersonHistory`) and the nudge waits for it. No swipe actions (dropped Dec
+  10, 2026): they need a `List`, whose rows only fade between the pinned and other sections.
 - **Search** (Revolut-style, Dec 8, 2026): a glass "Search" pill spanning the bar where the title
   would be (`ToolbarSearchField`; the tab bar already names the page, so there's no title).
   Tapping it starts the search: the filter button turns into a ✕, the hint becomes "Name or @handle", and
   results show over the page on a dark layer, the page blurred beneath (`SearchResultsLayer`), so the list below
   keeps its place and filter. Everyone at first (pinned first), then matches by display name or
-  handle, ignoring case and accents (`PeopleSearch`), by recency, without the strip; rows swipe
-  as on the list. Only the ✕ ends it. Nothing found shows the thinking bird with a magnifying
+  handle, ignoring case and accents (`PeopleSearch`), by recency, without the strip; rows have the same
+  long press. Only the ✕ ends it. Nothing found shows the thinking bird with a magnifying
   glass: "Nobody by that name", "Suspicious. Try their @handle."
 - The settle-up-plan footnote is on a person's page only: on a long list nobody would see it.
 - Tapping a row pushes the person's page.
 - **Empty:** the thinking bird (`SquabblePlaceholder`), "No people yet".
 - Nothing shows until the list's first answer, so a returning user never sees the empty state
   flash.
-- A SwiftUI `List` (swipe actions exist nowhere else), with its own background hidden and each
-  section drawn like the app's cards.
+- Cards like the squabbles list's (`SquabbleListCard`'s layout), not a `List`: a pin moves the
+  row into the Pinned card with the same arrival animation.
 
 ## A person's page (Dec 2026)
 
@@ -146,11 +147,16 @@ Proposed Dec 6, 2026. **Built** Dec 8, 2026 (`PersonPageView`), top to bottom:
   square". The backdrop glows from the corner, as a squabble's page does, in the mood of the
   total with them. Someone no longer on the list shows "They're gone".
 - **Settle up** (while anything is owed either way): `PersonSettleUpSheet` lists each shared
-  squabble's payment with them at its plan's amount, what the user pays first, with the first
-  picked; the receiver's payment details as chips, as on a squabble's own sheet; Mark as paid /
-  received, and Remind for what they owe. Marking one records it in its own squabble
-  ([Settling up](settlements.md)), ticks it off and picks the next; the sheet closes after the
-  last. So the money stays exact and there's no payment across squabbles. The list is what was
+  squabble's payment with them at its plan's amount in two sections, **You pay Anna** (red) and
+  **Anna pays you** (green), each with its total and washed in its colour. Several on one side
+  can be picked at once, for one transfer (Dec 10, 2026); the whole first side starts picked, and
+  tapping a row on the other side starts over there: never both sides, as netting them ("call it
+  even") would be a payment across squabbles. With several picked, "Together: …" sums them per
+  currency, never converted. The receiver's payment details show as chips, as on a squabble's own
+  sheet; Mark as paid / received ("Mark 2 as paid"), and Remind for what they owe, one nudge per
+  picked squabble. Marking records a payment in each picked squabble's own
+  ([Settling up](settlements.md)), ticks them off and picks the rest of the first side left; the
+  sheet closes after the last. So the money stays exact. The list is what was
   owed when the sheet opened: balances move as the payments land, and rows shouldn't move with
   them.
 - **Remind** (while they owe the user anywhere): after a confirmation, one reminder in each

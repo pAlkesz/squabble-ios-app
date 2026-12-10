@@ -23,6 +23,17 @@
         }
       }
     },
+    "%@ pays you" : {
+      "comment" : "Person settle-up: header over the squabbles where the person pays the user; their first name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ fizet neked"
+          }
+        }
+      }
+    },
     "%@ · %@" : {
       "comment" : "Squabble info, a bill in Transactions: when it was added, then the user's part in it ('You lent 12 €').",
       "localizations" : {
@@ -654,6 +665,28 @@
         }
       }
     },
+    "Mark %lld as paid" : {
+      "comment" : "Person settle-up: records the user's payment in each of the picked squabbles; how many.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kifizettem (%lld)"
+          }
+        }
+      }
+    },
+    "Mark %lld as received" : {
+      "comment" : "Person settle-up: records the person's payment in each of the picked squabbles; how many.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megkaptam (%lld)"
+          }
+        }
+      }
+    },
     "No money has changed hands yet. Give it time." : {
       "comment" : "Person page: History when no payment has gone between the user and the person.",
       "localizations" : {
@@ -771,17 +804,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Most az egyszer béke van. Élvezd, amíg tart."
-          }
-        }
-      }
-    },
-    "Pin" : {
-      "comment" : "People: swipe action that keeps a person at the top of the list.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kitűzés"
           }
         }
       }
@@ -5521,6 +5543,17 @@
         }
       }
     },
+    "Together: %@" : {
+      "comment" : "Person settle-up: over the buttons when several are picked; what they add up to.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Összesen: %@"
+          }
+        }
+      }
+    },
     "TOTAL" : {
       "comment" : "Prop receipt total row label.",
       "localizations" : {
@@ -5627,17 +5660,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Egyedi. Ezzel találnak meg."
-          }
-        }
-      }
-    },
-    "Unpin" : {
-      "comment" : "People: swipe action that takes a person out of the pinned ones.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Levétel"
           }
         }
       }
@@ -6222,6 +6244,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ezt kihagytad"
+          }
+        }
+      }
+    },
+    "You pay %@" : {
+      "comment" : "Person settle-up: header over the squabbles where the user pays the person; their first name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te fizetsz neki: %@"
           }
         }
       }
