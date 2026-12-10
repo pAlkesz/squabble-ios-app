@@ -24,8 +24,10 @@ struct PersonPageView: View {
     @State private var isConfirmingReminders = false
     @State private var isCreatingSquabble = false
     @State private var toast: SquabbleToast?
+    @Namespace private var transitions
 
     private static let historyLimit = 10
+    private static let newSquabbleSource = "newSquabble"
 
     var body: some View {
         ZStack {
@@ -42,6 +44,22 @@ struct PersonPageView: View {
                 .animation(.smooth(duration: 1.2), value: mood)
         }
         .squabbleToast($toast)
+        .toolbar {
+            if people.person(id: personID) != nil {
+                ToolbarItem(placement: .topBarTrailing) {
+                    // A styled label: toolbar buttons take the accent colour and ignore `.tint`.
+                    Button {
+                        isCreatingSquabble = true
+                    } label: {
+                        Image(systemName: "plus.bubble")
+                            .foregroundStyle(.white)
+                    }
+                    .disabled(session.profile == nil)
+                    .accessibilityLabel(Text("Squabble with them", comment: "Person page: button that starts a new squabble with just the user and the person."))
+                }
+                .matchedTransitionSource(id: Self.newSquabbleSource, in: transitions)
+            }
+        }
         // Again whenever the squabbles shared change, joining one say, but not on every balance.
         .task(id: sharedGroupIDs) {
             guard let uid = session.user?.id else { return }
@@ -73,6 +91,7 @@ struct PersonPageView: View {
                 }
                 .presentationBackground(Color.backdropDeep)
                 .tint(.white)
+                .navigationTransition(.zoom(sourceID: Self.newSquabbleSource, in: transitions))
             }
         }
         .confirmationDialog(
@@ -134,16 +153,17 @@ struct PersonPageView: View {
         .animation(.snappy, value: habit)
     }
 
+    /// Nothing at all when they're square, so the page doesn't keep an empty row's spacing.
+    @ViewBuilder
     private func actions(_ person: Person) -> some View {
-        VStack(spacing: 10) {
+        let isOpen = standing?.shares.contains(where: { $0.amount.minorUnits != 0 }) == true
+        if isOpen {
             HStack(spacing: 10) {
-                if standing?.shares.contains(where: { $0.amount.minorUnits != 0 }) == true {
-                    SquabbleGlassButton(
-                        title: LocalizedStringResource("Settle up", comment: "Settle up: the composer's button and the title of its sheet."),
-                        systemImage: "checkmark.circle",
-                        kind: .prominent
-                    ) { isSettlingUp = true }
-                }
+                SquabbleGlassButton(
+                    title: LocalizedStringResource("Settle up", comment: "Settle up: the composer's button and the title of its sheet."),
+                    systemImage: "checkmark.circle",
+                    kind: .prominent
+                ) { isSettlingUp = true }
                 if !owedShares.isEmpty {
                     SquabbleGlassButton(
                         title: LocalizedStringResource("Remind", comment: "Settle up: button that sends the person who owes a cheeky reminder in the chat."),
@@ -151,10 +171,6 @@ struct PersonPageView: View {
                     ) { isConfirmingReminders = true }
                 }
             }
-            SquabbleGlassButton(
-                title: LocalizedStringResource("Squabble with them", comment: "Person page: button that starts a new squabble with just the user and the person."),
-                systemImage: "plus.bubble.fill"
-            ) { isCreatingSquabble = true }
         }
     }
 
@@ -312,10 +328,11 @@ struct PersonPageView: View {
                         .padding(.horizontal, 16)
                         .padding(.vertical, 10)
                 } else {
+                    // In the shared squabbles' own order, most recently active first, as in the list.
                     ForEach(shares) { share in
                         if let group = groups.group(id: share.groupID) {
                             NavigationLink(value: HomeRoute.squabble(id: group.id)) {
-                                shareRow(group: group, amount: share.amount)
+                                SquabbleRow(group: group, secondaryOpacity: 0.8, balanceWithPerson: share.amount)
                             }
                             .buttonStyle(.plain)
                         }
@@ -325,44 +342,6 @@ struct PersonPageView: View {
             .padding(.vertical, 8)
             .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
         }
-    }
-
-    private func shareRow(group: SquabbleGroup, amount: Money) -> some View {
-        let mood = BalanceMood(balances: [amount], rates: rates.rates)
-        let magnitude = Text(verbatim: Money(minorUnits: abs(amount.minorUnits), currencyCode: amount.currencyCode).formatted())
-            .fontWeight(.semibold)
-            .foregroundStyle(mood.palette.top)
-        return HStack(spacing: 14) {
-            SquabbleImageView(group.image, size: 48)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: group.name)
-                    .font(.body.weight(.semibold))
-                    .lineLimit(1)
-                Group {
-                    if amount.minorUnits > 0 {
-                        Text("Owes you \(magnitude)", comment: "Person page: in this squabble, the person owes the user; the amount.")
-                    } else if amount.minorUnits < 0 {
-                        Text("You owe \(magnitude)", comment: "The user's balance in a squabble: what they owe altogether.")
-                    } else {
-                        Text("All square", comment: "People: section and status for people the user owes nothing and who owe the user nothing.")
-                            .foregroundStyle(.white.opacity(0.7))
-                    }
-                }
-                .font(.subheadline)
-                .monospacedDigit()
-                .lineLimit(1)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .foregroundStyle(.white)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .background {
-            if amount.minorUnits != 0 {
-                BalanceRowTint(mood: mood)
-            }
-        }
-        .contentShape(.rect)
     }
 
     private var gone: some View {

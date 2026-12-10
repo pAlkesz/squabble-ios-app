@@ -8,6 +8,9 @@ struct SquabbleRow: View {
     var pictureSize: CGFloat = 56
     /// How strong the date and summary are; a lighter backdrop needs more.
     var secondaryOpacity = 0.6
+    /// On a person's page: what's owed between the user and that person there, at the plan's
+    /// amount, shown and tinted in place of the user's balance in the whole squabble.
+    var balanceWithPerson: Money?
 
     @Environment(RatesStore.self) private var rates
     @Environment(AuthSession.self) private var session
@@ -61,7 +64,16 @@ struct SquabbleRow: View {
             let amount = Text(verbatim: Money(minorUnits: abs(balance.minorUnits), currencyCode: balance.currencyCode).formatted())
                 .fontWeight(.semibold)
                 .foregroundStyle(color)
-            if balance.minorUnits < 0 {
+            if balanceWithPerson != nil {
+                if balance.minorUnits > 0 {
+                    Text("Owes you \(amount)", comment: "Person page: in this squabble, the person owes the user; the amount.")
+                } else if balance.minorUnits < 0 {
+                    Text("You owe \(amount)", comment: "The user's balance in a squabble: what they owe altogether.")
+                } else {
+                    Text("All square", comment: "People: section and status for people the user owes nothing and who owe the user nothing.")
+                        .foregroundStyle(.white.opacity(secondaryOpacity))
+                }
+            } else if balance.minorUnits < 0 {
                 Text("You owe \(amount)", comment: "The user's balance in a squabble: what they owe altogether.")
             } else if balance.minorUnits > 0 {
                 Text("You're owed \(amount)", comment: "The user's balance in a squabble: what they're owed altogether.")
@@ -81,7 +93,7 @@ struct SquabbleRow: View {
     }
 
     private var balance: Money? {
-        session.user.map { group.balance(of: $0.id) }
+        balanceWithPerson ?? session.user.map { group.balance(of: $0.id) }
     }
 
     private var mood: BalanceMood? {

@@ -162,7 +162,8 @@ Proposed Dec 6, 2026. **Built** Dec 8, 2026 (`PersonPageView`), top to bottom:
 - **Remind** (while they owe the user anywhere): after a confirmation, one reminder in each
   squabble where they owe, at that squabble's plan amount, each at the next level up from the
   user's earlier nudges there, as a squabble's own Remind does. A toast says how many went.
-- **Squabble with them:** always opens the create sheet, prefilled "Emma & Anna" (first names)
+- **Squabble with them:** the bar's trailing button (`plus.bubble`, Dec 10, 2026; it was a button
+  under the standing), zooming the create sheet out of itself. It always opens the sheet, prefilled "Emma & Anna" (first names)
   in the home currency, whether or not two-person squabbles with them exist (decided Dec 8,
   2026: several are fine). Once created it opens, and they're added straight in (they're on the
   People list) as soon as the squabble reaches the server, which `addMember` needs. Offline for
@@ -170,8 +171,10 @@ Proposed Dec 6, 2026. **Built** Dec 8, 2026 (`PersonPageView`), top to bottom:
 - **Their payment details:** read from a shared squabble's copy (`payments/`, as a squabble
   shows them; their own is owner-only), as chips that copy or open, without an amount. Hidden
   with no squabble shared, or no details.
-- **Squabbles together:** every open squabble you share, with the amount in each ("Owes you
-  12 €", "You owe 5 €", "All square"), each row pushing that squabble.
+- **Squabbles together:** every open squabble you share, as the squabbles list draws them
+  (`SquabbleRow`: picture, name, balance, latest activity and its date, most recently active
+  first; Dec 10, 2026), but the balance line is the amount with them ("Owes you 12 €",
+  "You owe 5 €", "All square") and tints the row. Each row pushes that squabble.
 - **History:** the latest ten payments between the two, either way, newest first, each with its
   squabble and day and pushing it; then how many times each has nudged the other.
 - The plan footnote: amounts follow each squabble's settle-up plan, so they can differ from who
