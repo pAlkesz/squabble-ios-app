@@ -3366,17 +3366,6 @@
         }
       }
     },
-    "Nobody owes anybody. Suspicious, but nice." : {
-      "comment" : "Person page: under All square when the user and the person are even.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Senki nem tartozik senkinek. Gyanús, de jólesik."
-          }
-        }
-      }
-    },
     "Nobody wants you right now. Give it time." : {
       "comment" : "Invitations page: under the title when there are no invitations left.",
       "localizations" : {
@@ -6574,6 +6563,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kicsinyesség: %1$lld / %2$lld"
+          }
+        }
+      }
+    },
+    "nobody owes anybody" : {
+      "comment" : "Person page: under the still line between the user's avatar and the person's, when they're square.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "senki nem tartozik senkinek"
+          }
+        }
+      }
+    },
+    "None on file. How convenient." : {
+      "comment" : "Person page: under Their payment details when the person hasn't added any.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semmit nem adott meg. Milyen kényelmes."
           }
         }
       }

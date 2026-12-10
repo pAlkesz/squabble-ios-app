@@ -24,6 +24,8 @@ struct PersonPageView: View {
     @State private var isConfirmingReminders = false
     @State private var isCreatingSquabble = false
     @State private var toast: SquabbleToast?
+    /// Settle up's height, which the round Remind beside it matches.
+    @State private var actionHeight: CGFloat = 50
     @Namespace private var transitions
 
     private static let historyLimit = 10
@@ -45,7 +47,21 @@ struct PersonPageView: View {
         }
         .squabbleToast($toast)
         .toolbar {
-            if people.person(id: personID) != nil {
+            if let person = people.person(id: personID) {
+                ToolbarItem(placement: .principal) {
+                    VStack(spacing: 0) {
+                        Text(verbatim: person.displayName)
+                            .font(.headline)
+                            .lineLimit(1)
+                        if let handle = person.handle {
+                            Text(verbatim: handle.description)
+                                .font(.subheadline)
+                                .foregroundStyle(.white.opacity(0.7))
+                                .lineLimit(1)
+                        }
+                    }
+                    .foregroundStyle(.white)
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     // A styled label: toolbar buttons take the accent colour and ignore `.tint`.
                     Button {
@@ -113,7 +129,6 @@ struct PersonPageView: View {
         ScrollView {
             VStack(spacing: 28) {
                 header(person)
-                actions(person)
                 paymentDetails
                 sharedSquabbles(person)
                 historySection(person)
@@ -123,68 +138,85 @@ struct PersonPageView: View {
             .frame(maxWidth: .infinity)
         }
         // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it.
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
+        .safeAreaBar(edge: .bottom) { actions }
     }
 
     private func header(_ person: Person) -> some View {
-        let direction = standing?.direction ?? .square
-        return VStack(spacing: 18) {
-            PersonFaceOff(
-                me: myAvatar,
-                person: person,
-                direction: direction,
-                amount: direction == .square ? nil : standing?.total.magnitudeText,
-                color: mood.palette.top
-            )
-            if let habit {
-                PaymentHabitBadge(habit: habit)
-                    .foregroundStyle(.white)
-                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
-            }
-            if direction == .square {
-                Text("Nobody owes anybody. Suspicious, but nice.", comment: "Person page: under All square when the user and the person are even.")
-                    .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.7))
-                    .multilineTextAlignment(.center)
-            }
+        PersonFaceOff(me: myAvatar, person: person, lanes: lanes, habit: habit)
+            .padding(.top, 8)
+    }
+
+    /// One lane each way, each totalled over the squabbles where the money goes that way: never
+    /// netted against each other, since nobody pays the difference across squabbles.
+    private var lanes: [PersonFaceOff.Lane] {
+        let amounts = standing?.shares.map(\.amount) ?? []
+        let sides: [(PersonStanding.Direction, [Money])] = [
+            (.youOwe, amounts.filter { $0.minorUnits < 0 }),
+            (.owesYou, amounts.filter { $0.minorUnits > 0 }),
+        ]
+        return sides.compactMap { direction, amounts in
+            guard !amounts.isEmpty else { return nil }
+            let total = HomeTotal(amounts: amounts, homeCurrencyCode: preferences.homeCurrencyCode, rates: rates.rates)
+            return PersonFaceOff.Lane(direction: direction, amount: total.magnitudeText, color: total.mood(rates: rates.rates).palette.top)
         }
-        .padding(.top, 8)
-        .animation(.snappy, value: habit)
     }
 
     private var myAvatar: Avatar {
         session.profile?.avatar ?? .preset(AvatarColor.default(for: session.user?.id ?? ""))
     }
 
-    /// Nothing at all when they're square, so the page doesn't keep an empty row's spacing.
+    /// At the bottom, in thumb reach however far down the page is: Settle up, and a bell to
+    /// nudge them while they owe the user. Nothing at all when they're square.
     @ViewBuilder
-    private func actions(_ person: Person) -> some View {
-        let isOpen = standing?.shares.contains(where: { $0.amount.minorUnits != 0 }) == true
-        if isOpen {
-            HStack(spacing: 10) {
+    private var actions: some View {
+        if standing?.shares.contains(where: { $0.amount.minorUnits != 0 }) == true {
+            HStack(spacing: 12) {
                 SquabbleGlassButton(
                     title: LocalizedStringResource("Settle up", comment: "Settle up: the composer's button and the title of its sheet."),
                     systemImage: "checkmark.circle",
                     kind: .prominent
                 ) { isSettlingUp = true }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { actionHeight = $0 }
                 if !owedShares.isEmpty {
-                    SquabbleGlassButton(
-                        title: LocalizedStringResource("Remind", comment: "Settle up: button that sends the person who owes a cheeky reminder in the chat."),
-                        systemImage: "bell.fill"
-                    ) { isConfirmingReminders = true }
+                    Button {
+                        isConfirmingReminders = true
+                    } label: {
+                        Image(systemName: "bell.fill")
+                            .font(.body.bold())
+                            .foregroundStyle(.white)
+                            .frame(width: actionHeight, height: actionHeight)
+                            .contentShape(.circle)
+                    }
+                    .buttonStyle(.plain)
+                    .glassEffect(.clear.interactive(), in: .circle)
+                    .accessibilityLabel(Text("Remind", comment: "Settle up: button that sends the person who owes a cheeky reminder in the chat."))
                 }
             }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 8)
+            .frame(maxWidth: 560)
         }
     }
 
+    /// Whichever way the money goes, just in case. Said outright when they've left none, so the
+    /// section doesn't look broken; hidden only before a shared squabble answers, or with none.
     @ViewBuilder
     private var paymentDetails: some View {
+        let title = Text("Their payment details", comment: "Person page: header over the person's bank accounts and payment links.")
         if let methods, !methods.isEmpty {
-            SettlePaymentDetails(
-                methods: methods,
-                amount: nil,
-                title: Text("Their payment details", comment: "Person page: header over the person's bank accounts and payment links.")
-            )
+            SettlePaymentDetails(methods: methods, amount: nil, title: title)
+        } else if methods != nil {
+            VStack(alignment: .leading, spacing: 8) {
+                SquabbleSectionHeader(title)
+                Text("None on file. How convenient.", comment: "Person page: under Their payment details when the person hasn't added any.")
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.7))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 14)
+                    .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
+            }
         }
     }
 

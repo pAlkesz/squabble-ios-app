@@ -140,15 +140,22 @@ money goes, and recency is what a long list is scanned by.
 
 Proposed Dec 6, 2026. **Built** Dec 8, 2026 (`PersonPageView`), top to bottom:
 
-- **The face-off** (`PersonFaceOff`, Dec 10, 2026): the user's avatar ("You") and theirs (name
-  and handle under it) facing each other, sliding in from the sides as the page opens. Between
-  them the total with them in its mood colour, over a dashed line whose dashes march from
-  whoever owes to whoever's owed, ending in an arrowhead, captioned "you owe" / "owes you".
-  Square, the two lean in with "All square" between them and "Nobody owes anybody" under them.
-  Reduce Motion keeps everything still. Under it the **status label** (`PaymentHabitBadge`),
+- **The bar:** their name, and their handle under it.
+- **The face-off** (`PersonFaceOff`, Dec 10, 2026): the user's avatar ("You" under it) and
+  theirs facing each other, sliding in from the sides as the page opens. Between them a
+  **lane** per direction the money goes: the total that way in its mood colour, over a dashed
+  line (`MoneyFlowLine`) whose dashes march from whoever owes to whoever's owed, ending in an
+  arrowhead, captioned "you owe" / "owes you". Owing each other in different squabbles shows
+  both lanes, you-owe on top, and **never the net**: nobody pays the difference across
+  squabbles, as on the settle-up sheet. Square, the same layout with "All square", a still
+  white line with no arrowhead and "nobody owes anybody", the two leaning in. Reduce Motion
+  keeps everything still. Their **status label** (`PaymentHabitBadge`) sits under their avatar,
   once there's something to go on (below). The backdrop glows from the corner, as a squabble's
-  page does, in the mood of the total with them. Someone no longer on the list shows "They're
-  gone".
+  page does, in the mood of the net total with them. Someone no longer on the list shows
+  "They're gone".
+- **The action bar** at the bottom (while anything is owed either way): **Settle up** as the
+  white capsule, and beside it, while they owe the user, a round glass bell for **Remind**, as
+  tall as Settle up.
 - **Settle up** (while anything is owed either way): `PersonSettleUpSheet` lists each shared
   squabble's payment with them at its plan's amount in two sections, **You pay Anna** (red) and
   **Anna pays you** (green), each with its total and washed in its colour. Several on one side
@@ -171,9 +178,10 @@ Proposed Dec 6, 2026. **Built** Dec 8, 2026 (`PersonPageView`), top to bottom:
   2026: several are fine). Once created it opens, and they're added straight in (they're on the
   People list) as soon as the squabble reaches the server, which `addMember` needs. Offline for
   a minute or more, that gives up; they can still be added from the squabble.
-- **Their payment details:** read from a shared squabble's copy (`payments/`, as a squabble
-  shows them; their own is owner-only), as chips that copy or open, without an amount. Hidden
-  with no squabble shared, or no details.
+- **Their payment details:** whichever way the money goes, read from a shared squabble's copy
+  (`payments/`, as a squabble shows them; their own is owner-only), as chips that copy or open,
+  without an amount. With none on file, "None on file. How convenient." Hidden only with no
+  squabble shared.
 - **Squabbles together:** every open squabble you share, as the squabbles list draws them
   (`SquabbleRow`: picture, name, balance, latest activity and its date, most recently active
   first; Dec 10, 2026), but the balance line is the amount with them ("Owes you 12 €",

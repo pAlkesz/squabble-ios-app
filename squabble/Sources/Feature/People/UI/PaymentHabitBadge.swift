@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The person page's verdict on how they pay up (`PaymentHabit`), as a glass pill under their
-/// name: petty, never mean.
+/// avatar: petty, never mean. Wraps onto two lines rather than widen.
 struct PaymentHabitBadge: View {
     let habit: PaymentHabit
 
@@ -11,10 +11,12 @@ struct PaymentHabitBadge: View {
         } icon: {
             Image(systemName: symbol)
         }
-        .font(.subheadline.weight(.semibold))
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .glassEffect(.regular, in: .capsule)
+        .font(.caption.weight(.semibold))
+        .multilineTextAlignment(.center)
+        .lineLimit(2)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .glassEffect(.regular, in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
         .accessibilityLabel(Text("Payment habit: \(title)", comment: "Person page: VoiceOver label of the status pill; the label itself."))
     }
 
