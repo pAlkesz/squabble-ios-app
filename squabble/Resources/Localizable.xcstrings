@@ -555,6 +555,17 @@
         }
       }
     },
+    "+%lld more · %@" : {
+      "comment" : "People: on a tile of the strip, after the biggest few by name, how many more people there are and what they come to together.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%1$lld további · %2$@"
+          }
+        }
+      }
+    },
     "^[%lld squabble](inflect: true) · %@" : {
       "comment" : "People: under a person, how many open squabbles the two share, then the one with the latest activity.",
       "localizations" : {

@@ -38,6 +38,9 @@ nonisolated struct PeopleList: Equatable, Sendable {
     let owingTotal: HomeTotal
     let owedCount: Int
     let owingCount: Int
+    /// Everyone on each side, biggest amount first, whatever is filtered.
+    let owed: [Entry]
+    let owing: [Entry]
     /// The filter in force: none when nobody is on that side any more.
     let filter: BalanceFilter?
     /// The filters that would show someone.
@@ -75,6 +78,8 @@ nonisolated struct PeopleList: Equatable, Sendable {
         owingTotal = Self.total(of: owing, homeCurrencyCode: homeCurrencyCode, rates: rates)
         owedCount = owed.count
         owingCount = owing.count
+        self.owed = owed.sorted(by: Self.largestFirst)
+        self.owing = owing.sorted(by: Self.largestFirst)
 
         let signs = entries.map(\.sign)
         availableFilters = Set(BalanceFilter.allCases.filter { option in signs.contains(where: option.matches) })

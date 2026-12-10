@@ -86,8 +86,13 @@ money goes, and recency is what a long list is scanned by.
   [Home](home.md#tabs)), on a violet fade that is bright only at the top
   (`QuietBackdrop(tone: .people)`): its own place, with the rows' mood colours on dark.
 - **The strip** at the top, while anyone owes either way: **Owed to you** and **You owe**,
-  each with its total in the home currency in its mood colour; a side nobody is on isn't
-  shown. Tapping a side filters the list to those people, biggest amount first; tapping it
+  two square tiles side by side (Dec 10, 2026, `PeopleBalanceTile`, after Revolut's analytics
+  cards), each washed in its side's colour (green, red) with its total in the home currency in
+  that colour, a bar cut into each person's share of it, and the three biggest by first name
+  and amount. Their avatars are the bar's legend: a persona's disc is the colour of its slice,
+  a photo gets its fallback colour as a ring. Anyone past three shares one grey slice and a
+  "+N more · amount" line, so the bar stays readable however many there are. A side nobody is
+  on isn't shown. Tapping a side filters the list to those people, biggest amount first; tapping it
   again, or nobody being left on that side, clears the filter.
 - **Filter** (Dec 9, 2026): a filter button right of the search pill (`BalanceFilterMenu`) with
   **All**, **Unsettled** (owing either way), **You owe** and **Owed to you**; the one in force is

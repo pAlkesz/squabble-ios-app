@@ -238,52 +238,41 @@ struct PeopleView: View {
     private func strip(_ peopleList: PeopleList) -> some View {
         HStack(spacing: 10) {
             if peopleList.owedCount > 0 {
-                chip(
+                tile(
                     .owedToYou,
                     title: Text("Owed to you", comment: "People: the strip's side with what everyone owes the user; tapping it shows only them."),
                     total: peopleList.owedTotal,
+                    entries: peopleList.owed,
                     isSelected: peopleList.filter == .owedToYou
                 )
             }
             if peopleList.owingCount > 0 {
-                chip(
+                tile(
                     .youOwe,
                     title: Text("You owe", comment: "People: header over the people the user owes."),
                     total: peopleList.owingTotal,
+                    entries: peopleList.owing,
                     isSelected: peopleList.filter == .youOwe
                 )
             }
         }
+        // Both tiles as tall as the taller one.
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.top, 4)
     }
 
-    private func chip(_ side: BalanceFilter, title: Text, total: HomeTotal, isSelected: Bool) -> some View {
-        Button {
+    private func tile(_ side: BalanceFilter, title: Text, total: HomeTotal, entries: [PeopleList.Entry], isSelected: Bool) -> some View {
+        PeopleBalanceTile(
+            title: title,
+            total: total,
+            entries: entries,
+            color: side == .owedToYou ? .backdropTop : .balanceRedTop,
+            wash: side == .owedToYou ? .accent : .balanceRedHigh,
+            rates: rates.rates,
+            isSelected: isSelected
+        ) {
             withAnimation(.snappy) { filter = isSelected ? nil : side }
-        } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                title
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.7))
-                Text(verbatim: total.magnitudeText)
-                    .font(.headline)
-                    .monospacedDigit()
-                    .foregroundStyle(total.mood(rates: rates.rates).palette.top)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background(.white.opacity(isSelected ? 0.2 : 0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
-            .overlay {
-                if isSelected {
-                    RoundedRectangle(cornerRadius: SquabbleMetrics.cornerRadius)
-                        .strokeBorder(.white.opacity(0.6), lineWidth: 1.5)
-                }
-            }
-            .contentShape(.rect(cornerRadius: SquabbleMetrics.cornerRadius))
         }
-        .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityHint(Text("Shows only these people", comment: "People: VoiceOver hint on a side of the strip, which filters the list."))
         .sensoryFeedback(.selection, trigger: isSelected)
