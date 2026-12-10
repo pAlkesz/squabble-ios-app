@@ -129,7 +129,6 @@ money goes, and recency is what a long list is scanned by.
   handle, ignoring case and accents (`PeopleSearch`), by recency, without the strip; rows have the same
   long press. Only the ✕ ends it. Nothing found shows the thinking bird with a magnifying
   glass: "Nobody by that name", "Suspicious. Try their @handle."
-- The settle-up-plan footnote is on a person's page only: on a long list nobody would see it.
 - Tapping a row pushes the person's page.
 - **Empty:** the thinking bird (`SquabblePlaceholder`), "No people yet".
 - Nothing shows until the list's first answer, so a returning user never sees the empty state
@@ -162,7 +161,7 @@ Proposed Dec 6, 2026. **Built** Dec 8, 2026 (`PersonPageView`), top to bottom:
 - **Remind** (while they owe the user anywhere): after a confirmation, one reminder in each
   squabble where they owe, at that squabble's plan amount, each at the next level up from the
   user's earlier nudges there, as a squabble's own Remind does. A toast says how many went.
-- **Squabble with them:** the bar's trailing button (`plus.bubble`, Dec 10, 2026; it was a button
+- **Squabble with them:** the bar's trailing button (`plus.bubble.fill`, Dec 10, 2026; it was a button
   under the standing), zooming the create sheet out of itself. It always opens the sheet, prefilled "Emma & Anna" (first names)
   in the home currency, whether or not two-person squabbles with them exist (decided Dec 8,
   2026: several are fine). Once created it opens, and they're added straight in (they're on the
@@ -177,8 +176,6 @@ Proposed Dec 6, 2026. **Built** Dec 8, 2026 (`PersonPageView`), top to bottom:
   "You owe 5 €", "All square") and tints the row. Each row pushes that squabble.
 - **History:** the latest ten payments between the two, either way, newest first, each with its
   squabble and day and pushing it; then how many times each has nudged the other.
-- The plan footnote: amounts follow each squabble's settle-up plan, so they can differ from who
-  paid for what.
 
 ### Status label
 
@@ -222,8 +219,8 @@ you paid. The screen presents the amount as the plan's, not as a debt between th
 
 ## Decided (Dec 8, 2026)
 
-- **The plan's amounts get a short footnote** on the People tab and a person's page, rather
-  than wording in the headers.
+- **The plan's amounts get no footnote** (Dec 10, 2026; there was one on a person's page),
+  nor wording in the headers.
 - **The People screen is a tab** of a new tab bar, not a home tile ([Home](home.md#tabs)).
 
 ## Open questions

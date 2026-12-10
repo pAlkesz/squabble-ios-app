@@ -1226,17 +1226,6 @@
         }
       }
     },
-    "Amounts follow each squabble’s settle-up plan, so they can differ from who paid for what." : {
-      "comment" : "People: footnote under per-person amounts.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Az összegek az egyes veszekedések rendezési tervét követik, így eltérhetnek attól, hogy ki mit fizetett."
-          }
-        }
-      }
-    },
     "An IBAN starts with a country code, like HU or DE." : {
       "comment" : "IBANError.invalidFormat",
       "localizations" : {

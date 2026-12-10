@@ -73,16 +73,12 @@ final class PersonHistory {
     }
 
     func load(groupIDs: [String], uid: String, personID: String) async {
+        // Every squabble at once: each read waits for the server, and one after another the
+        // status label took a round trip per shared squabble to show.
+        let loads = groupIDs.map { groupID in (groupID, Task { await record(in: groupID) }) }
         var records: [String: PaymentHabit.Record] = [:]
-        for groupID in groupIDs {
-            do {
-                async let settlements = settlementRepository.settlements(in: groupID, before: .distantFuture, limit: Self.perSquabble)
-                async let reminders = reminderRepository.reminders(in: groupID, before: .distantFuture, limit: Self.perSquabble)
-                records[groupID] = try await PaymentHabit.Record(settlements: settlements.items, reminders: reminders.items)
-            } catch {
-                guard !Task.isCancelled else { return }
-                AppLog.error(error, "Loading a person's history failed")
-            }
+        for (groupID, load) in loads {
+            records[groupID] = await load.value
         }
         guard !Task.isCancelled else { return }
         self.records = records
@@ -97,6 +93,19 @@ final class PersonHistory {
         nudgesSent = reminders.count { $0.createdBy == uid && $0.to == personID }
         nudgesReceived = reminders.count { $0.createdBy == personID && $0.to == uid }
         hasLoaded = true
+    }
+
+    private func record(in groupID: String) async -> PaymentHabit.Record? {
+        do {
+            async let settlements = settlementRepository.settlements(in: groupID, before: .distantFuture, limit: Self.perSquabble)
+            async let reminders = reminderRepository.reminders(in: groupID, before: .distantFuture, limit: Self.perSquabble)
+            return try await PaymentHabit.Record(settlements: settlements.items, reminders: reminders.items)
+        } catch {
+            if !Task.isCancelled {
+                AppLog.error(error, "Loading a person's history failed")
+            }
+            return nil
+        }
     }
 
     /// Adds what the user just recorded or sent here, so the page and the next nudge's level

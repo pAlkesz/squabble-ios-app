@@ -51,7 +51,7 @@ struct PersonPageView: View {
                     Button {
                         isCreatingSquabble = true
                     } label: {
-                        Image(systemName: "plus.bubble")
+                        Image(systemName: "plus.bubble.fill")
                             .foregroundStyle(.white)
                     }
                     .disabled(session.profile == nil)
@@ -118,9 +118,6 @@ struct PersonPageView: View {
                 paymentDetails
                 sharedSquabbles(person)
                 historySection(person)
-                if let standing, standing.shares.contains(where: { $0.amount.minorUnits != 0 }) {
-                    PlanFootnote()
-                }
             }
             .padding(16)
             .frame(maxWidth: 640)
