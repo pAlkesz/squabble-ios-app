@@ -131,6 +131,8 @@ struct PeopleView: View {
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .listSectionSpacing(20)
+        // As far below the bar as the list's end sits above the tab bar.
+        .contentMargins(.top, 9, for: .scrollContent)
         .animation(SquabbleRow.reorder, value: peopleList.pinned.map(\.id) + peopleList.others.map(\.id))
         .frame(maxWidth: 640)
         .frame(maxWidth: .infinity)
@@ -258,7 +260,6 @@ struct PeopleView: View {
         }
         // Both tiles as tall as the taller one.
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.top, 4)
     }
 
     private func tile(_ side: BalanceFilter, title: Text, total: HomeTotal, entries: [PeopleList.Entry], isSelected: Bool) -> some View {

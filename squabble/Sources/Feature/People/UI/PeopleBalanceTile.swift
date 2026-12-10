@@ -3,7 +3,8 @@ import SwiftUI
 /// One side of the People strip as a square tile, after Revolut's analytics cards: what's owed
 /// that way, a bar cut into each person's share of it, and the biggest few by name. Their
 /// avatars are the bar's legend: a persona's disc is the colour of its slice, a photo wears it as
-/// a ring. Past three people the rest share one grey slice, so the bar never turns to confetti.
+/// a ring. Past three people the rest share one grey slice and one row of stacked faces, so the
+/// bar never turns to confetti.
 /// The whole tile is washed in its side's colour. Tapping it filters the list to those people.
 struct PeopleBalanceTile: View {
     let title: Text
@@ -19,6 +20,8 @@ struct PeopleBalanceTile: View {
     let action: () -> Void
 
     private static let named = 3
+    private static let maxRestAvatars = 3
+    private static let avatarSize: CGFloat = 20
 
     var body: some View {
         Button(action: action) {
@@ -73,27 +76,41 @@ struct PeopleBalanceTile: View {
         .frame(height: 8)
     }
 
+    /// Names on the left, cut short when long; amounts right-aligned, never cut.
     private var legend: some View {
         VStack(alignment: .leading, spacing: 6) {
             ForEach(named) { entry in
-                HStack(spacing: 6) {
+                row(Text(verbatim: firstName(entry.person)), amount: entry.standing?.total.magnitudeText ?? "") {
                     legendAvatar(entry)
-                    line(Text(verbatim: "\(firstName(entry.person)) · \(entry.standing?.total.magnitudeText ?? "")"))
                 }
             }
             if !rest.isEmpty {
-                HStack(spacing: 6) {
-                    Circle()
-                        .fill(.white.opacity(0.3))
-                        .frame(width: 20, height: 20)
-                    line(Text("+\(rest.count) more · \(restTotal.magnitudeText)", comment: "People: on a tile of the strip, after the biggest few by name, how many more people there are and what they come to together."))
+                // The faces say who's left; a word would get cut short in a tile this narrow.
+                row(nil, amount: restTotal.magnitudeText) {
+                    restAvatars
                 }
             }
         }
     }
 
+    private func row(_ name: Text?, amount: String, @ViewBuilder leading: () -> some View) -> some View {
+        HStack(spacing: 6) {
+            leading()
+            name?
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Spacer(minLength: 4)
+            Text(verbatim: amount)
+                .monospacedDigit()
+                .lineLimit(1)
+                .layoutPriority(1)
+        }
+        .font(.footnote)
+        .foregroundStyle(.white.opacity(0.85))
+    }
+
     private func legendAvatar(_ entry: PeopleList.Entry) -> some View {
-        AvatarView(entry.person.avatar, size: 20)
+        AvatarView(entry.person.avatar, size: Self.avatarSize)
             .overlay {
                 if case .photo = entry.person.avatar {
                     Circle().strokeBorder(segmentColor(of: entry), lineWidth: 2)
@@ -101,13 +118,23 @@ struct PeopleBalanceTile: View {
             }
     }
 
-    private func line(_ text: Text) -> some View {
-        text
-            .font(.footnote)
-            .monospacedDigit()
-            .foregroundStyle(.white.opacity(0.85))
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
+    /// The others' faces overlapping, as on a bill in the chat; past three, the last is a count.
+    private var restAvatars: some View {
+        let overflows = rest.count > Self.maxRestAvatars
+        let shown = rest.prefix(overflows ? Self.maxRestAvatars - 1 : Self.maxRestAvatars)
+        return HStack(spacing: -7) {
+            ForEach(shown) { entry in
+                AvatarView(entry.person.avatar, size: Self.avatarSize)
+            }
+            if overflows {
+                Text(verbatim: "+\(rest.count - shown.count)")
+                    .font(.system(size: 9, weight: .bold))
+                    .minimumScaleFactor(0.7)
+                    .lineLimit(1)
+                    .frame(width: Self.avatarSize, height: Self.avatarSize)
+                    .background(Color.reactionChip, in: .circle)
+            }
+        }
     }
 
     private var restTotal: HomeTotal {
