@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// A tab root's filter button: a menu of All and each `BalanceFilter`, each with its icon, the
 /// one in force ticked. While a filter is on the button shows that filter's icon, in the colour
@@ -41,9 +42,17 @@ struct BalanceFilterMenu: View {
             Label {
                 title(of: choice)
             } icon: {
-                Image(systemName: Self.icon(of: choice))
+                menuIcon(for: choice)
             }
         }
+    }
+
+    /// A menu draws its icons as templates in its own colour, whatever the SwiftUI style says;
+    /// only an image tinted beforehand keeps its colour there.
+    private func menuIcon(for choice: BalanceFilter?) -> Image {
+        let name = Self.icon(of: choice)
+        guard let symbol = UIImage(systemName: name) else { return Image(systemName: name) }
+        return Image(uiImage: symbol.withTintColor(UIColor(Self.color(of: choice)), renderingMode: .alwaysOriginal))
     }
 
     private func title(of filter: BalanceFilter?) -> Text {
@@ -65,10 +74,12 @@ struct BalanceFilterMenu: View {
         }
     }
 
-    /// The rows' colours for each side; either side has none of its own.
+    /// The rows' colours for each side; either side is a pending yellow, not the petrol that
+    /// means all square.
     private static func color(of filter: BalanceFilter?) -> Color {
         switch filter {
-        case nil, .unsettled: .white
+        case nil: .white
+        case .unsettled: .onboardingAmber
         case .youOwe: .balanceRedTop
         case .owedToYou: .backdropTop
         }

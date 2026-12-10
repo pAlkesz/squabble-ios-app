@@ -92,7 +92,8 @@ money goes, and recency is what a long list is scanned by.
 - **Filter** (Dec 9, 2026): a filter button right of the search pill (`BalanceFilterMenu`) with
   **All**, **Unsettled** (owing either way), **You owe** and **Owed to you**; the one in force is
   ticked, choices with nobody are disabled. Each choice has an icon (arrows: either way, out,
-  in); while a filter is on the button shows its icon, red for You owe and green for Owed to you. It's the
+  in); the icons are coloured (yellow for Unsettled, red for You owe, green for Owed to you), and
+  while a filter is on the button shows its icon in that colour. It's the
   same filter as the strip (`BalanceFilter`): picking a side there ticks it here.
 - **Pinned** people first, then **Everyone else** (that header only when some are pinned),
   each by the latest activity in an open squabble the two share, or else when they last shared
