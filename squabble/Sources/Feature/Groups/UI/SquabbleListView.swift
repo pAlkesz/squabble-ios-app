@@ -72,6 +72,8 @@ struct SquabbleListView: View {
                 }
             }
             if !isSearchActive {
+                // Their own glass each: filtering and creating have nothing to do with each other.
+                ToolbarSpacer(.fixed, placement: .topBarTrailing)
                 ToolbarItem(placement: .topBarTrailing) {
                     // A styled label: toolbar buttons take the accent colour and ignore `.tint`.
                     Button {

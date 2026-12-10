@@ -300,8 +300,8 @@ pointing at the row that asked for it.
   People): one card of everything still going by activity, invitations included, narrowed by
   name, ignoring case and accents (`SquabbleSearch`). Nothing found shows the thinking bird with a
   magnifying glass: "No squabble by that name", "Peaceful, for once. Enjoy it while it lasts."
-- **Filter** (Dec 9, 2026): a filter button between the search pill and the `+`
-  (`BalanceFilterMenu`, as on People): **All**, **Unsettled**, **You owe**, **Owed to you**, by the
+- **Filter** (Dec 9, 2026): a filter button between the search pill and the `+`, each in its
+  own glass (`ToolbarSpacer`) (`BalanceFilterMenu`, as on People): **All**, **Unsettled**, **You owe**, **Owed to you**, by the
   user's balance in each squabble. It narrows both cards; invitations, which have no balance,
   show under All only. Choices with nothing are disabled, and a filter left with nothing falls
   back to All.

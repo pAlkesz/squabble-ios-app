@@ -64,11 +64,11 @@ struct ToolbarSearchField: View {
     }
 
     /// What's left of a page `pageWidth` wide for a leading field beside `items` glass buttons
-    /// (44 pt each, 12 pt apart) inside the bar's 16 pt margins. Two buttons share one capsule a
-    /// little wider than that, and a field that leaves the bar too little room goes into its
-    /// overflow menu along with the buttons, so they get some slack (measured on iOS 27).
+    /// (44 pt each, 12 pt apart) inside the bar's 16 pt margins. A field that leaves the bar too
+    /// little room goes into its overflow menu along with the buttons, so two get a little
+    /// slack (measured on iOS 27).
     static func width(in pageWidth: CGFloat, besideItems items: Int) -> CGFloat {
-        max(120, pageWidth - 2 * 16 - CGFloat(items) * (44 + 12) - (items > 1 ? 14 : 0))
+        max(120, pageWidth - 2 * 16 - CGFloat(items) * (44 + 12) - (items > 1 ? 4 : 0))
     }
 
     private func activate() {
