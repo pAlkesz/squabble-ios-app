@@ -113,7 +113,6 @@ struct PersonPageView: View {
         ScrollView {
             VStack(spacing: 28) {
                 header(person)
-                standingLine(person)
                 actions(person)
                 paymentDetails
                 sharedSquabbles(person)
@@ -128,26 +127,33 @@ struct PersonPageView: View {
     }
 
     private func header(_ person: Person) -> some View {
-        VStack(spacing: 6) {
-            AvatarView(person.avatar, size: 96)
-                .padding(.bottom, 8)
-            Text(verbatim: person.displayName)
-                .font(.system(.title2, design: .rounded, weight: .bold))
-                .multilineTextAlignment(.center)
-            if let handle = person.handle {
-                Text(verbatim: handle.description)
-                    .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.7))
-            }
+        let direction = standing?.direction ?? .square
+        return VStack(spacing: 18) {
+            PersonFaceOff(
+                me: myAvatar,
+                person: person,
+                direction: direction,
+                amount: direction == .square ? nil : standing?.total.magnitudeText,
+                color: mood.palette.top
+            )
             if let habit {
                 PaymentHabitBadge(habit: habit)
-                    .padding(.top, 8)
+                    .foregroundStyle(.white)
                     .transition(.opacity.combined(with: .scale(scale: 0.9)))
             }
+            if direction == .square {
+                Text("Nobody owes anybody. Suspicious, but nice.", comment: "Person page: under All square when the user and the person are even.")
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.7))
+                    .multilineTextAlignment(.center)
+            }
         }
-        .foregroundStyle(.white)
-        .accessibilityElement(children: .combine)
+        .padding(.top, 8)
         .animation(.snappy, value: habit)
+    }
+
+    private var myAvatar: Avatar {
+        session.profile?.avatar ?? .preset(AvatarColor.default(for: session.user?.id ?? ""))
     }
 
     /// Nothing at all when they're square, so the page doesn't keep an empty row's spacing.
@@ -185,10 +191,11 @@ struct PersonPageView: View {
     @ViewBuilder
     private func historySection(_ person: Person) -> some View {
         if history.hasLoaded {
+            let entries = history.timeline(limit: Self.historyLimit)
             VStack(alignment: .leading, spacing: 8) {
                 SquabbleSectionHeader(Text("History", comment: "Person page: header over the payments and reminders between the user and the person."))
                 VStack(spacing: 0) {
-                    if history.payments.isEmpty {
+                    if entries.isEmpty {
                         Text("No money has changed hands yet. Give it time.", comment: "Person page: History when no payment has gone between the user and the person.")
                             .font(.subheadline)
                             .foregroundStyle(.white.opacity(0.7))
@@ -196,119 +203,22 @@ struct PersonPageView: View {
                             .padding(.horizontal, 16)
                             .padding(.vertical, 10)
                     } else {
-                        ForEach(history.payments.prefix(Self.historyLimit)) { payment in
-                            NavigationLink(value: HomeRoute.squabble(id: payment.groupID)) {
-                                historyRow(payment, person: person)
+                        ForEach(entries) { entry in
+                            NavigationLink(value: HomeRoute.squabble(id: entry.groupID)) {
+                                PersonHistoryRow(
+                                    entry: entry,
+                                    person: person,
+                                    group: groups.group(id: entry.groupID)
+                                )
                             }
                             .buttonStyle(.plain)
                         }
-                    }
-                    if history.nudgesSent + history.nudgesReceived > 0 {
-                        nudgeLine
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 10)
                     }
                 }
                 .padding(.vertical, 8)
                 .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
             }
             .transition(.opacity)
-        }
-    }
-
-    private func historyRow(_ payment: PersonHistory.Payment, person: Person) -> some View {
-        let settlement = payment.settlement
-        let amount = Text(verbatim: settlement.amount.formatted()).fontWeight(.semibold)
-        let groupName = groups.group(id: payment.groupID)?.name
-        return HStack(spacing: 14) {
-            Image(systemName: settlement.to == personID ? "arrow.up.right" : "arrow.down.left")
-                .font(.body.weight(.semibold))
-                .frame(width: 40, height: 40)
-                .background(.white.opacity(0.1), in: .circle)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Group {
-                    if settlement.to == personID {
-                        Text("You paid \(person.displayName) \(amount)", comment: "Person page, History: the user paid the person; their name, then the amount.")
-                    } else {
-                        Text("\(person.displayName) paid you \(amount)", comment: "Person page, History: the person paid the user; their name, then the amount.")
-                    }
-                }
-                .lineLimit(1)
-                Text(verbatim: [groupName, BillText.day(settlement.date)].compactMap(\.self).joined(separator: " · "))
-                    .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.6))
-                    .lineLimit(1)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .foregroundStyle(.white)
-        .monospacedDigit()
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .contentShape(.rect)
-    }
-
-    private var nudgeLine: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "bell.fill")
-                .foregroundStyle(.white.opacity(0.6))
-                .accessibilityHidden(true)
-            nudgeText
-                .font(.subheadline)
-                .foregroundStyle(.white.opacity(0.7))
-        }
-    }
-
-    private var nudgeText: Text {
-        let sent = history.nudgesSent
-        let received = history.nudgesReceived
-        if received == 0 {
-            return Text("You’ve nudged them ^[\(sent) time](inflect: true).", comment: "Person page, History: how many reminders the user sent them; they sent none.")
-        }
-        if sent == 0 {
-            return Text("They’ve nudged you ^[\(received) time](inflect: true).", comment: "Person page, History: how many reminders they sent the user; the user sent none.")
-        }
-        return Text("You’ve nudged them ^[\(sent) time](inflect: true), they’ve nudged you ^[\(received) time](inflect: true).", comment: "Person page, History: how many reminders went each way; the user's count, then the person's.")
-    }
-
-    @ViewBuilder
-    private func standingLine(_ person: Person) -> some View {
-        let name = person.displayName
-        VStack(spacing: 4) {
-            switch standing?.direction ?? .square {
-            case .owesYou:
-                Text("\(name) owes you", comment: "Person page: above the total the person owes the user; their name.")
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.white.opacity(0.75))
-                amount
-            case .youOwe:
-                Text("You owe \(name)", comment: "Person page: above the total the user owes the person; their name.")
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.white.opacity(0.75))
-                amount
-            case .square:
-                Text("All square", comment: "People: section and status for people the user owes nothing and who owe the user nothing.")
-                    .font(.system(.title, design: .rounded, weight: .bold))
-                Text("Nobody owes anybody. Suspicious, but nice.", comment: "Person page: under All square when the user and the person are even.")
-                    .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.7))
-            }
-        }
-        .foregroundStyle(.white)
-        .multilineTextAlignment(.center)
-        .accessibilityElement(children: .combine)
-    }
-
-    @ViewBuilder
-    private var amount: some View {
-        if let standing {
-            Text(verbatim: standing.total.magnitudeText)
-                .font(.system(size: 40, weight: .bold, design: .rounded))
-                .monospacedDigit()
-                .minimumScaleFactor(0.5)
-                .lineLimit(1)
         }
     }
 

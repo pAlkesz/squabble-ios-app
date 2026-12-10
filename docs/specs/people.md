@@ -140,11 +140,15 @@ money goes, and recency is what a long list is scanned by.
 
 Proposed Dec 6, 2026. **Built** Dec 8, 2026 (`PersonPageView`), top to bottom:
 
-- **Who they are:** avatar, name and handle, and under them a **status label**
-  (`PaymentHabitBadge`), once there's something to go on (below).
-- **Where you stand:** "Anna owes you" / "You owe Anna" over the total with them, or "All
-  square". The backdrop glows from the corner, as a squabble's page does, in the mood of the
-  total with them. Someone no longer on the list shows "They're gone".
+- **The face-off** (`PersonFaceOff`, Dec 10, 2026): the user's avatar ("You") and theirs (name
+  and handle under it) facing each other, sliding in from the sides as the page opens. Between
+  them the total with them in its mood colour, over a dashed line whose dashes march from
+  whoever owes to whoever's owed, ending in an arrowhead, captioned "you owe" / "owes you".
+  Square, the two lean in with "All square" between them and "Nobody owes anybody" under them.
+  Reduce Motion keeps everything still. Under it the **status label** (`PaymentHabitBadge`),
+  once there's something to go on (below). The backdrop glows from the corner, as a squabble's
+  page does, in the mood of the total with them. Someone no longer on the list shows "They're
+  gone".
 - **Settle up** (while anything is owed either way): `PersonSettleUpSheet` lists each shared
   squabble's payment with them at its plan's amount in two sections, **You pay Anna** (red) and
   **Anna pays you** (green), each with its total and washed in its colour. Several on one side
@@ -174,8 +178,12 @@ Proposed Dec 6, 2026. **Built** Dec 8, 2026 (`PersonPageView`), top to bottom:
   (`SquabbleRow`: picture, name, balance, latest activity and its date, most recently active
   first; Dec 10, 2026), but the balance line is the amount with them ("Owes you 12 €",
   "You owe 5 €", "All square") and tints the row. Each row pushes that squabble.
-- **History:** the latest ten payments between the two, either way, newest first, each with its
-  squabble and day and pushing it; then how many times each has nudged the other.
+- **History** (`PersonHistoryRow`, Dec 10, 2026): payments and nudges between the two, either
+  way, as one timeline, newest first, the latest ten. Each row shows the squabble's picture with
+  a badge and is washed from the left in its colour: money in green ("Anna paid you", "+10 €"),
+  money out amber ("You paid Anna", "−40 €"), a nudge either way yellow with a bell, what it
+  was about, and one flame per level of pettiness. Under the title the squabble and the day.
+  Each row pushes its squabble.
 
 ### Status label
 

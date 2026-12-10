@@ -12,17 +12,6 @@
         }
       }
     },
-    "%@ paid you %@" : {
-      "comment" : "Person page, History: the person paid the user; their name, then the amount.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ fizetett neked: %2$@"
-          }
-        }
-      }
-    },
     "%@ pays you" : {
       "comment" : "Person settle-up: header over the squabbles where the person pays the user; their first name.",
       "localizations" : {
@@ -892,17 +881,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fizetési adatai"
-          }
-        }
-      }
-    },
-    "They’ve nudged you ^[%lld time](inflect: true)." : {
-      "comment" : "Person page, History: how many reminders they sent the user; the user sent none.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld alkalommal bökött meg. Te őt egyszer sem."
           }
         }
       }
@@ -6193,17 +6171,6 @@
         }
       }
     },
-    "You paid %@ %@" : {
-      "comment" : "Person page, History: the user paid the person; their name, then the amount.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fizettél neki (%1$@): %2$@"
-          }
-        }
-      }
-    },
     "You paid %@ · %@" : {
       "comment" : "Bill in the chat: the user paid; the total, and what for.",
       "localizations" : {
@@ -6534,28 +6501,6 @@
         }
       }
     },
-    "You’ve nudged them ^[%lld time](inflect: true), they’ve nudged you ^[%lld time](inflect: true)." : {
-      "comment" : "Person page, History: how many reminders went each way; the user's count, then the person's.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld alkalommal bökted meg, ő téged %2$lld alkalommal."
-          }
-        }
-      }
-    },
-    "You’ve nudged them ^[%lld time](inflect: true)." : {
-      "comment" : "Person page, History: how many reminders the user sent them; they sent none.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld alkalommal bökted meg. Ő téged egyszer sem."
-          }
-        }
-      }
-    },
     "Zero shares all round. Bold, but somebody has to pay." : {
       "comment" : "Bill split: everyone ticked has zero shares.",
       "localizations" : {
@@ -6563,6 +6508,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mindenkinek nulla rész. Merész, de valakinek fizetnie kell."
+          }
+        }
+      }
+    },
+    "you owe" : {
+      "comment" : "Person page: under the line from the user's avatar to the person's, when the user owes them.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tartozol"
+          }
+        }
+      }
+    },
+    "owes you" : {
+      "comment" : "Person page: under the line from the person's avatar to the user's, when they owe the user.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tartozik neked"
+          }
+        }
+      }
+    },
+    "%@ owes you %@" : {
+      "comment" : "Person page: VoiceOver label of the face-off when the person owes the user; their name, then the amount.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ tartozik neked: %2$@"
+          }
+        }
+      }
+    },
+    "You owe %@ %@" : {
+      "comment" : "Person page: VoiceOver label of the face-off when the user owes the person; their name, then the amount.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tartozol neki (%1$@): %2$@"
+          }
+        }
+      }
+    },
+    "You and %@ are all square" : {
+      "comment" : "Person page: VoiceOver label of the face-off when nobody owes anybody; their name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ és te kvittek vagytok"
+          }
+        }
+      }
+    },
+    "Pettiness %lld of %lld" : {
+      "comment" : "Person page, History: VoiceOver label of a nudge's flames; how petty it was, then the most it can be.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kicsinyesség: %1$lld / %2$lld"
           }
         }
       }

@@ -330,6 +330,7 @@ them through `updatePaymentCopies`, into `payments/` (members only).
   - `Squabble<Name>Top` / `Squabble<Name>Bottom` (in `SquabbleArt/`) — the two stops of each
     squabble picture gradient (`SquabbleBackground`: mint, sky, peach, lilac, sunrise,
     bubblegum, teal, dusk, sand, storm). Their own palette, not the avatar colours.
+  - `Nudge` `#F5BC2F` — a reminder in a person's History (bell badge, pettiness flames).
   - `ReactionChip` `#26272B` — the dark pill behind a chat reaction, over the bubble's corner.
   - `ButtonDisabledFill` `#4D4C4F`, `ButtonDisabledLabel` `#000000` — the primary button's
     disabled capsule: an opaque grey with black text, sampled from Revolut's.

@@ -17,11 +17,46 @@ final class PersonHistory {
         var id: String { "\(groupID)/\(settlement.id)" }
     }
 
+    /// A reminder between the two, either way.
+    struct Nudge: Identifiable, Equatable {
+        let groupID: String
+        let reminder: Reminder
+
+        var id: String { "\(groupID)/\(reminder.id)" }
+    }
+
+    /// One line of the page's History.
+    enum Entry: Identifiable, Equatable {
+        case payment(Payment)
+        case nudge(Nudge)
+
+        var id: String {
+            switch self {
+            case .payment(let payment): "payment/\(payment.id)"
+            case .nudge(let nudge): "nudge/\(nudge.id)"
+            }
+        }
+
+        var groupID: String {
+            switch self {
+            case .payment(let payment): payment.groupID
+            case .nudge(let nudge): nudge.groupID
+            }
+        }
+
+        /// Not yet stamped by the server means just now.
+        var date: Date {
+            switch self {
+            case .payment(let payment): payment.settlement.createdAt ?? .now
+            case .nudge(let nudge): nudge.reminder.createdAt ?? .now
+            }
+        }
+    }
+
     /// Newest first.
     private(set) var payments: [Payment] = []
-    /// Reminders the user sent them, and they sent the user.
-    private(set) var nudgesSent = 0
-    private(set) var nudgesReceived = 0
+    /// Reminders either way, newest first.
+    private(set) var nudges: [Nudge] = []
     /// What each squabble holds between the two, for the status label and the next nudge's level.
     private(set) var records: [String: PaymentHabit.Record] = [:]
     private(set) var hasLoaded = false
@@ -89,9 +124,13 @@ final class PersonHistory {
                     .map { Payment(groupID: groupID, settlement: $0) }
             }
             .sorted { ($0.settlement.createdAt ?? .now) > ($1.settlement.createdAt ?? .now) }
-        let reminders = records.values.flatMap(\.reminders)
-        nudgesSent = reminders.count { $0.createdBy == uid && $0.to == personID }
-        nudgesReceived = reminders.count { $0.createdBy == personID && $0.to == uid }
+        nudges = records
+            .flatMap { groupID, record in
+                record.reminders
+                    .filter { ($0.createdBy == uid && $0.to == personID) || ($0.createdBy == personID && $0.to == uid) }
+                    .map { Nudge(groupID: groupID, reminder: $0) }
+            }
+            .sorted { ($0.reminder.createdAt ?? .now) > ($1.reminder.createdAt ?? .now) }
         hasLoaded = true
     }
 
@@ -119,7 +158,13 @@ final class PersonHistory {
 
     func add(_ reminder: Reminder, in groupID: String) {
         records[groupID, default: PaymentHabit.Record(settlements: [], reminders: [])].reminders.append(reminder)
-        nudgesSent += 1
+        nudges.insert(Nudge(groupID: groupID, reminder: reminder), at: 0)
+    }
+
+    /// Payments and nudges together, newest first.
+    func timeline(limit: Int) -> [Entry] {
+        let entries = payments.prefix(limit).map(Entry.payment) + nudges.prefix(limit).map(Entry.nudge)
+        return Array(entries.sorted { $0.date > $1.date }.prefix(limit))
     }
 
     func habit(uid: String, personID: String, owed: [String: Int64]) -> PaymentHabit? {
