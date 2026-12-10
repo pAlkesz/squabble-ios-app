@@ -115,7 +115,9 @@ money goes, and recency is what a long list is scanned by.
   squabbled 3 weeks ago". How many squabbles they share is on their page. The handle is on their page; search still matches it.
 - **Swipes:** from the left, **Pin** / **Unpin**; from the right, **Settle up** (any balance,
   opening `PersonSettleUpSheet`) and **Remind** (when they owe you, after the same confirmation
-  as their page). A **long press** gives the same three. The nudges' levels need what went on
+  as their page). A **long press** gives the same three, lifting the row as its tint like a
+  squabble row (`BalanceRowTint.Outline`), and its Remind sends at once: a long press and a tap
+  are deliberate enough, a swipe isn't. The nudges' levels need what went on
   between the two, so the swipe reads what their page would (`PersonHistory`) and the nudge
   waits for it.
 - **Search** (Revolut-style, Dec 8, 2026): a glass "Search" pill spanning the bar where the title

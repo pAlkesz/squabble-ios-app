@@ -209,6 +209,8 @@ struct PeopleView: View {
                     .opacity(0)
                 PersonRow(entry: entry)
             }
+            // Lifted as its tint, like a squabble row, without the list cell's grey around it.
+            .contentShape(.contextMenuPreview, BalanceRowTint.Outline())
             .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
             .listRowSeparator(.hidden)
             .listRowBackground(Color.white.opacity(0.08))
@@ -229,7 +231,7 @@ struct PeopleView: View {
                     settleUpButton(for: entry.person)
                 }
                 if entry.direction == .owesYou {
-                    remindButton(for: entry.person)
+                    remindButton(for: entry.person, confirms: false)
                 }
             }
         }
@@ -325,10 +327,16 @@ struct PeopleView: View {
         .tint(.accent)
     }
 
-    private func remindButton(for person: Person) -> some View {
+    /// A swipe asks first, as it's easy to set off by accident; the menu doesn't, its long press
+    /// and tap already being deliberate.
+    private func remindButton(for person: Person, confirms: Bool = true) -> some View {
         Button {
             prepareHistory(for: person.id)
-            reminding = person
+            if confirms {
+                reminding = person
+            } else {
+                remindAll(person)
+            }
         } label: {
             Label {
                 Text("Remind", comment: "Settle up: button that sends the person who owes a cheeky reminder in the chat.")

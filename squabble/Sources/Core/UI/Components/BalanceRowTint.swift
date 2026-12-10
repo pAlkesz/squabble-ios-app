@@ -16,8 +16,15 @@ struct BalanceRowTint: View {
             startPoint: .leading,
             endPoint: .trailing
         )
-        .clipShape(.rect(cornerRadius: SquabbleMetrics.cornerRadius))
-        .padding(.horizontal, 6)
-        .padding(.vertical, 2)
+        .clipShape(Outline())
+    }
+
+    /// Where the tint is drawn in its row. Also the shape a lifted row takes in a list, which
+    /// would otherwise lift the cell's background around it.
+    nonisolated struct Outline: Shape {
+        func path(in rect: CGRect) -> Path {
+            RoundedRectangle(cornerRadius: SquabbleMetrics.cornerRadius)
+                .path(in: rect.insetBy(dx: 6, dy: 2))
+        }
     }
 }
