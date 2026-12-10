@@ -3,8 +3,8 @@ import SwiftUI
 /// One side of the People strip as a square tile, after Revolut's analytics cards: what's owed
 /// that way, a bar cut into each person's share of it, and the biggest few by name. Their
 /// avatars are the bar's legend: a persona's disc is the colour of its slice, a photo wears it as
-/// a ring. Past four people all but three share one grey slice and one row of stacked faces, so the
-/// bar never turns to confetti.
+/// a ring. Three rows at most: past three people, all but the biggest two share one grey slice and
+/// a row of their stacked faces saying how many, so neither the bar nor the tile runs away.
 /// The whole tile is washed in its side's colour. Tapping it filters the list to those people.
 struct PeopleBalanceTile: View {
     let title: Text
@@ -19,8 +19,8 @@ struct PeopleBalanceTile: View {
     let isSelected: Bool
     let action: () -> Void
 
-    private static let named = 3
-    private static let maxRestAvatars = 3
+    private static let rows = 3
+    private static let maxRestAvatars = 2
     private static let avatarSize: CGFloat = 20
 
     var body: some View {
@@ -55,8 +55,8 @@ struct PeopleBalanceTile: View {
         .buttonStyle(.plain)
     }
 
-    /// A row of faces stands in for two or more; one left over gets their name like the rest.
-    private var namedCount: Int { entries.count == Self.named + 1 ? entries.count : Self.named }
+    /// Everyone by name when they fit; otherwise the last row stands for everyone else.
+    private var namedCount: Int { entries.count <= Self.rows ? entries.count : Self.rows - 1 }
     private var named: ArraySlice<PeopleList.Entry> { entries.prefix(namedCount) }
     private var rest: ArraySlice<PeopleList.Entry> { entries.dropFirst(namedCount) }
 
@@ -87,21 +87,27 @@ struct PeopleBalanceTile: View {
                 }
             }
             if !rest.isEmpty {
-                // The faces say who's left; a word would get cut short in a tile this narrow.
-                row(nil, amount: restTotal.magnitudeText) {
+                row(
+                    // Shrinks a little before it's cut: beside two faces it's tight.
+                    Text("+\(rest.count) more", comment: "People: on a tile of the strip, beside the faces of everyone past the biggest two, how many they are; their amount together on the right.")
+                        .minimumScaleFactor(0.75),
+                    amount: restTotal.magnitudeText
+                ) {
                     restAvatars
                 }
             }
         }
     }
 
-    private func row(_ name: Text?, amount: String, @ViewBuilder leading: () -> some View) -> some View {
+    private func row(_ name: some View, amount: String, @ViewBuilder leading: () -> some View) -> some View {
         HStack(spacing: 6) {
             leading()
-            name?
+            // Taking the room itself rather than leaving it to a spacer, whose own gaps would
+            // cost "+2 more" its last letters.
+            name
                 .lineLimit(1)
                 .truncationMode(.tail)
-            Spacer(minLength: 4)
+                .frame(maxWidth: .infinity, alignment: .leading)
             Text(verbatim: amount)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -120,21 +126,12 @@ struct PeopleBalanceTile: View {
             }
     }
 
-    /// The others' faces overlapping, as on a bill in the chat; past three, the last is a count.
+    /// The first two of the others' faces overlapping, as on a bill in the chat; the text beside
+    /// them says how many there are.
     private var restAvatars: some View {
-        let overflows = rest.count > Self.maxRestAvatars
-        let shown = rest.prefix(overflows ? Self.maxRestAvatars - 1 : Self.maxRestAvatars)
-        return HStack(spacing: -7) {
-            ForEach(shown) { entry in
+        HStack(spacing: -9) {
+            ForEach(rest.prefix(Self.maxRestAvatars)) { entry in
                 AvatarView(entry.person.avatar, size: Self.avatarSize)
-            }
-            if overflows {
-                Text(verbatim: "+\(rest.count - shown.count)")
-                    .font(.system(size: 9, weight: .bold))
-                    .minimumScaleFactor(0.7)
-                    .lineLimit(1)
-                    .frame(width: Self.avatarSize, height: Self.avatarSize)
-                    .background(Color.reactionChip, in: .circle)
             }
         }
     }

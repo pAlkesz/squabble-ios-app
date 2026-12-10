@@ -10,9 +10,9 @@ nonisolated struct PeopleList: Equatable, Sendable {
         let person: Person
         /// Nil when they share no open squabble any more.
         let standing: PersonStanding?
-        /// How many open squabbles the two share, and the name of the one with the latest activity.
+        /// How many open squabbles the two share, and the one with the latest activity.
         let sharedCount: Int
-        let latestSquabbleName: String?
+        let latestSquabble: SquabbleGroup?
         /// The latest activity in a squabble they share, or when they last shared one.
         let lastInteraction: Date?
 
@@ -68,7 +68,7 @@ nonisolated struct PeopleList: Equatable, Sendable {
                 person: person,
                 standing: standings[person.id],
                 sharedCount: shared.count,
-                latestSquabbleName: shared.first?.name,
+                latestSquabble: shared.first,
                 lastInteraction: [latest, person.lastSharedAt].compactMap(\.self).max()
             )
         }

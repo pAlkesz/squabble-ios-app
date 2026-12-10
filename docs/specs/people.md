@@ -88,12 +88,12 @@ money goes, and recency is what a long list is scanned by.
 - **The strip** at the top, while anyone owes either way: **Owed to you** and **You owe**,
   two square tiles side by side (Dec 10, 2026, `PeopleBalanceTile`, after Revolut's analytics
   cards), each washed in its side's colour (green, red) with its total in the home currency in
-  that colour, a bar cut into each person's share of it, and the three biggest: first name on
+  that colour, a bar cut into each person's share of it, and at most three rows: first name on
   the left (cut short with "…" when long), amount right-aligned. Their avatars are the bar's
   legend: a persona's disc is the colour of its slice, a photo gets its fallback colour as a
-  ring. With five or more, anyone past three shares one grey slice and one row of their faces overlapping, as on a
-  bill in the chat (past three faces, the last is a "+N"), with their amount together, so the
-  bar stays readable however many there are. The tiles sit as far below the bar as the list's
+  ring. Up to three people, all by name; with more, the biggest two, then everyone else in one
+  grey slice and one row: two of their faces overlapping, as on a bill in the chat, "+3 more"
+  ("+3 fő") and their amount together. So neither the bar nor the tile grows with the list. The tiles sit as far below the bar as the list's
   end sits above the tab bar. A side nobody is on isn't shown. Tapping a side filters the list to those people, biggest amount first; tapping it
   again, or nobody being left on that side, clears the filter.
 - **Filter** (Dec 9, 2026): a filter button right of the search pill (`BalanceFilterMenu`) with
@@ -107,10 +107,12 @@ money goes, and recency is what a long list is scanned by.
   one (`lastSharedAt`). Pins are private and roam: `users/{uid}/private/preferences.pinnedPersonIds`
   (≤ 50, like pinned squabbles); pins of people no longer listed drop the next time pins are
   written.
-- Each row (`PersonRow`): avatar, display name, a line on what you share, and the amount (or
-  nothing when square), tinted in its mood like a squabble row. The line is the latest shared
-  squabble's name, "3 squabbles · Pizza night" when there are several, or "Last squabbled
-  3 weeks ago" with none open. The handle is on their page; search still matches it.
+- Each row (`PersonRow`), like a conversation (Dec 10, 2026): avatar, display name, two lines,
+  and the amount (or nothing when square), tinted in its mood like a squabble row. The first
+  line is the shared squabble with the latest activity and when ("Pizza night · Tue"; a long
+  name gives way, the date doesn't), the second what that activity was, as the squabble lists
+  say it ("Anna: Who had the lobster?", `SquabbleRowSummary`). With none open, one line: "Last
+  squabbled 3 weeks ago". How many squabbles they share is on their page. The handle is on their page; search still matches it.
 - **Swipes:** from the left, **Pin** / **Unpin**; from the right, **Settle up** (any balance,
   opening `PersonSettleUpSheet`) and **Remind** (when they owe you, after the same confirmation
   as their page). A **long press** gives the same three. The nudges' levels need what went on

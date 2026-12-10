@@ -143,7 +143,7 @@ struct PeopleListTests {
         let groups = [squabble("Ski trip", ["me": 0, "anna": 0], at: 100), squabble("Pizza", ["me": 0, "anna": 0], at: 300), archived]
         let entry = list([person("anna")], groups).others.first
         #expect(entry?.sharedCount == 2)
-        #expect(entry?.latestSquabbleName == "Pizza")
+        #expect(entry?.latestSquabble?.name == "Pizza")
         #expect(entry?.lastInteraction == Date(timeIntervalSince1970: 300))
     }
 }

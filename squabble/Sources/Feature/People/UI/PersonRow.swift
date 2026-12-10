@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Someone on the People screen: avatar, name, a line on what the two share (how many open
-/// squabbles and the latest one's name, or when they last shared one), and what the settle-up
+/// Someone on the People screen, like a conversation: avatar, name, the squabble they share with
+/// the latest activity and when, then what that activity was (or, sharing none any more, when
+/// they last did), and what the settle-up
 /// plans have them pay each other, in the home currency, tinted by its mood like a squabble row.
 /// Nothing on the right when square. The handle is on their page; searching still finds it.
 struct PersonRow: View {
@@ -11,6 +12,7 @@ struct PersonRow: View {
     private var standing: PersonStanding? { entry.standing }
 
     @Environment(RatesStore.self) private var rates
+    @Environment(AuthSession.self) private var session
 
     var body: some View {
         HStack(spacing: 14) {
@@ -19,12 +21,28 @@ struct PersonRow: View {
                 Text(verbatim: person.displayName)
                     .font(.body.weight(.semibold))
                     .lineLimit(1)
-                if let subtitle {
-                    subtitle
-                        .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.7))
-                        .lineLimit(1)
+                Group {
+                    if let squabble = entry.latestSquabble {
+                        // The date stays whole; a long name gives way.
+                        HStack(spacing: 0) {
+                            Text(verbatim: squabble.name)
+                                .lineLimit(1)
+                            if let updatedAt = squabble.updatedAt {
+                                Text(verbatim: " · \(ActivityDate.text(for: updatedAt))")
+                                    .lineLimit(1)
+                                    .fixedSize()
+                            }
+                        }
+                        Text(verbatim: SquabbleRowSummary.text(for: squabble, me: session.user?.id))
+                            .lineLimit(1)
+                            .foregroundStyle(.white.opacity(0.55))
+                    } else if let date = person.lastSharedAt {
+                        Text("Last squabbled \(date, format: .relative(presentation: .named))", comment: "People: under someone the user no longer shares an open squabble with; how long ago they last shared one ('3 weeks ago').")
+                            .lineLimit(1)
+                    }
                 }
+                .font(.subheadline)
+                .foregroundStyle(.white.opacity(0.7))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if let standing, standing.direction != .square {
@@ -47,19 +65,6 @@ struct PersonRow: View {
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
         .accessibilityValue(accessibilityValue)
-    }
-
-    private var subtitle: Text? {
-        if let name = entry.latestSquabbleName {
-            if entry.sharedCount > 1 {
-                return Text("^[\(entry.sharedCount) squabble](inflect: true) · \(name)", comment: "People: under a person, how many open squabbles the two share, then the one with the latest activity.")
-            }
-            return Text(verbatim: name)
-        }
-        if let date = person.lastSharedAt {
-            return Text("Last squabbled \(date, format: .relative(presentation: .named))", comment: "People: under someone the user no longer shares an open squabble with; how long ago they last shared one ('3 weeks ago').")
-        }
-        return nil
     }
 
     private var accessibilityValue: Text {
