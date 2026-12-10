@@ -4,7 +4,7 @@ import Foundation
 
 /// The fake people `emulator/seed.mjs` puts in the local emulator.
 nonisolated enum EmulatorPerson: String, CaseIterable, Identifiable {
-    case emma, anna, bela, cili, dora, nori, sanyi
+    case emma, anna, bela, cili, dora, nori, sanyi, olga, pisti
 
     var id: String { rawValue }
 

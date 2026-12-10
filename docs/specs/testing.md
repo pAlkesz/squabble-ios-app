@@ -43,6 +43,8 @@ phone over Wi-Fi.
 | Dóra | Nothing, for joining: `local-flat`, `local-vienna`, `local-ghost` |
 | Nóri | Nothing at all: every empty page (no squabbles, no people) |
 | Sanyi | Bowling with Anna and Béla, all paid up: people, but nobody owes anybody |
+| Olga | Karaoke night: Anna, Béla and Cili owe her, she owes nobody (one People tile) |
+| Pisti | Road trip: he owes Anna and Béla, nobody owes him (the other tile) |
 | Zoli | Zoli's housewarming (alone), invited to Flat; shares nothing with Emma, so she finds him by handle (`zoli_example`) |
 | Someone new | A fresh account without a profile, for onboarding |
 

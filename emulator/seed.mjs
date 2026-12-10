@@ -49,6 +49,10 @@ const people = {
   nori: { name: "Nóri Newcomer", persona: "worthWhatYouHave", color: "tangerine", payment: [] },
   // Squabbled with Anna and Béla, and everyone's paid up: people, but nobody owes anybody.
   sanyi: { name: "Sanyi Square", persona: "tooMuchForYou", color: "indigo", payment: [] },
+  // Only owed: one side of the People tiles.
+  olga: { name: "Olga Owed", persona: "bigSpender", color: "mustard", payment: [] },
+  // Only owes: the other side.
+  pisti: { name: "Pisti Pays-Later", persona: "debtSpiral", color: "rose", payment: [] },
   dora: { name: "Dóra Example", persona: "debtSpiral", color: "olive", payment: [
     { id: "d1", kind: "link", provider: "paypal", username: "doraexample" },
     { id: "d2", kind: "link", provider: "wise", username: "dorae" },
@@ -478,6 +482,19 @@ await bill("allsquare", "lanes", "EUR", "Lanes and shoes", "sanyi", { sanyi: 150
 await settlement("allsquare", "anna-paid", "anna", "sanyi", 1500, "anna", ago(2 * day));
 await settlement("allsquare", "bela-paid", "bela", "sanyi", 1500, "sanyi", ago(1 * day));
 
+// Olga paid for everyone; Pisti let everyone pay for him.
+await squabble("olgapaid", {
+  name: "Karaoke night", currency: "EUR", artwork: "trio", background: "lilac",
+  members: ["olga", "anna", "bela", "cili"], createdAt: ago(3 * day), updatedAt: ago(2 * day),
+});
+await bill("olgapaid", "room", "EUR", "Private room", "olga", { olga: 2000, anna: 2000, bela: 2000, cili: 2000 }, ago(2 * day));
+await squabble("pistiowes", {
+  name: "Road trip", currency: "EUR", artwork: "suits", background: "sunrise",
+  members: ["pisti", "anna", "bela"], createdAt: ago(6 * day), updatedAt: ago(4 * day),
+});
+await bill("pistiowes", "fuel", "EUR", "Fuel", "anna", { pisti: 3000, anna: 3000, bela: 3000 }, ago(5 * day));
+await bill("pistiowes", "tolls", "EUR", "Tolls", "bela", { pisti: 1200, anna: 1200, bela: 1200 }, ago(4 * day));
+
 // What the app writes with each message and bill: the newest one, for the squabble lists.
 for (const group of (await db.collection("groups").get()).docs) {
   const events = [];
@@ -551,4 +568,4 @@ for (const [id, name, artwork, background, members, by, at, chat] of moreInvitat
 const { linkAllPeople } = require("./lib/people.js");
 await linkAllPeople(db);
 
-console.log(`Seeded ${Object.keys(people).length} people and ${28 + moreInvitations.length} squabbles. Sign in as Emma to see them all.`);
+console.log(`Seeded ${Object.keys(people).length} people and ${30 + moreInvitations.length} squabbles. Sign in as Emma to see them all.`);
