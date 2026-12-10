@@ -3,7 +3,7 @@ import SwiftUI
 /// One side of the People strip as a square tile, after Revolut's analytics cards: what's owed
 /// that way, a bar cut into each person's share of it, and the biggest few by name. Their
 /// avatars are the bar's legend: a persona's disc is the colour of its slice, a photo wears it as
-/// a ring. Past three people the rest share one grey slice and one row of stacked faces, so the
+/// a ring. Past four people all but three share one grey slice and one row of stacked faces, so the
 /// bar never turns to confetti.
 /// The whole tile is washed in its side's colour. Tapping it filters the list to those people.
 struct PeopleBalanceTile: View {
@@ -55,8 +55,10 @@ struct PeopleBalanceTile: View {
         .buttonStyle(.plain)
     }
 
-    private var named: ArraySlice<PeopleList.Entry> { entries.prefix(Self.named) }
-    private var rest: ArraySlice<PeopleList.Entry> { entries.dropFirst(Self.named) }
+    /// A row of faces stands in for two or more; one left over gets their name like the rest.
+    private var namedCount: Int { entries.count == Self.named + 1 ? entries.count : Self.named }
+    private var named: ArraySlice<PeopleList.Entry> { entries.prefix(namedCount) }
+    private var rest: ArraySlice<PeopleList.Entry> { entries.dropFirst(namedCount) }
 
     /// Each named person's slice of the total, then everyone else's in one.
     private var bar: some View {

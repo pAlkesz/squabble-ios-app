@@ -91,7 +91,7 @@ money goes, and recency is what a long list is scanned by.
   that colour, a bar cut into each person's share of it, and the three biggest: first name on
   the left (cut short with "…" when long), amount right-aligned. Their avatars are the bar's
   legend: a persona's disc is the colour of its slice, a photo gets its fallback colour as a
-  ring. Anyone past three shares one grey slice and one row of their faces overlapping, as on a
+  ring. With five or more, anyone past three shares one grey slice and one row of their faces overlapping, as on a
   bill in the chat (past three faces, the last is a "+N"), with their amount together, so the
   bar stays readable however many there are. The tiles sit as far below the bar as the list's
   end sits above the tab bar. A side nobody is on isn't shown. Tapping a side filters the list to those people, biggest amount first; tapping it

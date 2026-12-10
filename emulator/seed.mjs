@@ -449,6 +449,22 @@ await bill("slopes", "passes", "EUR", "Lift passes", "zoli", { zoli: 15500, kata
 await message("slopes", "y4", "miki", "I'll pay you back after payday. Which payday is unspecified.", ago(1 * day - 10), { reactions: { zoli: "🙄", kata: "😂" } });
 await message("slopes", "y5", "zoli", "Inviting Emma, she knows a guy with a car", ago(40));
 
+// Enough people both ways for the People tiles to name three and stack the rest: four owe Emma,
+// the biggest with a long name, and she owes five. One squabble each way, so the settle-up plans
+// route every payment through Emma rather than between the others.
+await squabble("lentout", {
+  name: "Ski rental", currency: "EUR", artwork: "suits", background: "storm",
+  members: ["emma", "crowd3", "crowd8"], createdAt: ago(9 * day), updatedAt: ago(5 * day),
+});
+await bill("lentout", "rental", "EUR", "Skis, boots, the lot", "emma", { crowd3: 40000, crowd8: 4500 }, ago(5 * day), exactly);
+await squabble("borrowed", {
+  name: "Wedding gift", currency: "EUR", artwork: "trio", background: "sunrise",
+  members: ["emma", "crowd6", "crowd10", "crowd12"], createdAt: ago(8 * day), updatedAt: ago(4 * day),
+});
+await bill("borrowed", "vase", "EUR", "The vase", "crowd6", { emma: 3000 }, ago(6 * day), exactly);
+await bill("borrowed", "card", "EUR", "Card and wrapping", "crowd10", { emma: 2000 }, ago(5 * day), exactly);
+await bill("borrowed", "flowers", "EUR", "Flowers", "crowd12", { emma: 1500 }, ago(4 * day), exactly);
+
 // What the app writes with each message and bill: the newest one, for the squabble lists.
 for (const group of (await db.collection("groups").get()).docs) {
   const events = [];
@@ -522,4 +538,4 @@ for (const [id, name, artwork, background, members, by, at, chat] of moreInvitat
 const { linkAllPeople } = require("./lib/people.js");
 await linkAllPeople(db);
 
-console.log(`Seeded ${Object.keys(people).length} people and ${25 + moreInvitations.length} squabbles. Sign in as Emma to see them all.`);
+console.log(`Seeded ${Object.keys(people).length} people and ${27 + moreInvitations.length} squabbles. Sign in as Emma to see them all.`);
