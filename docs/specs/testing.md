@@ -41,6 +41,8 @@ phone over Wi-Fi.
 | Béla | Flat, Vienna weekend |
 | Cili | Vienna weekend, Ghosted dinner (started it) |
 | Dóra | Nothing, for joining: `local-flat`, `local-vienna`, `local-ghost` |
+| Nóri | Nothing at all: every empty page (no squabbles, no people) |
+| Sanyi | Bowling with Anna and Béla, all paid up: people, but nobody owes anybody |
 | Zoli | Zoli's housewarming (alone), invited to Flat; shares nothing with Emma, so she finds him by handle (`zoli_example`) |
 | Someone new | A fresh account without a profile, for onboarding |
 
