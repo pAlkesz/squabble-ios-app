@@ -152,8 +152,8 @@ Proposed Dec 6, 2026. **Built** Dec 8, 2026 (`PersonPageView`), top to bottom:
   can be picked at once, for one transfer (Dec 10, 2026); the whole first side starts picked, and
   tapping a row on the other side starts over there: never both sides, as netting them ("call it
   even") would be a payment across squabbles. With several picked, "Together: …" sums them per
-  currency, never converted. The receiver's payment details show as chips, as on a squabble's own
-  sheet; Mark as paid / received ("Mark 2 as paid"), and Remind for what they owe, one nudge per
+  currency, never converted. Their payment details show as chips under the user's side, as on a squabble's own
+  sheet, while anything there is left to pay, whichever side is picked; Mark as paid / received ("Mark 2 as paid"), and Remind for what they owe, one nudge per
   picked squabble. Marking records a payment in each picked squabble's own
   ([Settling up](settlements.md)), ticks them off and picks the rest of the first side left; the
   sheet closes after the last. So the money stays exact. The list is what was

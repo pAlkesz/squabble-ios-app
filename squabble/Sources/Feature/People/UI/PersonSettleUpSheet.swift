@@ -62,9 +62,10 @@ struct PersonSettleUpSheet: View {
                     if !paying.isEmpty {
                         section(paying, isPaying: true)
                     }
-                    // Under what's being paid, not below the other side.
-                    if !selected.isEmpty, selected.allSatisfy(\.isPaying) {
-                        let total = Self.total(of: selected)
+                    // Under what's being paid, not below the other side, and kept while their side
+                    // is picked: still handy, and the sheet doesn't jump as the pick changes.
+                    if paying.contains(where: { !done.contains($0.id) }) {
+                        let total = Self.total(of: selected.filter(\.isPaying))
                         SettlePaymentDetails(methods: methods, amount: total.count == 1 ? total.first : nil)
                     }
                     if !receiving.isEmpty {
@@ -105,9 +106,9 @@ struct PersonSettleUpSheet: View {
         payments.filter { selectedIDs.contains($0.id) && !done.contains($0.id) }
     }
 
-    /// Their details are the same in every squabble; any copy of one being paid will do.
+    /// Their details are the same in every squabble; any copy of one the user pays will do.
     private var detailsGroupID: String? {
-        paying.first { selectedIDs.contains($0.id) }?.groupID
+        paying.first?.groupID
     }
 
     /// Per currency, as the squabbles can each keep their own; never converted.
