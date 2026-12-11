@@ -40,6 +40,9 @@ cloud model the project pays for.
   function doesn't store it either. Attaching the receipt to a bill is a separate idea for later.
 - **The API key never ships in the app.** Only the Cloud Function holds it, as a Functions secret.
 
+- **Out of scope:** users bringing their own API key, and an MCP server so agents can use the
+  app (on the docs' "Later" list) (Dec 11, 2026).
+
 ## The flow
 
 1. **Scan a receipt** in the bill form's first page (beside the amount). Where exactly it sits

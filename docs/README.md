@@ -43,5 +43,10 @@ feature isn't built yet; the spec holds the current plan and its open questions.
 Ideas the user wants kept, not yet specced:
 
 - **Sound effects:** a funny sound when a squabble is created, and maybe when settling up.
+- **Squabble for agents (MCP server):** let people use the app through their own AI assistant
+  ("add this receipt to the Lisbon squabble, I had the pasta"), with the AI cost on their
+  subscription. Out of scope for now (Dec 11, 2026): it needs an OAuth server on top of Sign in
+  with Apple, and server-side reads and writes that repeat every security-rule check, against
+  the "functions never read" rule.
 - **Funnier reminders:** reminder lines with pop-culture references (`ReminderText`); keep
   them kind, and mind that quotes and names are someone's copyright.
