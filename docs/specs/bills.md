@@ -270,4 +270,4 @@ notification waits for Firebase Messaging.
 ## Open questions
 
 None at the product level (currencies and balance storage settled Nov 2026) for manual bills, splitting, balances and settlements.
-AI parsing gets its own decisions when it's built.
+AI parsing has its own draft spec: [Receipt scanning](receipt-scanning.md).
