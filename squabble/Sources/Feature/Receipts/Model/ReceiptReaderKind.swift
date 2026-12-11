@@ -6,7 +6,4 @@ nonisolated enum ReceiptReaderKind: String, CaseIterable, Sendable {
     case cloud
 
     var other: ReceiptReaderKind { self == .onDevice ? .cloud : .onDevice }
-
-    /// The choice is remembered on this phone only.
-    static let storageKey = "receiptReader"
 }

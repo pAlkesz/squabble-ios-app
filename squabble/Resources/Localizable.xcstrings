@@ -679,6 +679,17 @@
         }
       }
     },
+    "Backup" : {
+      "comment" : "Receipt scan: header above the on-device reader, offered only as a fallback.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tartalék"
+          }
+        }
+      }
+    },
     "Check the lines" : {
       "comment" : "Receipt review: title of the page.",
       "localizations" : {
@@ -840,13 +851,24 @@
         }
       }
     },
-    "Free, private, offline. Can be shaky on long receipts." : {
-      "comment" : "Receipt scan: what the on-device reader is like.",
+    "For when there's no signal. Free and private, but it makes more mistakes." : {
+      "comment" : "Receipt scan: what the on-device backup reader is like.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ingyenes, privát, offline. Hosszú blokkoknál megbicsaklhat."
+            "value" : "Arra az esetre, ha nincs térerő. Ingyenes és privát, csak többet téved."
+          }
+        }
+      }
+    },
+    "Gets crumpled, faded and long receipts right. The photo goes to Anthropic to read and isn't kept." : {
+      "comment" : "Receipt scan: what the recommended cloud reader is like, and what happens to the photo.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A gyűrött, kifakult és hosszú blokkokkal is elboldogul. A fotót az Anthropic olvassa el, és nem tárolják."
           }
         }
       }
@@ -1170,6 +1192,17 @@
         }
       }
     },
+    "Recommended" : {
+      "comment" : "Receipt scan: badge on the Claude reader, the one to use.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajánlott"
+          }
+        }
+      }
+    },
     "Recorded" : {
       "comment" : "Person settle-up: under a squabble whose payment the user just marked.",
       "localizations" : {
@@ -1221,17 +1254,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Blokk beolvasása"
-          }
-        }
-      }
-    },
-    "Sends the photo to Anthropic to read. Not kept." : {
-      "comment" : "Receipt scan: what the cloud reader does with the photo.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A fotót az Anthropic olvassa el. Nem tárolják."
           }
         }
       }
@@ -1331,17 +1353,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gyanús. Próbáld a @felhasználónevével."
-          }
-        }
-      }
-    },
-    "Testing phase: both readers are here so we can tell which one squints better. Tell us how it went." : {
-      "comment" : "Receipt scan: note under the readers while both are offered.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tesztidőszak: mindkét olvasó itt van, hogy kiderüljön, melyik hunyorog jobban. Mondd el, hogy ment."
           }
         }
       }
@@ -1507,17 +1518,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ki volt a tettes?"
-          }
-        }
-      }
-    },
-    "Who reads it" : {
-      "comment" : "Receipt scan: header above the choice of reader.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ki olvassa el"
           }
         }
       }

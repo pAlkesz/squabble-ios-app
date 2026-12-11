@@ -23,8 +23,6 @@ struct BillFormView: View {
     @State private var isSplitting = false
     @State private var isConfirmingDiscard = false
     @State private var isScanning = false
-    /// A receipt waiting for the user to agree to replace the items already on the form.
-    @State private var replacingReceipt: ScannedReceipt?
     /// The pad is up for the amount; off while the title has the system keyboard.
     @State private var isTypingAmount: Bool
     @State private var padHeight: CGFloat = 0
@@ -42,8 +40,6 @@ struct BillFormView: View {
         _original = State(initialValue: draft)
         // Up from the start, an edit's too, as on Revolut.
         _isTypingAmount = State(initialValue: true)
-        // A scanned receipt with a title goes straight on to who had what.
-        _isSplitting = State(initialValue: draft.isNew && draft.mode == .items && draft.canContinue)
     }
 
     var body: some View {
@@ -62,12 +58,13 @@ struct BillFormView: View {
         draft != original || (draft.isNew && !draft.items.isEmpty)
     }
 
+    /// Takes the scan pages off the stack and, when the receipt is enough to go on, puts the
+    /// split page in their place in the same move, straight on to who had what.
     private func use(_ receipt: ScannedReceipt) {
-        withAnimation(.snappy) { draft.apply(receipt) }
-        if draft.canContinue {
-            isTitleFocused = false
-            isSplitting = true
-        }
+        draft.apply(receipt)
+        isTitleFocused = false
+        isScanning = false
+        if draft.canContinue { isSplitting = true }
     }
 
     private var pages: some View {
@@ -79,6 +76,14 @@ struct BillFormView: View {
                     allowed: currencies
                 )
                 .background { Color.backdropDeep.ignoresSafeArea() }
+            }
+            .navigationDestination(isPresented: $isScanning) {
+                ReceiptScanView(
+                    currencyCode: draft.currencyCode,
+                    currencies: currencies,
+                    replacesItems: !draft.items.isEmpty,
+                    onUse: use
+                )
             }
             .navigationDestination(isPresented: $isSplitting) {
                 BillSplitView(draft: $draft, group: group, me: uid, onSave: save)
@@ -128,29 +133,6 @@ struct BillFormView: View {
                 }
                 .accessibilityLabel(Text("Scan a receipt", comment: "Receipt scan: title of the sheet, and the button that opens it."))
             }
-        }
-        .sheet(isPresented: $isScanning) {
-            ReceiptScanSheet(currencyCode: draft.currencyCode, currencies: currencies) { receipt in
-                if draft.items.isEmpty { use(receipt) } else { replacingReceipt = receipt }
-            }
-            .presentationBackground(Color.backdropDeep)
-        }
-        .confirmationDialog(
-            Text("Replace the items?", comment: "Bill form: title of the prompt when a new scan would replace items already on the bill."),
-            isPresented: Binding(get: { replacingReceipt != nil }, set: { if !$0 { replacingReceipt = nil } }),
-            titleVisibility: .visible,
-            presenting: replacingReceipt
-        ) { receipt in
-            Button(role: .destructive) {
-                use(receipt)
-            } label: {
-                Text("Replace them", comment: "Bill form: puts the new scan's items in place of the old ones.")
-            }
-            Button(role: .cancel) {} label: {
-                Text("Keep the old ones", comment: "Bill form: keeps the items already on the bill.")
-            }
-        } message: { _ in
-            Text("This bill already has items, and who had what goes with them.", comment: "Bill form: why replacing the items matters.")
         }
     }
 

@@ -1,6 +1,7 @@
 # Receipt scanning
 
-**Status:** Built (Dec 11, 2026), in its testing phase: both readers are offered. Code in
+**Status:** Built (Dec 11, 2026). Claude reads by default; the phone's own reader stays as a
+backup (decided after first testing, Dec 11, 2026). Code in
 `Feature/Receipts`, the Items tab in `Feature/Bills` (`BillItemsSplit`), the cloud reader in
 `functions/src/receipts.ts`. Depends on [Bills](bills.md), whose itemized bills (`items`, split
 `byItem`) were built with it.
@@ -22,6 +23,12 @@ cloud model the project pays for.
   Hungarian ones. So both ship (in TestFlight first) and the user chooses which one reads. The
   final decision (one of them, or one falling back to the other) waits for the results. See
   "Deciding afterwards".
+- **Claude first, the phone as a backup** (Dec 11, 2026). On the first test receipt Claude read
+  every line right, and the phone's reader got three wrong (a price swapped, the subtotal read as
+  an item, the VAT line as a discount). Claude is the default and is recommended on the scan
+  page; the phone's reader stays for when Claude can't run (no connection, the daily limit) or
+  for whoever wants the photo to stay on the phone. The test set below still decides whether the
+  backup stays at all.
   - **On this phone:** Vision's text recognition followed by Apple's Foundation Models. Free,
     private, works offline. It needs Apple Intelligence, so iPhone 15 Pro and later, turned on
     in Settings.
@@ -49,17 +56,18 @@ cloud model the project pays for.
   Console caps the total whatever happens.
 - **Quantities split per unit** (Dec 11, 2026). "3 x Beer 4 470 Ft" lets each beer go to a
   different person, or two to the same one. See "Quantities".
-- **Two ways in** (Dec 11, 2026): a scan button in the chat's composer starts a bill from a
-  receipt, and the bill form's amount page has one too, for when typing started first.
+- **One way in: the bill form** (Dec 11, 2026). A scan button in the amount page's bar. The
+  chat's composer had one too, at first, but it left the message field too little room; Add a
+  bill and then scan is one tap more.
 - **Out of scope:** users bringing their own API key, and an MCP server so agents can use the
   app (both on the docs' "Later" list) (Dec 11, 2026).
 
 ## The flow
 
-1. **Scan a receipt** from the chat's composer (a round button beside Add a bill, hidden while
-   typing a message), or from the bill form's amount page (a button in its bar). Scanning over
-   a bill form that already has items asks before replacing them ("Replace the items?"). From
-   the composer, the bill form opens once the scan sheet has gone, already filled in.
+1. **Scan a receipt** from the bill form's amount page (a button in its bar), which pushes the
+   scan page inside the bill sheet (`ReceiptScanView`), and the review page after it: no sheet
+   on a sheet. Scanning over a bill form that already has items asks before replacing them
+   ("Replace the items?", on the review page).
 2. **Camera or library.** The camera is the system document scanner, which finds the edges and
    straightens the page (VisionKit, behind a SwiftUI wrapper, `DocumentScanner`); up to three
    pages for a long receipt. The library is the photo picker, one photo. The simulator has no
@@ -73,8 +81,9 @@ cloud model the project pays for.
    the other reader, so the two can be compared during testing.
 5. **Use these** fills the bill form: the total, a title (the shop's name if one was read), the
    currency if one was recognised and bills may be in it (otherwise the squabble's), and the
-   items. It opens on the split page's **Items** tab when there's a title, otherwise on the
-   amount page for one. A failure says why in an alert, offering the other reader where it can
+   items. The scan pages leave the stack and, when there's a title, the split page takes their
+   place in the same move, on its **Items** tab (Back goes to the amount page); without one, it's
+   back to the amount page for it. A failure says why in an alert, offering the other reader where it can
    run.
 
 ## The readers
@@ -163,14 +172,17 @@ total? (text)
 - Adding up correctly doesn't make the scan right: names swapped between lines still add up.
   That's why the review page is never skipped.
 
-## Choosing the reader (testing phase)
+## Choosing the reader
 
-- A **Who reads it** choice on the scan screen: **On this phone** / **Claude (cloud)**. Each option has
-  one line on what it means: "Free, private, offline. Can be shaky on long receipts" / "Sends
-  the photo to Anthropic to read. Not kept".
-- **Remembered on this phone only** (`@AppStorage`). It's a device-local setting and doesn't
-  roam. The first default is **Claude**. A reader that can't run right now is dimmed with the
-  reason, and the photo buttons wait until the chosen one can.
+- **Claude** is the page's hero: a bigger card with a **Recommended** badge, outlined in the
+  accent while chosen, saying what it's good at and that Anthropic reads the photo and doesn't
+  keep it.
+- **On this phone** sits under a **Backup** header as a small, quiet row: "For when there's no
+  signal. Free and private, but it makes more mistakes."
+- **Not remembered.** Every scan starts on Claude, so picking the backup once doesn't make it
+  stick. When Claude can't run (no connection) the page starts on the phone's reader instead. A
+  reader that can't run is dimmed with the reason, and the photo buttons wait until the chosen
+  one can.
 - Both readers have strings in `en` and `hu`.
 
 ## Deciding afterwards

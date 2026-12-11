@@ -18,8 +18,6 @@ struct ChatComposer: View {
     let addBillTransition: Namespace.ID
     var showsSettleUp = false
     var onSettleUp: () -> Void = {}
-    /// Starts a bill from a photographed receipt.
-    var onScanReceipt: (() -> Void)?
 
     static let addBillSource = "addBill"
     static let settleUpSource = "settleUp"
@@ -43,18 +41,6 @@ struct ChatComposer: View {
                     source.clipShape(RoundedRectangle(cornerRadius: 22))
                 }
                 .accessibilityLabel(Text("Add a bill", comment: "Squabble page: button at the bottom that adds a bill."))
-
-                if let onScanReceipt, !isFocused.wrappedValue {
-                    Button(action: onScanReceipt) {
-                        Image(systemName: "doc.viewfinder")
-                            .font(.title3.weight(.semibold))
-                            .frame(width: 44, height: 44)
-                    }
-                    .buttonStyle(.plain)
-                    .glassEffect(.regular.interactive(), in: .circle)
-                    .accessibilityLabel(Text("Scan a receipt", comment: "Receipt scan: title of the sheet, and the button that opens it."))
-                    .transition(.scale(0.8, anchor: .leading).combined(with: .opacity))
-                }
 
                 HStack(alignment: .bottom, spacing: 8) {
                     TextField(

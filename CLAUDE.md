@@ -569,9 +569,9 @@ stutters on a device even when the simulator looks smooth.
 - **Chat look:** the user's bubbles are brighter than everyone else's (`ChatBubble.fill`), and
   a reply's quote is an outline with no fill, so it never reads as a message.
 - **Receipt scanning** (`Feature/Receipts`, spec `docs/specs/receipt-scanning.md`, Dec 11, 2026):
-  a scan button in the composer and in the bill form's bar opens `ReceiptScanSheet` (document
-  camera or photo library), which reads the photo with the reader the user picked, on this phone
-  (Vision + Foundation Models) or Claude (`parseReceipt`), during a testing phase; then
+  a scan button in the bill form's bar pushes `ReceiptScanView` inside the bill sheet (document
+  camera or photo library), which reads the photo with Claude (`parseReceipt`, recommended and
+  the default every time) or, as a backup, on this phone (Vision + Foundation Models); then
   `ReceiptReviewView` to check the lines, and the bill form opens on the split page's Items tab
   (`BillItemsSplit`, split `byItem`). The model only reads; amounts are parsed and summed in Swift.
 

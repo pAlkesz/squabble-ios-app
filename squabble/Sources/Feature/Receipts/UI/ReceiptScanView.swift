@@ -2,24 +2,27 @@ import FactoryKit
 import PhotosUI
 import SwiftUI
 
-/// Photograph a receipt and have it read (docs/specs/receipt-scanning.md, "The flow"): pick a
-/// reader, take a photo or choose one, then check the lines on the review page. Hands the
-/// checked receipt back; nothing is saved here.
-struct ReceiptScanSheet: View {
+/// Photograph a receipt and have it read (docs/specs/receipt-scanning.md, "The flow"): Claude
+/// unless the user picks the phone's own reader as a backup, a photo taken or chosen, then the
+/// lines checked on the review page. Pushed inside the bill form's sheet; hands the checked
+/// receipt back, and the form takes both pages off its stack. Nothing is saved here.
+struct ReceiptScanView: View {
     /// A receipt in a currency the reader doesn't recognise, or one bills can't be in, is read
     /// in this one.
     let currencyCode: String
     /// Those a bill may be in.
     let currencies: Set<String>
+    /// The bill already has items, so using the scan asks first.
+    var replacesItems = false
     let onUse: (ScannedReceipt) -> Void
 
-    @Environment(\.dismiss) private var dismiss
     @Injected(\.connectivityMonitor) private var connectivity
     @Injected(\.onDeviceReceiptReader) private var onDeviceReader
     @Injected(\.cloudReceiptReader) private var cloudReader
-    @AppStorage(ReceiptReaderKind.storageKey) private var readerChoice = ReceiptReaderKind.cloud.rawValue
 
     @State private var isOnline = true
+    /// Only for this scan: the next one starts on Claude again.
+    @State private var pickedReader: ReceiptReaderKind?
     @State private var isScanningWithCamera = false
     @State private var pickedPhoto: PhotosPickerItem?
     /// The photographed receipt, kept for "Read it again with the other one".
@@ -34,51 +37,83 @@ struct ReceiptScanSheet: View {
     @State private var failure: ReceiptReadError?
     /// Which reader the failure came from.
     @State private var failedReader: ReceiptReaderKind = .cloud
+    @State private var isConfirmingReplace = false
 
     var body: some View {
-        NavigationStack {
-            choosePage
-                .background { Color.backdropDeep.ignoresSafeArea() }
-                .navigationDestination(item: reviewBinding) { _ in
-                    ReceiptReviewView(
-                        review: Binding(get: { review ?? placeholderReview }, set: { review = $0 }),
-                        reader: reviewedBy,
-                        canTryOther: page != nil && unavailability(of: reviewedBy.other) == nil,
-                        isReading: reading != nil,
-                        onTryOther: { read(with: reviewedBy.other, isRetry: true) },
-                        onUse: use
-                    )
+        readingCover(failureAlert(choosePage, isActive: review == nil))
+            .background { Color.backdropDeep.ignoresSafeArea() }
+            .navigationDestination(item: reviewBinding) { _ in
+                readingCover(failureAlert(reviewPage, isActive: review != nil))
                     .background { Color.backdropDeep.ignoresSafeArea() }
-                }
-        }
-        .tint(.white)
-        .overlay {
-            if reading != nil { readingOverlay }
-        }
-        .fullScreenCover(isPresented: $isScanningWithCamera) {
-            DocumentScanner(
-                onScan: { pages in
-                    isScanningWithCamera = false
-                    start(with: pages)
-                },
-                onCancel: { isScanningWithCamera = false }
-            )
-            .ignoresSafeArea()
-        }
-        .onChange(of: pickedPhoto) { _, item in
-            guard let item else { return }
-            pickedPhoto = nil
-            Task {
-                guard let data = try? await item.loadTransferable(type: Data.self) else {
-                    failure = .notAReceipt
-                    return
-                }
-                start(with: [data])
             }
+            .fullScreenCover(isPresented: $isScanningWithCamera) {
+                DocumentScanner(
+                    onScan: { pages in
+                        isScanningWithCamera = false
+                        start(with: pages)
+                    },
+                    onCancel: { isScanningWithCamera = false }
+                )
+                .ignoresSafeArea()
+            }
+            .onChange(of: pickedPhoto) { _, item in
+                guard let item else { return }
+                pickedPhoto = nil
+                Task {
+                    guard let data = try? await item.loadTransferable(type: Data.self) else {
+                        failure = .notAReceipt
+                        return
+                    }
+                    start(with: [data])
+                }
+            }
+            .task {
+                for await online in connectivity.updates() { isOnline = online }
+            }
+    }
+
+    private var reviewPage: some View {
+        ReceiptReviewView(
+            review: Binding(get: { review ?? placeholderReview }, set: { review = $0 }),
+            reader: reviewedBy,
+            canTryOther: page != nil && unavailability(of: reviewedBy.other) == nil,
+            isReading: reading != nil,
+            onTryOther: { read(with: reviewedBy.other, isRetry: true) },
+            onUse: { if replacesItems { isConfirmingReplace = true } else { use() } }
+        )
+        .confirmationDialog(
+            Text("Replace the items?", comment: "Bill form: title of the prompt when a new scan would replace items already on the bill."),
+            isPresented: $isConfirmingReplace,
+            titleVisibility: .visible
+        ) {
+            Button(role: .destructive) {
+                use()
+            } label: {
+                Text("Replace them", comment: "Bill form: puts the new scan's items in place of the old ones.")
+            }
+            Button(role: .cancel) {} label: {
+                Text("Keep the old ones", comment: "Bill form: keeps the items already on the bill.")
+            }
+        } message: {
+            Text("This bill already has items, and who had what goes with them.", comment: "Bill form: why replacing the items matters.")
         }
-        .alert(
+    }
+
+    /// While a receipt is read, over whichever page started it, with no way back but Cancel.
+    private func readingCover(_ content: some View) -> some View {
+        content
+            .overlay {
+                if reading != nil { readingOverlay }
+            }
+            .navigationBarBackButtonHidden(reading != nil)
+    }
+
+    /// On the page in front only: the review page's retry can fail too, and an alert from a page
+    /// underneath it wouldn't show.
+    private func failureAlert(_ content: some View, isActive: Bool) -> some View {
+        content.alert(
             failureTitle,
-            isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } }),
+            isPresented: Binding(get: { isActive && failure != nil }, set: { if !$0 { failure = nil } }),
             presenting: failure
         ) { error in
             if page != nil, let other = otherReader(after: error) {
@@ -94,27 +129,18 @@ struct ReceiptScanSheet: View {
         } message: { error in
             Text(verbatim: Self.message(for: error))
         }
-        .task {
-            for await online in connectivity.updates() { isOnline = online }
-        }
     }
 
     // MARK: - Choosing
 
     private var choosePage: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 28) {
+                claudeCard
                 VStack(alignment: .leading, spacing: 10) {
-                    SquabbleSectionHeader(Text("Who reads it", comment: "Receipt scan: header above the choice of reader."))
-                    VStack(spacing: 10) {
-                        ForEach(ReceiptReaderKind.allCases, id: \.self) { kind in
-                            readerCard(kind)
-                        }
-                    }
+                    SquabbleSectionHeader(Text("Backup", comment: "Receipt scan: header above the on-device reader, offered only as a fallback."))
+                    backupRow
                 }
-                Text("Testing phase: both readers are here so we can tell which one squints better. Tell us how it went.", comment: "Receipt scan: note under the readers while both are offered.")
-                    .font(.footnote)
-                    .foregroundStyle(.white.opacity(0.6))
             }
             .padding(16)
             .frame(maxWidth: 560)
@@ -124,48 +150,98 @@ struct ReceiptScanSheet: View {
         .foregroundStyle(.white)
         .navigationTitle(Text("Scan a receipt", comment: "Receipt scan: title of the sheet, and the button that opens it."))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button(role: .cancel) { dismiss() }
-            }
-        }
         .safeAreaBar(edge: .bottom) { sourceButtons }
     }
 
+    /// Claude unless the user picked the phone, or Claude can't run right now.
     private var chosenReader: ReceiptReaderKind {
-        ReceiptReaderKind(rawValue: readerChoice) ?? .cloud
+        if let pickedReader { return pickedReader }
+        return unavailability(of: .cloud) == nil ? .cloud : .onDevice
     }
 
-    private func readerCard(_ kind: ReceiptReaderKind) -> some View {
-        let reason = unavailability(of: kind)
-        let isChosen = chosenReader == kind
+    /// The recommended reader, as the page's hero: bigger, outlined when chosen, with a badge.
+    private var claudeCard: some View {
+        let reason = unavailability(of: .cloud)
+        let isChosen = chosenReader == .cloud
         return Button {
-            readerChoice = kind.rawValue
+            pickedReader = .cloud
         } label: {
-            HStack(alignment: .top, spacing: 14) {
-                Image(systemName: kind == .onDevice ? "iphone" : "cloud")
-                    .font(.title3)
-                    .frame(width: 40, height: 40)
-                    .background(.white.opacity(0.12), in: .circle)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: Self.name(of: kind))
-                        .font(.body.weight(.semibold))
-                    Text(verbatim: reason.map(Self.reasonText) ?? Self.description(of: kind))
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .center) {
+                    Image(systemName: "sparkles")
+                        .font(.title2.weight(.semibold))
+                        .frame(width: 52, height: 52)
+                        .background(Color.accent, in: .circle)
+                    Spacer()
+                    Text("Recommended", comment: "Receipt scan: badge on the Claude reader, the one to use.")
+                        .font(.caption.weight(.bold))
+                        .textCase(.uppercase)
+                        .foregroundStyle(Color.backdropDeep)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(.white, in: .capsule)
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 8) {
+                        Text(verbatim: Self.name(of: .cloud))
+                            .font(.title3.weight(.bold))
+                        Spacer(minLength: 8)
+                        Image(systemName: isChosen ? "checkmark.circle.fill" : "circle")
+                            .font(.title3)
+                            .foregroundStyle(isChosen ? Color.accent : .white.opacity(0.4))
+                    }
+                    Text(verbatim: reason.map(Self.reasonText) ?? Self.description(of: .cloud))
                         .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.65))
+                        .foregroundStyle(.white.opacity(0.7))
                         .multilineTextAlignment(.leading)
                 }
-                Spacer(minLength: 8)
-                Image(systemName: isChosen ? "checkmark.circle.fill" : "circle")
-                    .font(.title3)
-                    .foregroundStyle(isChosen ? Color.accent : .white.opacity(0.4))
             }
-            .padding(16)
+            .padding(20)
             .background(.white.opacity(isChosen ? 0.14 : 0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
+            .overlay {
+                RoundedRectangle(cornerRadius: SquabbleMetrics.cornerRadius)
+                    .strokeBorder(Color.accent, lineWidth: isChosen ? 2 : 0)
+            }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .opacity(reason == nil ? 1 : 0.5)
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
+    }
+
+    /// The phone's own reader, kept small and quiet: for when Claude can't, not instead of it.
+    private var backupRow: some View {
+        let reason = unavailability(of: .onDevice)
+        let isChosen = chosenReader == .onDevice
+        return Button {
+            pickedReader = .onDevice
+        } label: {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "iphone")
+                    .font(.body)
+                    .foregroundStyle(.white.opacity(0.7))
+                    .frame(width: 32, height: 32)
+                    .background(.white.opacity(0.08), in: .circle)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(verbatim: Self.name(of: .onDevice))
+                        .font(.subheadline.weight(.semibold))
+                    Text(verbatim: reason.map(Self.reasonText) ?? Self.description(of: .onDevice))
+                        .font(.footnote)
+                        .foregroundStyle(.white.opacity(0.6))
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: isChosen ? "checkmark.circle.fill" : "circle")
+                    .font(.body)
+                    .foregroundStyle(isChosen ? Color.accent : .white.opacity(0.35))
+            }
+            .padding(14)
+            .background(.white.opacity(isChosen ? 0.1 : 0.05), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .opacity(reason == nil ? 1 : 0.5)
+        .disabled(reason != nil)
         .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 
@@ -319,7 +395,6 @@ struct ReceiptScanSheet: View {
             "tried_other": triedOther,
         ])
         onUse(receipt)
-        dismiss()
     }
 
     private var reviewBinding: Binding<String?> {
@@ -346,9 +421,9 @@ struct ReceiptScanSheet: View {
     private static func description(of kind: ReceiptReaderKind) -> String {
         switch kind {
         case .onDevice:
-            String(localized: "Free, private, offline. Can be shaky on long receipts.", comment: "Receipt scan: what the on-device reader is like.")
+            String(localized: "For when there's no signal. Free and private, but it makes more mistakes.", comment: "Receipt scan: what the on-device backup reader is like.")
         case .cloud:
-            String(localized: "Sends the photo to Anthropic to read. Not kept.", comment: "Receipt scan: what the cloud reader does with the photo.")
+            String(localized: "Gets crumpled, faded and long receipts right. The photo goes to Anthropic to read and isn't kept.", comment: "Receipt scan: what the recommended cloud reader is like, and what happens to the photo.")
         }
     }
 

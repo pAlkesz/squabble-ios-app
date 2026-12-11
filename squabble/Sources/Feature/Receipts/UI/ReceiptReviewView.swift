@@ -37,7 +37,7 @@ struct ReceiptReviewView: View {
                 section(Text("Total", comment: "Receipt review: header above the receipt's total.")) {
                     totalRow
                 }
-                Text("Read by \(ReceiptScanSheet.name(of: reader))", comment: "Receipt review: which reader read it; its name.")
+                Text("Read by \(ReceiptScanView.name(of: reader))", comment: "Receipt review: which reader read it; its name.")
                     .font(.footnote)
                     .foregroundStyle(.white.opacity(0.5))
             }
