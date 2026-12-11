@@ -100,8 +100,8 @@ cloud model the project pays for.
   `deleteUserData` (see [Data & sync](data-and-sync.md)).
 - A hard monthly spend limit and a budget alert on the Anthropic account. Anthropic doesn't train on API data by default.
 - Offline, it shows dimmed: "Needs a connection".
-- Calling Anthropic from the function adds `@anthropic-ai/sdk` to `functions/`. That's a new
-  third-party dependency, so it needs approval first.
+- The function calls Anthropic through `@anthropic-ai/sdk`, the official SDK, added to
+  `functions/` when the reader is built (approved Dec 11, 2026). The key is a Functions secret.
 
 ### The receipt structure
 
@@ -185,5 +185,4 @@ with the numbers, and remove the choice (or keep it, if both earned their place)
 
 ## Open questions
 
-- **`@anthropic-ai/sdk` in `functions/`**: a new third-party dependency, needed for the cloud
-  reader. It needs approval before it's added.
+None. Building can start once itemized bills exist ([Bills](bills.md)).
