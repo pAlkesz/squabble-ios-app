@@ -81,4 +81,8 @@ extension Container {
     var cloudReceiptReader: Factory<ReceiptReader> {
         self { CloudReceiptReader() }.singleton
     }
+
+    var receiptUsageRepository: Factory<ReceiptUsageRepository> {
+        self { FirestoreReceiptUsageRepository() }.singleton
+    }
 }

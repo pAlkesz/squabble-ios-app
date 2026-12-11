@@ -104,6 +104,12 @@ service cloud.firestore {
         allow read: if isUser(uid);
       }
 
+      // Kept by `parseReceipt`: today's cloud scans, so the scan page can say how many are left
+      // (docs/specs/receipt-scanning.md, "Limits").
+      match /usage/{document} {
+        allow read: if isUser(uid);
+      }
+
       // Written by `addMember`; deleting one declines it (docs/specs/groups.md, "Adding people").
       match /invitations/{groupId} {
         allow read, delete: if isUser(uid);

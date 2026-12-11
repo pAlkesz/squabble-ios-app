@@ -155,6 +155,8 @@ users/{uid}/people/{otherUid}    owner reads, functions write: people you've squ
                                  (symmetric; docs/specs/people.md)
 users/{uid}/invitations/{gid}    owner reads and declines, `addMember` writes: an invitation from
                                  someone not on your People list
+users/{uid}/usage/receiptScans   owner reads, `parseReceipt` writes: { day, count }, today's cloud
+                                 receipt scans (UTC days), for the daily limit
 handles/{handle}                 { uid } — uniqueness lock, claimed in the same
                                  transaction as the profile (rules enforce both ways)
 avatars/{uid}/{random}.jpg       Storage: 512px square JPEG, < 1 MB

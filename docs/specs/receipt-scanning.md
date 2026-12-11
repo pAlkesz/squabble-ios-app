@@ -114,13 +114,20 @@ cloud model the project pays for.
   (cash rounding), "szervizdíj" (service charge).
 - **App Check enforced:** a call without a valid App Check token is refused.
 - **A daily limit of 10 per user**, counted server-side in `users/{uid}/usage/receiptScans`
-  (`{ day, count }`, UTC days), which the rules keep closed to the app and which goes with the
+  (`{ day, count }`, UTC days), which only its owner may read (the app never writes it) and which goes with the
   account (`deleteUserData` deletes `users/{uid}` recursively). A scan that fails gives its
   count back. Over the limit: "That's a lot of receipts for one day. Try again
   tomorrow, or use this phone's reader." Anything new stored per user goes into
   `deleteUserData` (see [Data & sync](data-and-sync.md)).
 - A hard monthly spend limit and a budget alert on the Anthropic account. Anthropic doesn't train on API data by default.
-- Offline, it shows dimmed: "Needs a connection".
+- **The scan page says so only near the end** (Dec 11, 2026): it reads the count once when it
+  opens (`ReceiptUsageRepository`; `ReceiptScanUsage` mirrors the function's limit and UTC days)
+  and, with 3 or fewer left, adds "2 left today" in the nudge colour to the Cloud card. No
+  counter before that: almost nobody scans ten receipts a day, and a visible quota makes a free
+  feature feel rationed. At 0 the card is dimmed and disabled with "That's it for today. Back
+  tomorrow." The page keeps the count up to date after each cloud scan, and an over-the-limit
+  answer from the function zeroes it.
+- Offline, it's dimmed and disabled: "Needs a connection".
 - The function calls Anthropic through `@anthropic-ai/sdk`, the official SDK (approved Dec 11,
   2026), at low effort: copying a receipt needs care, not deep thought. The key is the Functions
   secret `ANTHROPIC_API_KEY`. The answer is cut to the expected shape and sizes (`cleanScan`)
@@ -183,11 +190,14 @@ total? (text)
   Review expects to be disclosed. The privacy policy, still to be written before release,
   has to name Anthropic as the processor.
 - **On this phone** sits under a **Backup** header as a small, quiet row: "For when there's no
-  signal. Free and private, but it makes more mistakes."
+  signal. Free and private, but it makes more mistakes." On a phone that can never run Apple
+  Intelligence, the row and its header aren't shown at all. When Apple Intelligence is only
+  switched off or still downloading, the row stays, dimmed, with what to do about it.
 - **Not remembered.** Every scan starts on Claude, so picking the backup once doesn't make it
-  stick. When Claude can't run (no connection) the page starts on the phone's reader instead. A
-  reader that can't run is dimmed with the reason, and the photo buttons wait until the chosen
-  one can.
+  stick. When Claude can't run (no connection, the daily limit) the page starts on the phone's
+  reader instead, and a pick that stops working gives way the same way. A reader that can't run
+  is dimmed and disabled with the reason. When neither can, the photo buttons give way to
+  "Nothing can read it right now, so it's back to typing it in."
 - Both readers have strings in `en` and `hu`.
 
 ## Deciding afterwards

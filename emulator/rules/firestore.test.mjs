@@ -104,10 +104,6 @@ describe("profiles and handles", () => {
 });
 
 describe("private documents", () => {
-  test("the receipt scan count is the server's alone", async () => {
-    await assertFails(setDoc(doc(anna, "users/anna/usage/receiptScans"), { day: "2026-12-11", count: 0 }));
-    await assertFails(getDoc(doc(anna, "users/anna/usage/receiptScans")));
-  });
   test("payment details are the owner's alone", async () => {
     await assertSucceeds(setDoc(doc(anna, "users/anna/private/payment"), { methods: [] }));
     await assertSucceeds(getDoc(doc(anna, "users/anna/private/payment")));
@@ -172,6 +168,20 @@ describe("people and invitations", () => {
     await assertFails(setDoc(doc(bela, "users/anna/invitations/h"), { name: "Trip", invitedBy: "bela" }));
     await assertFails(setDoc(doc(anna, "users/anna/invitations/h"), { name: "Trip", invitedBy: "bela" }));
     await assertFails(updateDoc(doc(anna, "users/anna/invitations/g"), { name: "Trip" }));
+  });
+});
+
+describe("receipt scan usage", () => {
+  beforeEach(() => seed(environment, { "users/anna/usage/receiptScans": { day: "2026-12-11", count: 3 } }));
+
+  test("the owner reads their scan count, nobody else does", async () => {
+    await assertSucceeds(getDoc(doc(anna, "users/anna/usage/receiptScans")));
+    await assertFails(getDoc(doc(bela, "users/anna/usage/receiptScans")));
+    await assertFails(getDoc(doc(guest, "users/anna/usage/receiptScans")));
+  });
+  test("nobody changes it from the app", async () => {
+    await assertFails(setDoc(doc(anna, "users/anna/usage/receiptScans"), { day: "2026-12-11", count: 0 }));
+    await assertFails(deleteDoc(doc(anna, "users/anna/usage/receiptScans")));
   });
 });
 

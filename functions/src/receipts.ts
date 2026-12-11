@@ -14,6 +14,7 @@ import { requireUid, serviceAccount } from "./common";
 
 const anthropicKey = defineSecret("ANTHROPIC_API_KEY");
 
+/** Mirrored in the app's ReceiptScanUsage.swift, which the scan page reads the count with. */
 export const dailyLimit = 10;
 const maxImages = 3;
 /** A 1568 px JPEG is well under a megabyte; base64 adds a third. */

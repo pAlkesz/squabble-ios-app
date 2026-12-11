@@ -613,6 +613,17 @@
         }
       }
     },
+    "%lld left today" : {
+      "comment" : "Receipt scan: on the cloud reader when few of the day's scans are left. The number is always 1 to 3.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ma már csak %lld maradt"
+          }
+        }
+      }
+    },
     "%lld of %lld · %@" : {
       "comment" : "Bill split, items: above one unit of a line like 3 × Beer; which one, how many, and its price.",
       "localizations" : {
@@ -1071,6 +1082,17 @@
         }
       }
     },
+    "Nothing can read it right now, so it's back to typing it in." : {
+      "comment" : "Receipt scan: at the bottom of the page when neither reader can run.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Most semmi sem tudja elolvasni, marad a kézi bepötyögés."
+          }
+        }
+      }
+    },
     "Nothing to split yet. Add a line." : {
       "comment" : "Receipt review: above Use these when there are no lines or the total is zero.",
       "localizations" : {
@@ -1375,6 +1397,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ez elég sok blokk egy napra. Próbáld újra holnap, vagy használd a telefon olvasóját."
+          }
+        }
+      }
+    },
+    "That's it for today. Back tomorrow." : {
+      "comment" : "Receipt scan: why the cloud reader is greyed out once the day's scans are used up.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mára ennyi volt. Holnap folytatjuk."
           }
         }
       }

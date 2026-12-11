@@ -19,8 +19,11 @@ struct ReceiptScanView: View {
     @Injected(\.connectivityMonitor) private var connectivity
     @Injected(\.onDeviceReceiptReader) private var onDeviceReader
     @Injected(\.cloudReceiptReader) private var cloudReader
+    @Injected(\.receiptUsageRepository) private var usageRepository
 
     @State private var isOnline = true
+    /// Unknown until read, and then the page says nothing about the limit.
+    @State private var usage: ReceiptScanUsage?
     /// Only for this scan: the next one starts on the cloud again.
     @State private var pickedReader: ReceiptReaderKind?
     @State private var isScanningWithCamera = false
@@ -69,6 +72,9 @@ struct ReceiptScanView: View {
             }
             .task {
                 for await online in connectivity.updates() { isOnline = online }
+            }
+            .task {
+                usage = await usageRepository.todaysUsage()
             }
     }
 
@@ -137,9 +143,12 @@ struct ReceiptScanView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 cloudCard
-                VStack(alignment: .leading, spacing: 10) {
-                    SquabbleSectionHeader(Text("Backup", comment: "Receipt scan: header above the on-device reader, offered only as a fallback."))
-                    backupRow
+                // A phone that can never run it doesn't need to hear about it.
+                if !Self.isOnDeviceReaderMissing {
+                    VStack(alignment: .leading, spacing: 10) {
+                        SquabbleSectionHeader(Text("Backup", comment: "Receipt scan: header above the on-device reader, offered only as a fallback."))
+                        backupRow
+                    }
                 }
             }
             .padding(16)
@@ -153,10 +162,15 @@ struct ReceiptScanView: View {
         .safeAreaBar(edge: .bottom) { sourceButtons }
     }
 
-    /// The cloud unless the user picked the phone, or the cloud can't run right now.
+    /// The cloud unless the user picked the phone, or the cloud can't run right now. A pick that
+    /// stopped working (the connection dropped) gives way too.
     private var chosenReader: ReceiptReaderKind {
-        if let pickedReader { return pickedReader }
+        if let pickedReader, unavailability(of: pickedReader) == nil { return pickedReader }
         return unavailability(of: .cloud) == nil ? .cloud : .onDevice
+    }
+
+    private static var isOnDeviceReaderMissing: Bool {
+        OnDeviceReceiptReader.unavailability == .deviceNotEligible
     }
 
     /// The recommended reader, as the page's hero: bigger, with a badge in its corner. The check
@@ -180,6 +194,12 @@ struct ReceiptScanView: View {
                             .font(.subheadline)
                             .foregroundStyle(.white.opacity(0.7))
                             .multilineTextAlignment(.leading)
+                        if reason == nil, let left = usage?.warning(on: .now) {
+                            Text("\(left) left today", comment: "Receipt scan: on the cloud reader when few of the day's scans are left. The number is always 1 to 3.")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Color.nudge)
+                                .padding(.top, 2)
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -203,6 +223,7 @@ struct ReceiptScanView: View {
         }
         .buttonStyle(.plain)
         .opacity(reason == nil ? 1 : 0.5)
+        .disabled(reason != nil)
         .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 
@@ -258,9 +279,22 @@ struct ReceiptScanView: View {
             .strokeBorder(Color.accent, lineWidth: isChosen ? 2 : 0)
     }
 
-    private var sourceButtons: some View {
-        let canRead = unavailability(of: chosenReader) == nil
-        return VStack(spacing: 12) {
+    @ViewBuilder private var sourceButtons: some View {
+        if unavailability(of: chosenReader) == nil {
+            photoButtons
+        } else {
+            Text("Nothing can read it right now, so it's back to typing it in.", comment: "Receipt scan: at the bottom of the page when neither reader can run.")
+                .font(.subheadline)
+                .foregroundStyle(.white.opacity(0.7))
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 32)
+                .padding(.bottom, 20)
+                .frame(maxWidth: 560)
+        }
+    }
+
+    private var photoButtons: some View {
+        VStack(spacing: 12) {
             if DocumentScanner.isSupported {
                 Button {
                     isScanningWithCamera = true
@@ -287,7 +321,6 @@ struct ReceiptScanView: View {
             .buttonStyle(.plain)
             .glassEffect(.regular.interactive(), in: .capsule)
         }
-        .disabled(!canRead)
         .padding(.horizontal, 24)
         .padding(.top, 8)
         .padding(.bottom, 12)
@@ -360,6 +393,7 @@ struct ReceiptScanView: View {
     private func finishReading(_ page: ReceiptPage, with kind: ReceiptReaderKind) async {
         do {
             let scan = try await reader(kind).read(page)
+            if kind == .cloud { usage = usage?.addingScan(on: .now) }
             guard !Task.isCancelled else { return }
             readSeconds = Int(Date.now.timeIntervalSince(readStartedAt).rounded())
             withAnimation(.snappy) {
@@ -373,6 +407,7 @@ struct ReceiptScanView: View {
     }
 
     private func finish(failing error: ReceiptReadError, kind: ReceiptReaderKind) {
+        if error == .dailyLimit { usage = .exhausted(on: .now) }
         guard !Task.isCancelled else { return }
         reading = nil
         failedReader = kind
@@ -387,7 +422,10 @@ struct ReceiptScanView: View {
     private func unavailability(of kind: ReceiptReaderKind) -> ReceiptReadError? {
         switch kind {
         case .onDevice: OnDeviceReceiptReader.unavailability.map(ReceiptReadError.unavailable)
-        case .cloud: isOnline ? nil : .needsInternet
+        case .cloud:
+            if !isOnline { .needsInternet }
+            else if usage?.scansLeft(on: .now) == 0 { .dailyLimit }
+            else { nil }
         }
     }
 
@@ -450,6 +488,8 @@ struct ReceiptScanView: View {
             String(localized: "Still downloading. Try again in a bit.", comment: "Receipt scan: why the on-device reader is greyed out.")
         case .needsInternet:
             String(localized: "Needs a connection.", comment: "Receipt scan: why the cloud reader is greyed out.")
+        case .dailyLimit:
+            String(localized: "That's it for today. Back tomorrow.", comment: "Receipt scan: why the cloud reader is greyed out once the day's scans are used up.")
         default:
             message(for: error)
         }
