@@ -40,13 +40,24 @@ cloud model the project pays for.
   function doesn't store it either. Attaching the receipt to a bill is a separate idea for later.
 - **The API key never ships in the app.** Only the Cloud Function holds it, as a Functions secret.
 
+- **The cloud reader is protected by App Check** (Dec 11, 2026; approved as a new Firebase
+  product), so only the real app can spend the Anthropic budget. App Attest on devices, a debug
+  token for Debug builds and the simulator.
+- **10 cloud scans per user per day** (Dec 11, 2026). Someone who uses all of them every day
+  costs about $0.24 a month at the estimate above; a hard monthly spend limit in the Anthropic
+  Console caps the total whatever happens.
+- **Quantities split per unit** (Dec 11, 2026). "3 x Beer 4 470 Ft" lets each beer go to a
+  different person, or two to the same one. See "Quantities".
+- **Two ways in** (Dec 11, 2026): a scan button in the chat's composer starts a bill from a
+  receipt, and the bill form's amount page has one too, for when typing started first.
 - **Out of scope:** users bringing their own API key, and an MCP server so agents can use the
-  app (on the docs' "Later" list) (Dec 11, 2026).
+  app (both on the docs' "Later" list) (Dec 11, 2026).
 
 ## The flow
 
-1. **Scan a receipt** in the bill form's first page (beside the amount). Where exactly it sits
-   is a design question, left to when it's built.
+1. **Scan a receipt** from the chat's composer (beside Add a bill), or from the bill form's
+   amount page. Scanning over a bill form that already has items asks before replacing them.
+   The exact look is left to when it's built.
 2. **Camera or library.** The camera is the system document scanner, which finds the edges and
    straightens the page (VisionKit, behind a SwiftUI wrapper). The library is the photo picker.
 3. **Reading.** The text is recognised on the phone, always, whichever reader is chosen. Then
@@ -82,11 +93,12 @@ cloud model the project pays for.
 - The model is `claude-haiku-5-5`, with structured outputs (a JSON schema) for the result. The
   prompt covers Hungarian receipts: "2 db x 1 490", VAT letters after prices, "Kerekítés"
   (cash rounding), "szervizdíj" (service charge).
-- **A daily limit per user** (number to settle, about 20), counted server-side in a
+- **App Check enforced:** a call without a valid App Check token is refused.
+- **A daily limit of 10 per user**, counted server-side in a
   functions-only document. Over the limit: "That's a lot of receipts for one day. Try again
   tomorrow, or use this phone's reader." Anything new stored per user goes into
   `deleteUserData` (see [Data & sync](data-and-sync.md)).
-- A budget alert on the Anthropic account. Anthropic doesn't train on API data by default.
+- A hard monthly spend limit and a budget alert on the Anthropic account. Anthropic doesn't train on API data by default.
 - Offline, it shows dimmed: "Needs a connection".
 - Calling Anthropic from the function adds `@anthropic-ai/sdk` to `functions/`. That's a new
   third-party dependency, so it needs approval first.
@@ -106,6 +118,18 @@ total (text)
   clearly belongs to it.
 - Amounts are text, like "1 490" or "12,50". The app parses them with the receipt's currency
   precision. A line it can't parse gets marked on the review page, not dropped.
+
+## Quantities
+
+- A line with a quantity above 1 becomes **one item per unit** in the bill (`items`, see
+  [Bills](bills.md#data-model-planned)), so the bill's data model doesn't change. The line's
+  amount is shared between its units by the leftover rule ([Bills](bills.md#leftover-cents-rule)):
+  4 470 Ft for 3 is 1 490 each, 1 000 Ft for 3 is 334 + 333 + 333.
+- The split page shows them grouped as one line ("3 × Beer") with a counter per person: tap a
+  person to take one more unit, and the line shows how many are still unclaimed. A unit
+  nobody takes is said above Add bill, like any item nobody took.
+- Units can also be shared: two people splitting one beer tick the same unit.
+- Fractional quantities (1.25 kg of cheese) stay one line, split equally among whoever ticks it.
 
 ## Adding up
 
@@ -146,16 +170,20 @@ Results come from two places:
 Then pick: one reader, or one first and the other as the fallback. Record the decision here
 with the numbers, and remove the choice (or keep it, if both earned their place).
 
+## Settled questions
+
+- **Under-18s and the cloud reader** (Dec 11, 2026): Anthropic's own consumer apps are 18+,
+  but its usage policy lets API customers serve minors if they add safeguards and say the
+  product uses AI. Squabble is a Finance app for adults that holds bank details, and isn't
+  aimed at minors. The reader choice already says Anthropic reads the photo. Revisit if the app
+  ever targets under-18s.
+- **App Store privacy label** (Dec 11, 2026): the cloud reader sends the photo off the phone,
+  and Anthropic may keep API inputs for a limited time (check its current retention terms
+  before submitting). So declare **Photos or
+  Videos**, used for **App Functionality**, not for tracking. The text recognised on the phone
+  goes with it, under **Other User Content**. Neither is stored by Squabble.
+
 ## Open questions
 
-- **App Check** on `parseReceipt`. It stops scripts that don't come from the app from running up
-  the bill. It's a new Firebase product, so it needs approval first.
-- **The daily limit:** 20? Per user or per squabble?
-- **Quantities:** "3 x Beer" stays one line with a quantity. Should **By item** let three people
-  take one beer each, or does one line go to whoever ticks it, split equally?
-- **Where the scan button sits** in the bill form, and whether the composer gets a direct "Scan
-  a receipt" too.
-- **Cloud reader for under-18s:** none of the terms in play here forbid it, but check
-  Anthropic's usage policy for consumer apps before shipping.
-- **App Store privacy label:** the cloud reader sends photos to a third party. Declare it, and
-  check whether the label's "Other User Content" covers it.
+- **`@anthropic-ai/sdk` in `functions/`**: a new third-party dependency, needed for the cloud
+  reader. It needs approval before it's added.

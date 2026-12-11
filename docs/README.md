@@ -48,5 +48,8 @@ Ideas the user wants kept, not yet specced:
   subscription. Out of scope for now (Dec 11, 2026): it needs an OAuth server on top of Sign in
   with Apple, and server-side reads and writes that repeat every security-rule check, against
   the "functions never read" rule.
+- **Your own AI key:** let users paste their own Claude (or another provider's) API key, kept
+  in the Keychain, for receipt scanning. Out of scope for now (Dec 11, 2026): few users have
+  a key, and every provider needs its own prompt tuning and testing.
 - **Funnier reminders:** reminder lines with pop-culture references (`ReminderText`); keep
   them kind, and mind that quotes and names are someone's copyright.
