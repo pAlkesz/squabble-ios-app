@@ -30,7 +30,9 @@ nonisolated enum ReceiptPhotoProcessor {
         guard let observations = try? await request.perform(on: image) else { return "" }
         let pieces = observations.compactMap { observation -> ReceiptTextLayout.Piece? in
             guard let text = observation.topCandidates(1).first?.string else { return nil }
-            return ReceiptTextLayout.Piece(text: text, box: observation.boundingBox.cgRect)
+            let run = observation.bottomRight.x - observation.bottomLeft.x
+            let slope = run > 0 ? (observation.bottomRight.y - observation.bottomLeft.y) / run : 0
+            return ReceiptTextLayout.Piece(text: text, box: observation.boundingBox.cgRect, slope: slope)
         }
         return ReceiptTextLayout.lines(from: pieces).joined(separator: "\n")
     }

@@ -59,3 +59,7 @@ emulator/node_modules/
 
 # Schemes hold the App Check debug token (FIRAAppCheckDebugToken); keep them per-user.
 *.xcodeproj/xcshareddata/xcschemes/
+
+# Secrets for the Functions emulator (e.g. ANTHROPIC_API_KEY); never commit.
+*.secret.local
+.secret.local

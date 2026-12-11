@@ -209,7 +209,8 @@ struct ReceiptScanSheet: View {
 
     private var readingOverlay: some View {
         ZStack {
-            Color.black.opacity(0.55).ignoresSafeArea()
+            // Solid enough that the cards and note underneath don't read through the text.
+            Color.backdropDeep.opacity(0.94).ignoresSafeArea()
             VStack(spacing: 18) {
                 ProgressView()
                     .controlSize(.large)

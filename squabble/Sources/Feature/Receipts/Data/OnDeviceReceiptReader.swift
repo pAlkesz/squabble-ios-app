@@ -43,9 +43,12 @@ nonisolated struct OnDeviceReceiptReader: ReceiptReader {
         You read shop and restaurant receipts, often Hungarian, from text recognised in a photo. \
         Each line of the text is one row of the receipt; a price is usually at the right of its row.
         Copy amounts exactly as printed, digits and separators included; never calculate.
-        - lines: what was bought. For "2 db x 1 490" or "3 x Beer", the quantity is the count \
-        and the amount is the whole line's price. A weighed item has quantity 1. A discount printed \
-        right under an item is taken off that item's amount.
+        - lines: what was bought, one per item, each with the price on its own row. For \
+        "2 db x 1 490" or "3 x Beer", the quantity is the count and the amount is the whole line's \
+        price. An item can take two rows: its name, then a row like "3 db x 1 490   4 470" with its \
+        price; that is one line, named after the first row. A weighed item has quantity 1. A \
+        discount printed right under an item is taken off that item's amount.
+        - A subtotal (részösszeg) is neither a line nor an extra.
         - extras: service charge (szervizdíj), tip, a discount on the whole bill, rounding \
         (kerekítés), each with its printed amount; a discount or rounding down starts with "-".
         - total: the amount to pay (összesen, fizetendő, total).
@@ -77,12 +80,13 @@ private struct GeneratedReceipt {
 
 @Generable
 private struct GeneratedLine {
+    // Price straight after the name: the model writes properties in order.
     @Guide(description: "The item's name as printed")
     var name: String
+    @Guide(description: "The price at the right of this item's row, as printed")
+    var amount: String
     @Guide(description: "How many, at least 1", .range(1...99))
     var quantity: Int
-    @Guide(description: "The line's price as printed")
-    var amount: String
 }
 
 @Generable

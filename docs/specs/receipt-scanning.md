@@ -84,7 +84,9 @@ cloud model the project pays for.
 - Vision's `RecognizeTextRequest` recognises the text on the phone, for both readers
   (`ReceiptPhotoProcessor`). It returns pieces with their positions; `ReceiptTextLayout` puts
   them back into rows (whatever overlaps vertically, left to right), so a price stays on its
-  item's line. Language correction is off: it turns prices and abbreviations into words.
+  item's line. Positions are straightened first by the text's tilt (the baselines' slope,
+  weighted by width, since short pieces like prices report none): a photo tilted only 2° put
+  every price on a row of its own (found testing, Dec 11, 2026). Language correction is off: it turns prices and abbreviations into words.
 - Foundation Models turns that text into the receipt structure below, with guided generation
   (`@Generable`).
 - **Available** only when `SystemLanguageModel.default` says so. Otherwise the picker shows it
