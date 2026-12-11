@@ -44,7 +44,6 @@ struct PersonPageView: View {
             CornerGlowBackdrop(palette: mood.palette)
                 .animation(.smooth(duration: 1.2), value: mood)
         }
-        .squabbleToast($toast)
         .toolbar {
             if let person = people.person(id: personID) {
                 ToolbarItem(placement: .principal) {
@@ -125,6 +124,8 @@ struct PersonPageView: View {
         }
         // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it.
         .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
+        // Before the bar, so the toast sits above Settle up rather than over it.
+        .squabbleToast($toast)
         .safeAreaBar(edge: .bottom) { actions }
     }
 
