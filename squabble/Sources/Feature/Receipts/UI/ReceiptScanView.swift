@@ -159,8 +159,8 @@ struct ReceiptScanView: View {
         return unavailability(of: .cloud) == nil ? .cloud : .onDevice
     }
 
-    /// The recommended reader, as the page's hero: bigger, with a badge. The check mark is the
-    /// card's last column, so nothing else runs past it.
+    /// The recommended reader, as the page's hero: bigger, with a badge in its corner. The check
+    /// mark is the card's last column, so nothing else runs past it, and lines up with the backup's.
     private var cloudCard: some View {
         let reason = unavailability(of: .cloud)
         let isChosen = chosenReader == .cloud
@@ -169,20 +169,10 @@ struct ReceiptScanView: View {
         } label: {
             HStack(alignment: .center, spacing: 16) {
                 VStack(alignment: .leading, spacing: 14) {
-                    HStack(alignment: .center) {
-                        Image(systemName: "cloud.fill")
-                            .font(.title2)
-                            .frame(width: 52, height: 52)
-                            .background(Color.accent, in: .circle)
-                        Spacer(minLength: 8)
-                        Text("Recommended", comment: "Receipt scan: badge on the cloud reader, the one to use.")
-                            .font(.caption.weight(.bold))
-                            .textCase(.uppercase)
-                            .foregroundStyle(Color.backdropDeep)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 5)
-                            .background(.white, in: .capsule)
-                    }
+                    Image(systemName: "cloud.fill")
+                        .font(.title2)
+                        .frame(width: 52, height: 52)
+                        .background(Color.accent, in: .circle)
                     VStack(alignment: .leading, spacing: 6) {
                         Text(verbatim: Self.name(of: .cloud))
                             .font(.title3.weight(.bold))
@@ -192,9 +182,21 @@ struct ReceiptScanView: View {
                             .multilineTextAlignment(.leading)
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 checkMark(isChosen: isChosen, font: .title3)
             }
-            .padding(20)
+            .padding(.vertical, 20)
+            .padding(.horizontal, Self.tileInset)
+            .overlay(alignment: .topTrailing) {
+                Text("Recommended", comment: "Receipt scan: badge on the cloud reader, the one to use.")
+                    .font(.caption.weight(.bold))
+                    .textCase(.uppercase)
+                    .foregroundStyle(Color.backdropDeep)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(.white, in: .capsule)
+                    .padding(14)
+            }
             .background(.white.opacity(isChosen ? 0.14 : 0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
             .overlay { selectionOutline(isChosen: isChosen) }
             .contentShape(.rect)
@@ -228,7 +230,8 @@ struct ReceiptScanView: View {
                 Spacer(minLength: 8)
                 checkMark(isChosen: isChosen, font: .body)
             }
-            .padding(14)
+            .padding(.vertical, 14)
+            .padding(.horizontal, Self.tileInset)
             .background(.white.opacity(isChosen ? 0.1 : 0.05), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
             .overlay { selectionOutline(isChosen: isChosen) }
             .contentShape(.rect)
@@ -239,10 +242,15 @@ struct ReceiptScanView: View {
         .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 
+    /// The tiles' side insets, the same for both, so their check marks line up.
+    private static let tileInset: CGFloat = 18
+
+    /// In a column of the same width on both tiles: their marks differ in size but share a centre.
     private func checkMark(isChosen: Bool, font: Font) -> some View {
         Image(systemName: isChosen ? "checkmark.circle.fill" : "circle")
             .font(font)
             .foregroundStyle(isChosen ? Color.accent : .white.opacity(0.4))
+            .frame(width: 28)
     }
 
     private func selectionOutline(isChosen: Bool) -> some View {
