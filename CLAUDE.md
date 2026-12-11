@@ -639,6 +639,11 @@ Test with several people (local Firebase emulator, fake users; `docs/specs/testi
 emulator/start.sh          # --wifi to let a phone in
 ```
 
+Debug builds on the live backend need App Check: the scheme's `FIRAAppCheckDebugToken`
+environment variable holds a debug token registered in the Firebase console, so it works on any
+simulator, phone or Mac. The scheme is per-user (`xcuserdata/`, gitignored, and shared schemes
+are ignored too): never commit the token. The emulator skips App Check.
+
 Debug builds use `squabble/Info-Debug.plist` (local networking, for the emulator); any other
 key goes in both it and `Info.plist`.
 
