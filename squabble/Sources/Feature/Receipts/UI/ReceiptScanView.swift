@@ -183,7 +183,7 @@ struct ReceiptScanView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                checkMark(isChosen: isChosen, font: .title3)
+                checkMark(isChosen: isChosen)
             }
             .padding(.vertical, 20)
             .padding(.horizontal, Self.tileInset)
@@ -195,7 +195,7 @@ struct ReceiptScanView: View {
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
                     .background(.white, in: .capsule)
-                    .padding(14)
+                    .padding(20)
             }
             .background(.white.opacity(isChosen ? 0.14 : 0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
             .overlay { selectionOutline(isChosen: isChosen) }
@@ -228,7 +228,7 @@ struct ReceiptScanView: View {
                         .multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 8)
-                checkMark(isChosen: isChosen, font: .body)
+                checkMark(isChosen: isChosen)
             }
             .padding(.vertical, 14)
             .padding(.horizontal, Self.tileInset)
@@ -245,10 +245,10 @@ struct ReceiptScanView: View {
     /// The tiles' side insets, the same for both, so their check marks line up.
     private static let tileInset: CGFloat = 18
 
-    /// In a column of the same width on both tiles: their marks differ in size but share a centre.
-    private func checkMark(isChosen: Bool, font: Font) -> some View {
+    /// The same size and column width on both tiles, so the marks line up.
+    private func checkMark(isChosen: Bool) -> some View {
         Image(systemName: isChosen ? "checkmark.circle.fill" : "circle")
-            .font(font)
+            .font(.title3)
             .foregroundStyle(isChosen ? Color.accent : .white.opacity(0.4))
             .frame(width: 28)
     }
