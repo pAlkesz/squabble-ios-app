@@ -723,17 +723,6 @@
         }
       }
     },
-    "Claude (cloud)" : {
-      "comment" : "Receipt scan: the cloud reader's name. Claude is a name; keep it.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claude (felhő)"
-          }
-        }
-      }
-    },
     "Close search" : {
       "comment" : "Search: VoiceOver label of the button that ends the search.",
       "localizations" : {
@@ -741,6 +730,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keresés bezárása"
+          }
+        }
+      }
+    },
+    "Cloud" : {
+      "comment" : "Receipt scan: the cloud reader's name. Deliberately doesn't name the AI provider.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Felhő"
           }
         }
       }
@@ -862,13 +862,13 @@
         }
       }
     },
-    "Gets crumpled, faded and long receipts right. The photo goes to Anthropic to read and isn't kept." : {
-      "comment" : "Receipt scan: what the recommended cloud reader is like, and what happens to the photo.",
+    "Gets crumpled, faded and long receipts right. The photo is read by an AI service and isn't kept." : {
+      "comment" : "Receipt scan: what the recommended cloud reader is like, and what happens to the photo. Deliberately doesn't name the AI provider.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A gyűrött, kifakult és hosszú blokkokkal is elboldogul. A fotót az Anthropic olvassa el, és nem tárolják."
+            "value" : "A gyűrött, kifakult és hosszú blokkokkal is elboldogul. A fotót egy MI-szolgáltatás olvassa el, és nem tárolják."
           }
         }
       }

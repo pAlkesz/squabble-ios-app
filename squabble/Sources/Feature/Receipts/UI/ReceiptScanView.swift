@@ -2,7 +2,7 @@ import FactoryKit
 import PhotosUI
 import SwiftUI
 
-/// Photograph a receipt and have it read (docs/specs/receipt-scanning.md, "The flow"): Claude
+/// Photograph a receipt and have it read (docs/specs/receipt-scanning.md, "The flow"): the cloud
 /// unless the user picks the phone's own reader as a backup, a photo taken or chosen, then the
 /// lines checked on the review page. Pushed inside the bill form's sheet; hands the checked
 /// receipt back, and the form takes both pages off its stack. Nothing is saved here.
@@ -21,7 +21,7 @@ struct ReceiptScanView: View {
     @Injected(\.cloudReceiptReader) private var cloudReader
 
     @State private var isOnline = true
-    /// Only for this scan: the next one starts on Claude again.
+    /// Only for this scan: the next one starts on the cloud again.
     @State private var pickedReader: ReceiptReaderKind?
     @State private var isScanningWithCamera = false
     @State private var pickedPhoto: PhotosPickerItem?
@@ -136,7 +136,7 @@ struct ReceiptScanView: View {
     private var choosePage: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
-                claudeCard
+                cloudCard
                 VStack(alignment: .leading, spacing: 10) {
                     SquabbleSectionHeader(Text("Backup", comment: "Receipt scan: header above the on-device reader, offered only as a fallback."))
                     backupRow
@@ -153,14 +153,14 @@ struct ReceiptScanView: View {
         .safeAreaBar(edge: .bottom) { sourceButtons }
     }
 
-    /// Claude unless the user picked the phone, or Claude can't run right now.
+    /// The cloud unless the user picked the phone, or the cloud can't run right now.
     private var chosenReader: ReceiptReaderKind {
         if let pickedReader { return pickedReader }
         return unavailability(of: .cloud) == nil ? .cloud : .onDevice
     }
 
     /// The recommended reader, as the page's hero: bigger, outlined when chosen, with a badge.
-    private var claudeCard: some View {
+    private var cloudCard: some View {
         let reason = unavailability(of: .cloud)
         let isChosen = chosenReader == .cloud
         return Button {
@@ -173,7 +173,7 @@ struct ReceiptScanView: View {
                         .frame(width: 52, height: 52)
                         .background(Color.accent, in: .circle)
                     Spacer()
-                    Text("Recommended", comment: "Receipt scan: badge on the Claude reader, the one to use.")
+                    Text("Recommended", comment: "Receipt scan: badge on the cloud reader, the one to use.")
                         .font(.caption.weight(.bold))
                         .textCase(.uppercase)
                         .foregroundStyle(Color.backdropDeep)
@@ -209,7 +209,7 @@ struct ReceiptScanView: View {
         .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 
-    /// The phone's own reader, kept small and quiet: for when Claude can't, not instead of it.
+    /// The phone's own reader, kept small and quiet: for when the cloud can't, not instead of it.
     private var backupRow: some View {
         let reason = unavailability(of: .onDevice)
         let isChosen = chosenReader == .onDevice
@@ -414,7 +414,7 @@ struct ReceiptScanView: View {
     static func name(of kind: ReceiptReaderKind) -> String {
         switch kind {
         case .onDevice: String(localized: "On this phone", comment: "Receipt scan: the on-device reader's name.")
-        case .cloud: String(localized: "Claude (cloud)", comment: "Receipt scan: the cloud reader's name. Claude is a name; keep it.")
+        case .cloud: String(localized: "Cloud", comment: "Receipt scan: the cloud reader's name. Deliberately doesn't name the AI provider.")
         }
     }
 
@@ -423,7 +423,7 @@ struct ReceiptScanView: View {
         case .onDevice:
             String(localized: "For when there's no signal. Free and private, but it makes more mistakes.", comment: "Receipt scan: what the on-device backup reader is like.")
         case .cloud:
-            String(localized: "Gets crumpled, faded and long receipts right. The photo goes to Anthropic to read and isn't kept.", comment: "Receipt scan: what the recommended cloud reader is like, and what happens to the photo.")
+            String(localized: "Gets crumpled, faded and long receipts right. The photo is read by an AI service and isn't kept.", comment: "Receipt scan: what the recommended cloud reader is like, and what happens to the photo. Deliberately doesn't name the AI provider.")
         }
     }
 

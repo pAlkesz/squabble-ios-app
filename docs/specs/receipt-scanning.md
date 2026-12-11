@@ -174,9 +174,13 @@ total? (text)
 
 ## Choosing the reader
 
-- **Claude** is the page's hero: a bigger card with a **Recommended** badge, outlined in the
-  accent while chosen, saying what it's good at and that Anthropic reads the photo and doesn't
-  keep it.
+- **Cloud** (Claude underneath) is the page's hero: a bigger card with a **Recommended** badge,
+  outlined in the accent while chosen, saying what it's good at and that an AI service reads the
+  photo and doesn't keep it.
+- **The app doesn't name the AI provider** (Dec 11, 2026): the reader is "Cloud", and the card
+  says "an AI service". It still says the photo leaves the phone for an AI service, which App
+  Review expects to be disclosed. The privacy policy, still to be written before release,
+  has to name Anthropic as the processor.
 - **On this phone** sits under a **Backup** header as a small, quiet row: "For when there's no
   signal. Free and private, but it makes more mistakes."
 - **Not remembered.** Every scan starts on Claude, so picking the backup once doesn't make it
@@ -207,7 +211,7 @@ with the numbers, and remove the choice (or keep it, if both earned their place)
 - **Under-18s and the cloud reader** (Dec 11, 2026): Anthropic's own consumer apps are 18+,
   but its usage policy lets API customers serve minors if they add safeguards and say the
   product uses AI. Squabble is a Finance app for adults that holds bank details, and isn't
-  aimed at minors. The reader choice already says Anthropic reads the photo. Revisit if the app
+  aimed at minors. The scan page already says an AI service reads the photo. Revisit if the app
   ever targets under-18s.
 - **App Store privacy label** (Dec 11, 2026): the cloud reader sends the photo off the phone,
   and Anthropic may keep API inputs for a limited time (check its current retention terms
