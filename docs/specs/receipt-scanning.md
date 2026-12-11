@@ -174,9 +174,10 @@ total? (text)
 
 ## Choosing the reader
 
-- **Cloud** (Claude underneath) is the page's hero: a bigger card with a **Recommended** badge,
-  outlined in the accent while chosen, saying what it's good at and that an AI service reads the
-  photo and doesn't keep it.
+- **Cloud** (Claude underneath) is the page's hero: a bigger card with a cloud and a
+  **Recommended** badge, saying what it's good at and that an AI service reads the photo and
+  doesn't keep it. Both readers are AI, so the icons say where it runs: a cloud, a phone. The
+  check mark is each tile's last column, centred, and the chosen tile is outlined in the accent.
 - **The app doesn't name the AI provider** (Dec 11, 2026): the reader is "Cloud", and the card
   says "an AI service". It still says the photo leaves the phone for an AI service, which App
   Review expects to be disclosed. The privacy policy, still to be written before release,

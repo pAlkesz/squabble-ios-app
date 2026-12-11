@@ -159,49 +159,44 @@ struct ReceiptScanView: View {
         return unavailability(of: .cloud) == nil ? .cloud : .onDevice
     }
 
-    /// The recommended reader, as the page's hero: bigger, outlined when chosen, with a badge.
+    /// The recommended reader, as the page's hero: bigger, with a badge. The check mark is the
+    /// card's last column, so nothing else runs past it.
     private var cloudCard: some View {
         let reason = unavailability(of: .cloud)
         let isChosen = chosenReader == .cloud
         return Button {
             pickedReader = .cloud
         } label: {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .center) {
-                    Image(systemName: "sparkles")
-                        .font(.title2.weight(.semibold))
-                        .frame(width: 52, height: 52)
-                        .background(Color.accent, in: .circle)
-                    Spacer()
-                    Text("Recommended", comment: "Receipt scan: badge on the cloud reader, the one to use.")
-                        .font(.caption.weight(.bold))
-                        .textCase(.uppercase)
-                        .foregroundStyle(Color.backdropDeep)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(.white, in: .capsule)
-                }
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 8) {
+            HStack(alignment: .center, spacing: 16) {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(alignment: .center) {
+                        Image(systemName: "cloud.fill")
+                            .font(.title2)
+                            .frame(width: 52, height: 52)
+                            .background(Color.accent, in: .circle)
+                        Spacer(minLength: 8)
+                        Text("Recommended", comment: "Receipt scan: badge on the cloud reader, the one to use.")
+                            .font(.caption.weight(.bold))
+                            .textCase(.uppercase)
+                            .foregroundStyle(Color.backdropDeep)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(.white, in: .capsule)
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
                         Text(verbatim: Self.name(of: .cloud))
                             .font(.title3.weight(.bold))
-                        Spacer(minLength: 8)
-                        Image(systemName: isChosen ? "checkmark.circle.fill" : "circle")
-                            .font(.title3)
-                            .foregroundStyle(isChosen ? Color.accent : .white.opacity(0.4))
+                        Text(verbatim: reason.map(Self.reasonText) ?? Self.description(of: .cloud))
+                            .font(.subheadline)
+                            .foregroundStyle(.white.opacity(0.7))
+                            .multilineTextAlignment(.leading)
                     }
-                    Text(verbatim: reason.map(Self.reasonText) ?? Self.description(of: .cloud))
-                        .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.7))
-                        .multilineTextAlignment(.leading)
                 }
+                checkMark(isChosen: isChosen, font: .title3)
             }
             .padding(20)
             .background(.white.opacity(isChosen ? 0.14 : 0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
-            .overlay {
-                RoundedRectangle(cornerRadius: SquabbleMetrics.cornerRadius)
-                    .strokeBorder(Color.accent, lineWidth: isChosen ? 2 : 0)
-            }
+            .overlay { selectionOutline(isChosen: isChosen) }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -216,7 +211,7 @@ struct ReceiptScanView: View {
         return Button {
             pickedReader = .onDevice
         } label: {
-            HStack(alignment: .top, spacing: 12) {
+            HStack(alignment: .center, spacing: 12) {
                 Image(systemName: "iphone")
                     .font(.body)
                     .foregroundStyle(.white.opacity(0.7))
@@ -231,18 +226,28 @@ struct ReceiptScanView: View {
                         .multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 8)
-                Image(systemName: isChosen ? "checkmark.circle.fill" : "circle")
-                    .font(.body)
-                    .foregroundStyle(isChosen ? Color.accent : .white.opacity(0.35))
+                checkMark(isChosen: isChosen, font: .body)
             }
             .padding(14)
             .background(.white.opacity(isChosen ? 0.1 : 0.05), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
+            .overlay { selectionOutline(isChosen: isChosen) }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .opacity(reason == nil ? 1 : 0.5)
         .disabled(reason != nil)
         .accessibilityAddTraits(isChosen ? .isSelected : [])
+    }
+
+    private func checkMark(isChosen: Bool, font: Font) -> some View {
+        Image(systemName: isChosen ? "checkmark.circle.fill" : "circle")
+            .font(font)
+            .foregroundStyle(isChosen ? Color.accent : .white.opacity(0.4))
+    }
+
+    private func selectionOutline(isChosen: Bool) -> some View {
+        RoundedRectangle(cornerRadius: SquabbleMetrics.cornerRadius)
+            .strokeBorder(Color.accent, lineWidth: isChosen ? 2 : 0)
     }
 
     private var sourceButtons: some View {
