@@ -117,8 +117,7 @@ money goes, and recency is what a long list is scanned by.
   squabbled 3 weeks ago". How many squabbles they share is on their page. The handle is on their page; search still matches it.
 - **Long press:** **Pin** / **Unpin**, **Settle up** (any balance, opening
   `PersonSettleUpSheet`) and **Remind** (when they owe you), lifting the row like a squabble
-  row. Remind sends at once, without the page's confirmation: a long press and a tap are
-  deliberate enough. The nudges' levels need what went on between the two, so it reads what
+  row. Remind sends at once, as the page's does. The nudges' levels need what went on between the two, so it reads what
   their page would (`PersonHistory`) and the nudge waits for it. No swipe actions (dropped Dec
   10, 2026): they need a `List`, whose rows only fade between the pinned and other sections.
 - **Search** (Revolut-style, Dec 8, 2026): a glass "Search" pill spanning the bar where the title
@@ -169,7 +168,8 @@ Proposed Dec 6, 2026. **Built** Dec 8, 2026 (`PersonPageView`), top to bottom:
   sheet closes after the last. So the money stays exact. The list is what was
   owed when the sheet opened: balances move as the payments land, and rows shouldn't move with
   them.
-- **Remind** (while they owe the user anywhere): after a confirmation, one reminder in each
+- **Remind** (while they owe the user anywhere): at once, with no confirmation (a nudge is
+  harmless, decided Dec 11, 2026), one reminder in each
   squabble where they owe, at that squabble's plan amount, each at the next level up from the
   user's earlier nudges there, as a squabble's own Remind does. A toast says how many went.
 - **Squabble with them:** the bar's trailing button (`plus.bubble.fill`, Dec 10, 2026; it was a button
@@ -212,7 +212,9 @@ count; nor does anyone else's nudging.
 
 The squabbles, balances and plans come from `GroupsStore` as before. History and the label
 read each shared squabble's latest 100 payments and 100 reminders **once** when the page opens
-(`PersonHistory`), again only if the squabbles shared change, never listening; what the user
+(`PersonHistory`), again only if the squabbles shared change, never listening. What the device
+  already has shows first (a cache read, so the page doesn't fill in late; an empty cache shows
+  nothing), then the server's answer replaces it. What the user
 records or sends from the page is added to it without reading again. Their payment details
 listen to one shared squabble's `payments/`.
 

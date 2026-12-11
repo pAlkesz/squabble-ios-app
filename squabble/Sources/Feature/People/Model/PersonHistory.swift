@@ -108,14 +108,30 @@ final class PersonHistory {
     }
 
     func load(groupIDs: [String], uid: String, personID: String) async {
-        // Every squabble at once: each read waits for the server, and one after another the
-        // status label took a round trip per shared squabble to show.
-        let loads = groupIDs.map { groupID in (groupID, Task { await record(in: groupID) }) }
+        // What this device already has shows straight away, as the chat does; the server's
+        // answer replaces it. An empty cache shows nothing, rather than "nothing yet" for a moment.
+        let cached = await records(in: groupIDs, cached: true)
+        guard !Task.isCancelled else { return }
+        if !hasLoaded, cached.values.contains(where: { !$0.settlements.isEmpty || !$0.reminders.isEmpty }) {
+            apply(cached, uid: uid, personID: personID)
+        }
+        let fresh = await records(in: groupIDs, cached: false)
+        guard !Task.isCancelled else { return }
+        apply(fresh.merging(cached) { fresh, _ in fresh }, uid: uid, personID: personID)
+    }
+
+    /// Every squabble at once: each server read is a round trip, and one after another the
+    /// status label took one per shared squabble to show.
+    private func records(in groupIDs: [String], cached: Bool) async -> [String: PaymentHabit.Record] {
+        let loads = groupIDs.map { groupID in (groupID, Task { await record(in: groupID, cached: cached) }) }
         var records: [String: PaymentHabit.Record] = [:]
         for (groupID, load) in loads {
             records[groupID] = await load.value
         }
-        guard !Task.isCancelled else { return }
+        return records
+    }
+
+    private func apply(_ records: [String: PaymentHabit.Record], uid: String, personID: String) {
         self.records = records
         payments = records
             .flatMap { groupID, record in
@@ -134,13 +150,18 @@ final class PersonHistory {
         hasLoaded = true
     }
 
-    private func record(in groupID: String) async -> PaymentHabit.Record? {
+    private func record(in groupID: String, cached: Bool) async -> PaymentHabit.Record? {
         do {
+            if cached {
+                async let settlements = settlementRepository.cachedSettlements(in: groupID, limit: Self.perSquabble)
+                async let reminders = reminderRepository.cachedReminders(in: groupID, limit: Self.perSquabble)
+                return try await PaymentHabit.Record(settlements: settlements.items, reminders: reminders.items)
+            }
             async let settlements = settlementRepository.settlements(in: groupID, before: .distantFuture, limit: Self.perSquabble)
             async let reminders = reminderRepository.reminders(in: groupID, before: .distantFuture, limit: Self.perSquabble)
             return try await PaymentHabit.Record(settlements: settlements.items, reminders: reminders.items)
         } catch {
-            if !Task.isCancelled {
+            if !cached, !Task.isCancelled {
                 AppLog.error(error, "Loading a person's history failed")
             }
             return nil

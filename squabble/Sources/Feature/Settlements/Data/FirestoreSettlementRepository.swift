@@ -41,6 +41,15 @@ nonisolated final class FirestoreSettlementRepository: SettlementRepository {
         return Self.page(from: snapshot, limit: limit)
     }
 
+    func cachedSettlements(in groupID: String, limit: Int) async throws -> FeedPage<Settlement> {
+        guard let db else { throw GroupError.unavailable }
+        let snapshot = try await settlements(db, groupID)
+            .order(by: Settlement.Field.createdAt, descending: true)
+            .limit(to: limit)
+            .getDocuments(source: .cache)
+        return Self.page(from: snapshot, limit: limit)
+    }
+
     func newSettlementID(in groupID: String) -> String {
         guard let db else { return UUID().uuidString }
         return settlements(db, groupID).document().documentID

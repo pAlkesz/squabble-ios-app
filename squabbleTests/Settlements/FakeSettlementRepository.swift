@@ -19,6 +19,10 @@ final class FakeSettlementRepository: SettlementRepository, @unchecked Sendable 
         FeedPage(items: [], isFull: false, isFromCache: false)
     }
 
+    func cachedSettlements(in groupID: String, limit: Int) async throws -> FeedPage<Settlement> {
+        FeedPage(items: [], isFull: false, isFromCache: true)
+    }
+
     func newSettlementID(in groupID: String) -> String { "s\(added.count + 1)" }
     func add(_ settlement: Settlement, in groupID: String) throws { added.append(settlement) }
     func delete(_ settlement: Settlement, by uid: String, in groupID: String) throws { deleted.append(settlement.id) }

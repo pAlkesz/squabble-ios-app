@@ -21,7 +21,6 @@ struct PersonPageView: View {
     /// Their details as a shared squabble holds them; `nil` until it answers, or with none shared.
     @State private var methods: [PaymentMethod]?
     @State private var isSettlingUp = false
-    @State private var isConfirmingReminders = false
     @State private var isCreatingSquabble = false
     @State private var toast: SquabbleToast?
     /// Settle up's height, which the round Remind beside it matches.
@@ -110,19 +109,6 @@ struct PersonPageView: View {
                 .navigationTransition(.zoom(sourceID: Self.newSquabbleSource, in: transitions))
             }
         }
-        .confirmationDialog(
-            Text("Nudge them?", comment: "Person page: title of the confirmation before reminding the person in every squabble where they owe the user."),
-            isPresented: $isConfirmingReminders,
-            titleVisibility: .hidden
-        ) {
-            Button {
-                remindAll()
-            } label: {
-                Text("Remind in ^[\(owedShares.count) squabble](inflect: true)", comment: "Person page: confirms sending one reminder in each squabble where the person owes the user; how many squabbles.")
-            }
-        } message: {
-            Text("One nudge in each squabble where they owe you, each a little pettier than the last.", comment: "Person page: explains Remind about all of it.")
-        }
     }
 
     private func page(_ person: Person) -> some View {
@@ -180,7 +166,7 @@ struct PersonPageView: View {
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { actionHeight = $0 }
                 if !owedShares.isEmpty {
                     Button {
-                        isConfirmingReminders = true
+                        remindAll()
                     } label: {
                         Image(systemName: "bell.fill")
                             .font(.body.bold())

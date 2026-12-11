@@ -40,6 +40,15 @@ nonisolated final class FirestoreReminderRepository: ReminderRepository {
         return Self.page(from: snapshot, limit: limit)
     }
 
+    func cachedReminders(in groupID: String, limit: Int) async throws -> FeedPage<Reminder> {
+        guard let db else { throw GroupError.unavailable }
+        let snapshot = try await reminders(db, groupID)
+            .order(by: Reminder.Field.createdAt, descending: true)
+            .limit(to: limit)
+            .getDocuments(source: .cache)
+        return Self.page(from: snapshot, limit: limit)
+    }
+
     func newReminderID(in groupID: String) -> String {
         guard let db else { return UUID().uuidString }
         return reminders(db, groupID).document().documentID

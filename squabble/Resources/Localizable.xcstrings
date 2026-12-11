@@ -709,17 +709,6 @@
         }
       }
     },
-    "Nudge them?" : {
-      "comment" : "Person page: title of the confirmation before reminding the person in every squabble where they owe the user.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Megbököd?"
-          }
-        }
-      }
-    },
     "Nudged" : {
       "comment" : "Person settle-up: the Remind button once the reminder has gone.",
       "localizations" : {
@@ -738,17 +727,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Megbökve %lld veszekedésben"
-          }
-        }
-      }
-    },
-    "One nudge in each squabble where they owe you, each a little pettier than the last." : {
-      "comment" : "Person page: explains Remind about all of it.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Minden veszekedésben kap egy bökést, ahol tartozik neked. Mindegyik kicsit kicsinyesebb az előzőnél."
           }
         }
       }
@@ -804,17 +782,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rögzítve"
-          }
-        }
-      }
-    },
-    "Remind in ^[%lld squabble](inflect: true)" : {
-      "comment" : "Person page: confirms sending one reminder in each squabble where the person owes the user; how many squabbles.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Emlékeztetés %lld veszekedésben"
           }
         }
       }

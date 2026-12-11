@@ -17,6 +17,10 @@ final class FakeReminderRepository: ReminderRepository, @unchecked Sendable {
         FeedPage(items: [], isFull: false, isFromCache: false)
     }
 
+    func cachedReminders(in groupID: String, limit: Int) async throws -> FeedPage<Reminder> {
+        FeedPage(items: [], isFull: false, isFromCache: true)
+    }
+
     func newReminderID(in groupID: String) -> String { "r\(added.count + 1)" }
     func add(_ reminder: Reminder, in groupID: String) throws { added.append(reminder) }
     func setReaction(_ emoji: String?, by uid: String, on reminderID: String, in groupID: String) throws {}

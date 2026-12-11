@@ -6,10 +6,10 @@ struct PaymentHabitBadge: View {
     let habit: PaymentHabit
 
     var body: some View {
-        Label {
-            title
-        } icon: {
+        // Not a `Label`, which keeps its icon on the first line once the title wraps.
+        HStack(spacing: 6) {
             Image(systemName: symbol)
+            title
         }
         .font(.caption.weight(.semibold))
         .multilineTextAlignment(.center)
