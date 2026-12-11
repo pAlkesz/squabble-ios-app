@@ -22,6 +22,9 @@ struct BillFormView: View {
     @State private var isPickingCurrency = false
     @State private var isSplitting = false
     @State private var isConfirmingDiscard = false
+    @State private var isScanning = false
+    /// A receipt waiting for the user to agree to replace the items already on the form.
+    @State private var replacingReceipt: ScannedReceipt?
     /// The pad is up for the amount; off while the title has the system keyboard.
     @State private var isTypingAmount: Bool
     @State private var padHeight: CGFloat = 0
@@ -39,6 +42,8 @@ struct BillFormView: View {
         _original = State(initialValue: draft)
         // Up from the start, an edit's too, as on Revolut.
         _isTypingAmount = State(initialValue: true)
+        // A scanned receipt with a title goes straight on to who had what.
+        _isSplitting = State(initialValue: draft.isNew && draft.mode == .items && draft.canContinue)
     }
 
     var body: some View {
@@ -48,7 +53,20 @@ struct BillFormView: View {
         } else {
             NavigationStack { pages }
                 .tint(.white)
-                .interactiveDismissDisabled(draft != original)
+                .interactiveDismissDisabled(hasChanges)
+        }
+    }
+
+    /// A scanned receipt counts as entered, even untouched.
+    private var hasChanges: Bool {
+        draft != original || (draft.isNew && !draft.items.isEmpty)
+    }
+
+    private func use(_ receipt: ScannedReceipt) {
+        withAnimation(.snappy) { draft.apply(receipt) }
+        if draft.canContinue {
+            isTitleFocused = false
+            isSplitting = true
         }
     }
 
@@ -99,7 +117,41 @@ struct BillFormView: View {
             ? Text("Add a bill", comment: "Squabble page: button at the bottom that adds a bill.")
             : Text("Edit bill", comment: "Bill form: title when editing."))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { cancelButton }
+        .toolbar {
+            cancelButton
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    isTitleFocused = false
+                    isScanning = true
+                } label: {
+                    Image(systemName: "doc.viewfinder")
+                }
+                .accessibilityLabel(Text("Scan a receipt", comment: "Receipt scan: title of the sheet, and the button that opens it."))
+            }
+        }
+        .sheet(isPresented: $isScanning) {
+            ReceiptScanSheet(currencyCode: draft.currencyCode, currencies: currencies) { receipt in
+                if draft.items.isEmpty { use(receipt) } else { replacingReceipt = receipt }
+            }
+            .presentationBackground(Color.backdropDeep)
+        }
+        .confirmationDialog(
+            Text("Replace the items?", comment: "Bill form: title of the prompt when a new scan would replace items already on the bill."),
+            isPresented: Binding(get: { replacingReceipt != nil }, set: { if !$0 { replacingReceipt = nil } }),
+            titleVisibility: .visible,
+            presenting: replacingReceipt
+        ) { receipt in
+            Button(role: .destructive) {
+                use(receipt)
+            } label: {
+                Text("Replace them", comment: "Bill form: puts the new scan's items in place of the old ones.")
+            }
+            Button(role: .cancel) {} label: {
+                Text("Keep the old ones", comment: "Bill form: keeps the items already on the bill.")
+            }
+        } message: { _ in
+            Text("This bill already has items, and who had what goes with them.", comment: "Bill form: why replacing the items matters.")
+        }
     }
 
     private func amountContent(keyboard: CGFloat) -> some View {
@@ -260,7 +312,7 @@ struct BillFormView: View {
     }
 
     private func leave() {
-        if draft != original { isConfirmingDiscard = true } else { dismiss() }
+        if hasChanges { isConfirmingDiscard = true } else { dismiss() }
     }
 
     @ToolbarContentBuilder

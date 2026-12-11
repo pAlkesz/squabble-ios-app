@@ -1,0 +1,215 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import * as functions from "firebase-functions/v1";
+import { defineSecret } from "firebase-functions/params";
+import { requireUid, serviceAccount } from "./common";
+
+/**
+ * The cloud receipt reader (docs/specs/receipt-scanning.md, "Claude (cloud)"): Claude Haiku
+ * reads the photo, helped by the text the phone recognised, and returns the receipt's lines
+ * with their amounts as printed. The app parses and checks the numbers; the model never adds
+ * anything up. Nothing is stored but today's count, in users/{uid}/usage/receiptScans, which
+ * goes with the account (deleteUserData deletes users/{uid} recursively).
+ */
+
+const anthropicKey = defineSecret("ANTHROPIC_API_KEY");
+
+export const dailyLimit = 10;
+const maxImages = 3;
+/** A 1568 px JPEG is well under a megabyte; base64 adds a third. */
+const maxImageLength = 2_000_000;
+const maxTextLength = 20_000;
+const maxLines = 200;
+const extraKinds = ["serviceCharge", "tip", "discount", "rounding", "other"] as const;
+
+export interface ReceiptRequest {
+  images: string[];
+  text: string;
+}
+
+export interface ReceiptScan {
+  merchant: string | null;
+  currency: string | null;
+  lines: { name: string; quantity: number; amount: string }[];
+  extras: { kind: (typeof extraKinds)[number]; label: string; amount: string }[];
+  total: string | null;
+}
+
+/** The request's photos and text, or an error code saying what's wrong with them. */
+export function parseRequest(data: unknown): ReceiptRequest | "invalid" {
+  if (typeof data !== "object" || data === null) return "invalid";
+  const { images, text } = data as { images?: unknown; text?: unknown };
+  if (!Array.isArray(images) || images.length === 0 || images.length > maxImages) return "invalid";
+  if (!images.every((image) => typeof image === "string" && image.length > 0 && image.length <= maxImageLength && /^[A-Za-z0-9+/=]+$/.test(image))) {
+    return "invalid";
+  }
+  if (typeof text !== "string" || text.length > maxTextLength) return "invalid";
+  return { images, text };
+}
+
+/** Today's count after one more scan, or null when the limit is reached. Days are UTC. */
+export function nextCount(stored: unknown, today: string, limit = dailyLimit): number | null {
+  const usage = (stored ?? {}) as { day?: unknown; count?: unknown };
+  const count = usage.day === today && typeof usage.count === "number" ? usage.count : 0;
+  return count >= limit ? null : count + 1;
+}
+
+export function utcDay(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+const nullableString = { anyOf: [{ type: "string" }, { type: "null" }] };
+
+export const receiptSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["merchant", "currency", "lines", "extras", "total"],
+  properties: {
+    merchant: nullableString,
+    currency: nullableString,
+    lines: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["name", "quantity", "amount"],
+        properties: {
+          name: { type: "string" },
+          quantity: { type: "integer" },
+          amount: { type: "string" },
+        },
+      },
+    },
+    extras: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["kind", "label", "amount"],
+        properties: {
+          kind: { type: "string", enum: [...extraKinds] },
+          label: { type: "string" },
+          amount: { type: "string" },
+        },
+      },
+    },
+    total: nullableString,
+  },
+};
+
+const instructions = `You read photographed shop and restaurant receipts, often Hungarian, for a bill-splitting app.
+The text recognised on the phone is given too: use it to read small print, but trust the photo for which price belongs to which item.
+Copy every amount exactly as printed, digits and separators included. Never calculate, convert or round anything.
+- merchant: the shop or restaurant's name, or null.
+- currency: the ISO 4217 code (HUF for Ft, EUR for €), or null if you can't tell.
+- lines: everything bought, in order. For "2 db x 1 490" or "3 x Beer", quantity is the count and amount is the whole line's price. A weighed or measured item (1,25 kg) has quantity 1. A discount printed right under an item is taken off that item: give the item's price after it.
+- extras: service charge (szervizdíj), tip (borravaló), a discount on the whole bill, rounding (kerekítés), and anything else added to or taken off the total, each with its printed amount; a discount or a rounding down starts with "-".
+- total: the amount to pay (összesen, fizetendő, végösszeg, total), or null.
+Leave out VAT summaries (ÁFA), payment and card lines, cash given and change, and the VAT letters printed after prices (A, B, C, 5%, 27%).
+If the photo isn't a receipt, return no lines.`;
+
+/** Keeps a model's answer to the shape and sizes the app expects. */
+export function cleanScan(value: unknown): ReceiptScan | null {
+  if (typeof value !== "object" || value === null) return null;
+  const raw = value as Record<string, unknown>;
+  const text = (item: unknown, max = 200) => (typeof item === "string" ? item.slice(0, max) : "");
+  const nullable = (item: unknown, max = 200) => (typeof item === "string" && item.trim() !== "" ? item.slice(0, max) : null);
+  const list = (item: unknown) => (Array.isArray(item) ? item.slice(0, maxLines) : []);
+  const lines = list(raw.lines)
+    .filter((line): line is Record<string, unknown> => typeof line === "object" && line !== null)
+    .map((line) => ({
+      name: text(line.name, 80),
+      quantity: Number.isInteger(line.quantity) ? Math.min(Math.max(line.quantity as number, 1), 99) : 1,
+      amount: text(line.amount, 40),
+    }));
+  const extras = list(raw.extras)
+    .filter((extra): extra is Record<string, unknown> => typeof extra === "object" && extra !== null)
+    .map((extra) => ({
+      kind: extraKinds.includes(extra.kind as (typeof extraKinds)[number]) ? (extra.kind as (typeof extraKinds)[number]) : "other",
+      label: text(extra.label, 80),
+      amount: text(extra.amount, 40),
+    }));
+  const currency = nullable(raw.currency, 3);
+  return {
+    merchant: nullable(raw.merchant, 80),
+    currency: currency && /^[A-Za-z]{3}$/.test(currency) ? currency.toUpperCase() : null,
+    lines,
+    extras,
+    total: nullable(raw.total, 40),
+  };
+}
+
+async function read(request: ReceiptRequest, apiKey: string): Promise<ReceiptScan> {
+  const client = new Anthropic({ apiKey });
+  const response = await client.messages.create({
+    model: "claude-haiku-5-5",
+    max_tokens: 8000,
+    system: instructions,
+    // Copying a receipt needs care, not deep thought.
+    output_config: { effort: "low", format: { type: "json_schema", schema: receiptSchema } },
+    messages: [
+      {
+        role: "user",
+        content: [
+          ...request.images.map((data) => ({ type: "image" as const, source: { type: "base64" as const, media_type: "image/jpeg" as const, data } })),
+          { type: "text", text: `Text recognised on the phone:\n\n${request.text || "(none)"}` },
+        ],
+      },
+    ],
+  });
+  if (response.stop_reason !== "end_turn") {
+    functions.logger.warn("Receipt reading stopped early", { stopReason: response.stop_reason });
+    throw new functions.https.HttpsError("internal", "unreadable");
+  }
+  const answer = response.content.find((block) => block.type === "text");
+  let parsed: unknown = null;
+  try {
+    parsed = answer && answer.type === "text" ? JSON.parse(answer.text) : null;
+  } catch {
+    parsed = null;
+  }
+  const scan = cleanScan(parsed);
+  if (!scan) throw new functions.https.HttpsError("internal", "unreadable");
+  functions.logger.info("Read a receipt", { lines: scan.lines.length, usage: response.usage });
+  return scan;
+}
+
+export const parseReceipt = functions
+  .runWith({
+    serviceAccount,
+    secrets: [anthropicKey],
+    // Only the real app may spend the budget. The emulator has no App Check.
+    enforceAppCheck: process.env.FUNCTIONS_EMULATOR !== "true",
+    timeoutSeconds: 120,
+    memory: "512MB",
+  })
+  .https.onCall(async (data, context) => {
+    const uid = requireUid(context);
+    const request = parseRequest(data);
+    if (request === "invalid") throw new functions.https.HttpsError("invalid-argument", "Send one to three JPEG pages and their text.");
+
+    const db = getFirestore();
+    const usage = db.doc(`users/${uid}/usage/receiptScans`);
+    const today = utcDay(new Date());
+    await db.runTransaction(async (transaction) => {
+      const count = nextCount((await transaction.get(usage)).data(), today);
+      if (count === null) throw new functions.https.HttpsError("resource-exhausted", "daily-limit");
+      transaction.set(usage, { day: today, count });
+    });
+
+    try {
+      const scan = await read(request, anthropicKey.value());
+      if (scan.lines.length === 0) throw new functions.https.HttpsError("failed-precondition", "not-a-receipt");
+      return scan;
+    } catch (error) {
+      // A scan that read nothing doesn't count.
+      await usage.update({ count: FieldValue.increment(-1) }).catch(() => undefined);
+      if (error instanceof functions.https.HttpsError) throw error;
+      if (error instanceof Anthropic.APIConnectionError || error instanceof Anthropic.RateLimitError || error instanceof Anthropic.InternalServerError) {
+        functions.logger.warn("Claude unavailable", { error: String(error) });
+        throw new functions.https.HttpsError("internal", "busy");
+      }
+      functions.logger.error("Receipt reading failed", error);
+      throw new functions.https.HttpsError("internal", "unreadable");
+    }
+  });

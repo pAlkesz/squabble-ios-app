@@ -1,0 +1,34 @@
+/// What a reader made of a receipt, as printed: amounts are the receipt's own text ("1 490",
+/// "12,50"), never numbers a model worked out. `ReceiptReview` parses and checks them
+/// (docs/specs/receipt-scanning.md, "The receipt structure").
+nonisolated struct ReceiptScan: Codable, Equatable, Sendable {
+    struct Line: Codable, Equatable, Sendable {
+        var name: String
+        /// Whole units; a weighed item is one.
+        var quantity: Int
+        /// The line's total, any discount printed under it already taken off.
+        var amount: String
+    }
+
+    struct Extra: Codable, Equatable, Sendable {
+        enum Kind: String, Codable, CaseIterable, Sendable {
+            case serviceCharge
+            case tip
+            case discount
+            case rounding
+            case other
+        }
+
+        var kind: Kind
+        var label: String
+        /// Signed: a discount or a rounding down starts with a minus.
+        var amount: String
+    }
+
+    var merchant: String?
+    /// An ISO code, when printed or obvious.
+    var currency: String?
+    var lines: [Line]
+    var extras: [Extra]
+    var total: String?
+}

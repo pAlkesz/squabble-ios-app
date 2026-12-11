@@ -73,4 +73,12 @@ extension Container {
     var connectivityMonitor: Factory<ConnectivityMonitor> {
         self { NetworkPathConnectivityMonitor() }.singleton
     }
+
+    var onDeviceReceiptReader: Factory<ReceiptReader> {
+        self { OnDeviceReceiptReader() }.singleton
+    }
+
+    var cloudReceiptReader: Factory<ReceiptReader> {
+        self { CloudReceiptReader() }.singleton
+    }
 }

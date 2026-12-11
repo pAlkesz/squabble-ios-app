@@ -1,0 +1,42 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { test } from "node:test";
+
+const require = createRequire(import.meta.url);
+const { cleanScan, nextCount, parseRequest, utcDay } = require("../lib/receipts.js");
+
+test("ten scans a day, counted from zero each UTC day", () => {
+  assert.equal(nextCount(undefined, "2026-12-11"), 1);
+  assert.equal(nextCount({ day: "2026-12-11", count: 9 }, "2026-12-11"), 10);
+  assert.equal(nextCount({ day: "2026-12-11", count: 10 }, "2026-12-11"), null);
+  assert.equal(nextCount({ day: "2026-12-10", count: 10 }, "2026-12-11"), 1);
+  assert.equal(utcDay(new Date("2026-12-11T23:30:00-05:00")), "2026-12-12");
+});
+
+test("a request needs one to three base64 pages and some text", () => {
+  assert.deepEqual(parseRequest({ images: ["abc="], text: "" }), { images: ["abc="], text: "" });
+  assert.equal(parseRequest({ images: [], text: "" }), "invalid");
+  assert.equal(parseRequest({ images: ["a", "b", "c", "d"], text: "" }), "invalid");
+  assert.equal(parseRequest({ images: ["not base64!"], text: "" }), "invalid");
+  assert.equal(parseRequest({ images: ["abc="] }), "invalid");
+  assert.equal(parseRequest(null), "invalid");
+});
+
+test("a model's answer is kept to the expected shape", () => {
+  const scan = cleanScan({
+    merchant: " ",
+    currency: "huf",
+    lines: [{ name: "Sör", quantity: 3, amount: "4 470" }, { name: "Sajt", quantity: 0.5, amount: "1 200" }, "junk"],
+    extras: [{ kind: "tip", label: "Borravaló", amount: "500" }, { kind: "bribe", label: "?", amount: "1" }],
+    total: "6 170",
+  });
+  assert.deepEqual(scan, {
+    merchant: null,
+    currency: "HUF",
+    lines: [{ name: "Sör", quantity: 3, amount: "4 470" }, { name: "Sajt", quantity: 1, amount: "1 200" }],
+    extras: [{ kind: "tip", label: "Borravaló", amount: "500" }, { kind: "other", label: "?", amount: "1" }],
+    total: "6 170",
+  });
+  assert.equal(cleanScan("nope"), null);
+  assert.equal(cleanScan({ currency: "Ft", lines: [], extras: [] }).currency, null);
+});

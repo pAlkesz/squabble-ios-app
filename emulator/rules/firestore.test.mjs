@@ -104,6 +104,10 @@ describe("profiles and handles", () => {
 });
 
 describe("private documents", () => {
+  test("the receipt scan count is the server's alone", async () => {
+    await assertFails(setDoc(doc(anna, "users/anna/usage/receiptScans"), { day: "2026-12-11", count: 0 }));
+    await assertFails(getDoc(doc(anna, "users/anna/usage/receiptScans")));
+  });
   test("payment details are the owner's alone", async () => {
     await assertSucceeds(setDoc(doc(anna, "users/anna/private/payment"), { methods: [] }));
     await assertSucceeds(getDoc(doc(anna, "users/anna/private/payment")));
@@ -568,6 +572,11 @@ describe("bills", () => {
   test("split by percent, keeping what was entered", () => assertSucceeds(create({ split: "percent", weights: { anna: 5000, bela: 5000 } })));
   test("split by shares, keeping what was entered", () => assertSucceeds(create({ split: "shares", weights: { anna: 1, bela: 1 } })));
   test("not with weights that aren't a map", () => assertFails(create({ split: "shares", weights: ["anna"] })));
+  test("split by item, with the items", () =>
+    assertSucceeds(create({ split: "byItem", items: [{ id: "i1", name: "Beer", amountMinor: 1000, sharedBy: ["anna", "bela"] }] })));
+  test("not with items that aren't a list", () => assertFails(create({ split: "byItem", items: { beer: 1000 } })));
+  test("not with more than 200 items", () =>
+    assertFails(create({ split: "byItem", items: Array.from({ length: 201 }, (_, i) => ({ id: `i${i}`, name: "x", amountMinor: 1, sharedBy: ["anna"] })) })));
   test("in another currency, which the function converts", () => assertSucceeds(create({ currency: "USD" })));
   test("reading is for members", async () => {
     const latest = (db) => getDocs(query(collection(db, "groups/g/bills"), orderBy("createdAt", "desc"), limit(50)));

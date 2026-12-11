@@ -555,6 +555,75 @@
         }
       }
     },
+    "%lld amounts I couldn't read. Tap them to fix." : {
+      "comment" : "Receipt review: how many amounts couldn't be read.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld összeget nem tudtam elolvasni. Koppints rájuk, és javítsd ki."
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld amount I couldn't read. Tap it to fix."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld amounts I couldn't read. Tap them to fix."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld items still need an owner. Somebody ate them." : {
+      "comment" : "Bill split, items: how many items nobody has claimed yet.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld tételnek még nincs gazdája. Valaki csak megette."
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld item still needs an owner. Somebody ate it."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld items still need an owner. Somebody ate them."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld of %lld · %@" : {
+      "comment" : "Bill split, items: above one unit of a line like 3 × Beer; which one, how many, and its price.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld/%lld · %@"
+          }
+        }
+      }
+    },
     "%lld/%lld" : {
       "comment" : "Character counter under the handle field: characters used / limit.",
       "localizations" : {
@@ -577,6 +646,28 @@
         }
       }
     },
+    "Add a line" : {
+      "comment" : "Receipt review: adds an empty item line.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sor hozzáadása"
+          }
+        }
+      }
+    },
+    "Adds to the total" : {
+      "comment" : "Receipt review: an extra that's added, like a service charge, for VoiceOver.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hozzáadódik a végösszeghez"
+          }
+        }
+      }
+    },
     "All" : {
       "comment" : "Filter menu: shows everything, no filter.",
       "localizations" : {
@@ -584,6 +675,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mind"
+          }
+        }
+      }
+    },
+    "Check the lines" : {
+      "comment" : "Receipt review: title of the page.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nézd át a tételeket"
+          }
+        }
+      }
+    },
+    "Choose from photos" : {
+      "comment" : "Receipt scan: opens the photo library.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Választás a fotók közül"
           }
         }
       }
@@ -599,6 +712,17 @@
         }
       }
     },
+    "Claude (cloud)" : {
+      "comment" : "Receipt scan: the cloud reader's name. Claude is a name; keep it.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude (felhő)"
+          }
+        }
+      }
+    },
     "Close search" : {
       "comment" : "Search: VoiceOver label of the button that ends the search.",
       "localizations" : {
@@ -610,6 +734,28 @@
         }
       }
     },
+    "Comes off the total" : {
+      "comment" : "Receipt review: an extra that's taken off, like a discount, for VoiceOver.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Levonódik a végösszegből"
+          }
+        }
+      }
+    },
+    "Couldn't read that" : {
+      "comment" : "Receipt scan: title of the alert when reading fails.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ezt nem sikerült elolvasni"
+          }
+        }
+      }
+    },
     "Everyone else" : {
       "comment" : "People: header above the people who aren't pinned, when some are.",
       "localizations" : {
@@ -617,6 +763,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mindenki más"
+          }
+        }
+      }
+    },
+    "Extra" : {
+      "comment" : "Receipt review: placeholder in an extra's label.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extra"
+          }
+        }
+      }
+    },
+    "Extras" : {
+      "comment" : "Receipt review: header above service charge, tip, discounts and rounding.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extrák"
           }
         }
       }
@@ -643,6 +811,46 @@
         }
       }
     },
+    "Fix the %lld amounts marked first." : {
+      "comment" : "Receipt review: above Use these while amounts can't be read; how many.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Előbb javítsd ki a(z) %lld megjelölt összeget."
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Fix the %lld amount marked first."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Fix the %lld amounts marked first."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Free, private, offline. Can be shaky on long receipts." : {
+      "comment" : "Receipt scan: what the on-device reader is like.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingyenes, privát, offline. Hosszú blokkoknál megbicsaklhat."
+          }
+        }
+      }
+    },
     "History" : {
       "comment" : "Person page: header over the payments and reminders between the user and the person.",
       "localizations" : {
@@ -650,6 +858,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Előzmények"
+          }
+        }
+      }
+    },
+    "How many" : {
+      "comment" : "Receipt review: the menu that sets how many of an item there were.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hány darab"
+          }
+        }
+      }
+    },
+    "I'm %@ off. Check the lines, or go ahead anyway: the difference is spread like a tip." : {
+      "comment" : "Receipt review: the lines don't add up to the total; by how much.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eltérés: %@. Nézd át a sorokat, vagy menj tovább: a különbözet úgy oszlik el, mint a borravaló."
+          }
+        }
+      }
+    },
+    "It all adds up. Still, check the names: swapped lines add up too." : {
+      "comment" : "Receipt review: the lines add up to the total.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minden stimmel. Azért nézd át a neveket: a felcserélt sorok is kijönnek."
+          }
+        }
+      }
+    },
+    "Item" : {
+      "comment" : "Receipt review: placeholder in an item line's name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tétel"
+          }
+        }
+      }
+    },
+    "Items" : {
+      "comment" : "Bill split: tab that splits a scanned receipt by who had which item.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tételek"
+          }
+        }
+      }
+    },
+    "Keep the old ones" : {
+      "comment" : "Bill form: keeps the items already on the bill.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maradnak a régiek"
           }
         }
       }
@@ -687,6 +961,39 @@
         }
       }
     },
+    "Mystery item" : {
+      "comment" : "Receipt review: the name of a line left without one.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rejtélyes tétel"
+          }
+        }
+      }
+    },
+    "Needs a connection." : {
+      "comment" : "Receipt scan: why the cloud reader is greyed out.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Internet kell hozzá."
+          }
+        }
+      }
+    },
+    "No connection, so the cloud can't see it. Try the phone's reader, or type it in." : {
+      "comment" : "Receipt scan: the cloud reader couldn't be reached.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs internet, így a felhő nem látja. Próbáld a telefon olvasójával, vagy gépeld be."
+          }
+        }
+      }
+    },
     "No money has changed hands yet. Give it time." : {
       "comment" : "Person page: History when no payment has gone between the user and the person.",
       "localizations" : {
@@ -709,6 +1016,17 @@
         }
       }
     },
+    "No total on it, so the lines' sum is the total." : {
+      "comment" : "Receipt review: the receipt had no total.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs rajta végösszeg, így a tételek összege lesz az."
+          }
+        }
+      }
+    },
     "Nobody by that name" : {
       "comment" : "People: title in place of the results when a search finds no one.",
       "localizations" : {
@@ -716,6 +1034,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nincs ilyen nevű ismerősöd"
+          }
+        }
+      }
+    },
+    "Not on the receipt" : {
+      "comment" : "Receipt review: in place of the total when none was read.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs a blokkon"
+          }
+        }
+      }
+    },
+    "Nothing to split yet. Add a line." : {
+      "comment" : "Receipt review: above Use these when there are no lines or the total is zero.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Még nincs mit felosztani. Adj hozzá egy sort."
           }
         }
       }
@@ -738,6 +1078,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Megbökve %lld veszekedésben"
+          }
+        }
+      }
+    },
+    "On this phone" : {
+      "comment" : "Receipt scan: the on-device reader's name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ezen a telefonon"
           }
         }
       }
@@ -786,6 +1137,39 @@
         }
       }
     },
+    "Quantity %lld" : {
+      "comment" : "Receipt review: how many of an item, for VoiceOver.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mennyiség: %lld"
+          }
+        }
+      }
+    },
+    "Read by %@" : {
+      "comment" : "Receipt review: which reader read it; its name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olvasta: %@"
+          }
+        }
+      }
+    },
+    "Read it again with the other one" : {
+      "comment" : "Receipt review: reads the same photo with the other reader, to compare.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olvastasd el a másikkal is"
+          }
+        }
+      }
+    },
     "Recorded" : {
       "comment" : "Person settle-up: under a squabble whose payment the user just marked.",
       "localizations" : {
@@ -793,6 +1177,61 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rögzítve"
+          }
+        }
+      }
+    },
+    "Remove line" : {
+      "comment" : "Receipt review: context menu action that deletes a line.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sor törlése"
+          }
+        }
+      }
+    },
+    "Replace the items?" : {
+      "comment" : "Bill form: title of the prompt when a new scan would replace items already on the bill.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecseréled a tételeket?"
+          }
+        }
+      }
+    },
+    "Replace them" : {
+      "comment" : "Bill form: puts the new scan's items in place of the old ones.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecserélem"
+          }
+        }
+      }
+    },
+    "Scan a receipt" : {
+      "comment" : "Receipt scan: title of the sheet, and the button that opens it.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blokk beolvasása"
+          }
+        }
+      }
+    },
+    "Sends the photo to Anthropic to read. Not kept." : {
+      "comment" : "Receipt scan: what the cloud reader does with the photo.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A fotót az Anthropic olvassa el. Nem tárolják."
           }
         }
       }
@@ -815,6 +1254,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Csak őket mutatja"
+          }
+        }
+      }
+    },
+    "Something went wrong reading it. Try again, or type it in like it's 2009." : {
+      "comment" : "Receipt scan: reading failed for another reason.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valami félrement olvasás közben. Próbáld újra, vagy gépeld be, mint 2009-ben."
           }
         }
       }
@@ -852,6 +1302,28 @@
         }
       }
     },
+    "Squinting at the small print…" : {
+      "comment" : "Receipt scan: shown while a receipt is being read.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hunyorgunk az apró betűkre…"
+          }
+        }
+      }
+    },
+    "Still downloading. Try again in a bit." : {
+      "comment" : "Receipt scan: why the on-device reader is greyed out.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Még töltődik. Próbáld újra kicsit később."
+          }
+        }
+      }
+    },
     "Suspicious. Try their @handle." : {
       "comment" : "People: line under the title when a search finds no one.",
       "localizations" : {
@@ -859,6 +1331,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gyanús. Próbáld a @felhasználónevével."
+          }
+        }
+      }
+    },
+    "Testing phase: both readers are here so we can tell which one squints better. Tell us how it went." : {
+      "comment" : "Receipt scan: note under the readers while both are offered.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tesztidőszak: mindkét olvasó itt van, hogy kiderüljön, melyik hunyorog jobban. Mondd el, hogy ment."
+          }
+        }
+      }
+    },
+    "That doesn't look like a receipt. Try a sharper photo with the whole thing in it." : {
+      "comment" : "Receipt scan: nothing readable was found.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez nem úgy néz ki, mint egy blokk. Próbálj élesebb fotót, amin az egész rajta van."
+          }
+        }
+      }
+    },
+    "That's a lot of receipts for one day. Try again tomorrow, or use this phone's reader." : {
+      "comment" : "Receipt scan: the daily limit of cloud scans is used up.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez elég sok blokk egy napra. Próbáld újra holnap, vagy használd a telefon olvasóját."
+          }
+        }
+      }
+    },
+    "That's more than one bill can hold. Split it into two." : {
+      "comment" : "Receipt review: above Use these when the receipt is too big for a bill.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez több, mint amit egy számla elbír. Oszd ketté."
           }
         }
       }
@@ -874,6 +1390,39 @@
         }
       }
     },
+    "This bill already has items, and who had what goes with them." : {
+      "comment" : "Bill form: why replacing the items matters.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ezen a számlán már vannak tételek, és velük megy az is, ki mit fogyasztott."
+          }
+        }
+      }
+    },
+    "This phone can't. Apple Intelligence needs a newer one." : {
+      "comment" : "Receipt scan: why the on-device reader is greyed out.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez a telefon nem bírja. Az Apple Intelligence-hez újabb kell."
+          }
+        }
+      }
+    },
+    "This receipt is longer than this phone's reader can manage. The other one has a bigger appetite." : {
+      "comment" : "Receipt scan: the on-device reader ran out of room.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez a blokk hosszabb, mint amit a telefon olvasója elbír. A másiknak nagyobb az étvágya."
+          }
+        }
+      }
+    },
     "This squabble is ready" : {
       "comment" : "Invitation page: title while the squabble being looked into has no messages or bills.",
       "localizations" : {
@@ -881,6 +1430,94 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ez a veszekedés már kész"
+          }
+        }
+      }
+    },
+    "To pay" : {
+      "comment" : "Receipt review: label of the total.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fizetendő"
+          }
+        }
+      }
+    },
+    "Total" : {
+      "comment" : "Receipt review: header above the receipt's total.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Végösszeg"
+          }
+        }
+      }
+    },
+    "Try the other reader" : {
+      "comment" : "Receipt scan: in the failure alert, reads the same photo with the other reader.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próbáld a másikkal"
+          }
+        }
+      }
+    },
+    "Turn on Apple Intelligence in Settings first." : {
+      "comment" : "Receipt scan: why the on-device reader is greyed out.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Előbb kapcsold be az Apple Intelligence-t a Beállításokban."
+          }
+        }
+      }
+    },
+    "Use these" : {
+      "comment" : "Receipt review: puts the checked lines into the bill.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ezeket használom"
+          }
+        }
+      }
+    },
+    "What was bought" : {
+      "comment" : "Receipt review: header above the item lines.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit vettetek"
+          }
+        }
+      }
+    },
+    "Who had it?" : {
+      "comment" : "Bill split, items: above an item nobody has claimed yet.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ki volt a tettes?"
+          }
+        }
+      }
+    },
+    "Who reads it" : {
+      "comment" : "Receipt scan: header above the choice of reader.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ki olvassa el"
           }
         }
       }

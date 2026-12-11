@@ -11,6 +11,7 @@ nonisolated extension Bill {
         static let paidBy = "paidBy"
         static let split = "split"
         static let weights = "weights"
+        static let items = "items"
         static let frozen = "frozen"
         static let shares = "shares"
         static let createdBy = "createdBy"
@@ -43,6 +44,7 @@ nonisolated extension Bill {
             // A split from a newer version still has its shares, so it edits as amounts.
             split: (data[Field.split] as? String).flatMap(Split.init(rawValue:)) ?? .exactly,
             weights: data[Field.weights] as? [String: Int64],
+            items: Self.items(from: data[Field.items]),
             shares: shares,
             conversion: Self.conversion(from: data[Field.frozen]),
             createdBy: createdBy,
@@ -56,6 +58,18 @@ nonisolated extension Bill {
         )
     }
 
+    private static func items(from value: Any?) -> [BillItem] {
+        guard let list = value as? [[String: Any]] else { return [] }
+        return list.compactMap { item in
+            guard let id = item["id"] as? String,
+                  let name = item["name"] as? String,
+                  let amount = item["amountMinor"] as? Int64,
+                  let sharedBy = item["sharedBy"] as? [String]
+            else { return nil }
+            return BillItem(id: id, name: name, amountMinor: amount, sharedBy: Set(sharedBy), line: item["line"] as? String)
+        }
+    }
+
     private static func conversion(from value: Any?) -> Conversion? {
         guard let frozen = value as? [String: Any],
               let currency = frozen["currency"] as? String,
@@ -65,8 +79,8 @@ nonisolated extension Bill {
         return Conversion(currencyCode: currency, totalMinor: total, shares: shares)
     }
 
-    /// What an edit may change; who added it and when stay. Without `weights`, the adapter
-    /// removes any stored ones.
+    /// What an edit may change; who added it and when stay. Without `weights` or `items`,
+    /// the adapter removes any stored ones.
     var editableFirestoreData: [String: Any] {
         var data: [String: Any] = [
             Field.title: title,
@@ -79,6 +93,18 @@ nonisolated extension Bill {
             Field.updatedBy: updatedBy,
         ]
         if let weights { data[Field.weights] = weights }
+        if !items.isEmpty {
+            data[Field.items] = items.map { item in
+                var entry: [String: Any] = [
+                    "id": item.id,
+                    "name": item.name,
+                    "amountMinor": item.amountMinor,
+                    "sharedBy": item.sharedBy.sorted(),
+                ]
+                if let line = item.line { entry["line"] = line }
+                return entry
+            }
+        }
         return data
     }
 

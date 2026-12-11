@@ -35,6 +35,11 @@ struct SquabbleView: View {
     /// Bumped to listen to the chat again after it failed.
     @State private var loadAttempt = 0
     @State private var billForm: BillDraft?
+    @State private var isScanningReceipt = false
+    /// A receipt read from the composer's scan button, waiting for its sheet to go before the
+    /// bill form opens with it.
+    @State private var scannedReceipt: ScannedReceipt?
+    @Environment(RatesStore.self) private var rates: RatesStore?
     @Namespace private var billFormTransition
     @State private var openBill: OpenBill?
     @State private var openSettlement: OpenMessage?
@@ -385,6 +390,14 @@ struct SquabbleView: View {
         .sheet(isPresented: $isAddingMembers) {
             AddMembersSheet(groupID: group.id)
         }
+        .sheet(isPresented: $isScanningReceipt, onDismiss: openScannedReceipt) {
+            ReceiptScanSheet(
+                currencyCode: group.currencyCode,
+                currencies: (rates?.rates?.currencyCodes ?? []).union([group.currencyCode]),
+                onUse: { scannedReceipt = $0 }
+            )
+            .presentationBackground(Color.backdropDeep)
+        }
         .sheet(item: $billForm, onDismiss: closeBillForm) { draft in
             if let uid = session.user?.id {
                 let form = BillFormView(draft: draft, group: group, uid: uid) { bill, isNew in
@@ -522,7 +535,11 @@ struct SquabbleView: View {
                 },
                 addBillTransition: billFormTransition,
                 showsSettleUp: session.user.map { group.balance(of: $0.id).minorUnits != 0 } ?? false,
-                onSettleUp: { isSettlingUp = true }
+                onSettleUp: { isSettlingUp = true },
+                onScanReceipt: {
+                    isComposing = false
+                    isScanningReceipt = true
+                }
             )
             .frame(maxWidth: 720)
         }
@@ -826,6 +843,14 @@ struct SquabbleView: View {
             case settlement
             case reminder
         }
+    }
+
+    private func openScannedReceipt() {
+        guard let receipt = scannedReceipt, let uid = session.user?.id, let group = currentGroup else { return }
+        scannedReceipt = nil
+        var draft = BillDraft(newBillIn: group, by: uid)
+        draft.apply(receipt)
+        openBillForm(draft)
     }
 
     private func openBillForm(_ draft: BillDraft) {

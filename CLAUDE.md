@@ -48,7 +48,8 @@ well-structured, and easy for the next agent session to pick up.
 
 (Dependencies are aspirational until actually added via SPM — add them when the first
 real use lands, not before, and note why in the PR. Added so far: `firebase-ios-sdk`
-(products Analytics, Auth, Crashlytics, Firestore, Functions, Storage), `Factory` (product `FactoryKit`).)
+(products Analytics, AppCheck, Auth, Crashlytics, Firestore, Functions, Storage), `Factory` (product `FactoryKit`).
+In `functions/`: `@anthropic-ai/sdk`, for the cloud receipt reader (approved Dec 11, 2026).)
 
 ## Backend — Firebase
 
@@ -58,7 +59,8 @@ ObjC-based SDK, NoSQL modeling, `Sendable` friction under Swift 6.
 
 - **Products in use:** Firestore, Auth, Storage, Crashlytics, Analytics, Cloud Functions
   (server-side only, approved Nov 2026; the app calls the invite callables through the
-  `FirebaseFunctions` SDK), and Hosting (approved Nov 2026: `hosting/` serves the
+  `FirebaseFunctions` SDK), App Check (approved Dec 11, 2026, for the receipt reader: App Attest
+  in Release, the debug provider in Debug, set up in `FirebaseBootstrap`; not on the emulator), and Hosting (approved Nov 2026: `hosting/` serves the
   universal-link `apple-app-site-association` and the "get the app" page for invite links on
   `squabble-club.web.app`, plus `squabble-9c1df.web.app` for older links; deploy with `firebase deploy --only hosting`; the app's
   Associated Domains entitlement names both). Don't pull in other Firebase products (Remote
@@ -75,7 +77,8 @@ ObjC-based SDK, NoSQL modeling, `Sendable` friction under Swift 6.
   `firebase-admin`; `node_modules/` and the compiled `lib/` are gitignored). Deploy with
   `firebase deploy --only functions` — Claude deploys them itself, like the rules. Functions:
   `updateBalances`, `updateBalancesForSettlement`, `createInviteForNewGroup`, `deleteGroupData`, `linkPeople`,
-  `updatePeopleCopies`, `invitationGone`, `membersLeft`, `updatePaymentCopies` and `setUpNewGroup` (Firestore triggers, retries on), `updateRates` (scheduled), the callables (`createInvite`, `resetInvite`, `previewInvite`, `joinGroup`, `addMember`, `acceptInvitation`, `removeMember`, `withdrawInvitation`, `changeGroupCurrency`, also
+  `updatePeopleCopies`, `invitationGone`, `membersLeft`, `updatePaymentCopies` and `setUpNewGroup` (Firestore triggers, retries on), `updateRates` (scheduled), the callables (`createInvite`, `resetInvite`, `previewInvite`, `joinGroup`, `addMember`, `acceptInvitation`, `removeMember`, `withdrawInvitation`, `changeGroupCurrency`, and `parseReceipt`, which
+  reads a receipt with Claude Haiku using the `ANTHROPIC_API_KEY` secret, App Check enforced, 10 a day per user; also
   first-generation, as the same service account) and `deleteUserData`, a first-generation `auth.user().onDelete` trigger (the
   newer API has no Auth delete trigger) with retries on, running as the Firebase Admin SDK
   service account (the project has no default Compute Engine account), which wipes `users/{uid}` and its
@@ -565,7 +568,12 @@ stutters on a device even when the simulator looks smooth.
   `ReminderBubble` whose line escalates with each nudge, in each reader's language.
 - **Chat look:** the user's bubbles are brighter than everyone else's (`ChatBubble.fill`), and
   a reply's quote is an outline with no fill, so it never reads as a message.
-- **Not started:** bills — capture, AI parsing.
+- **Receipt scanning** (`Feature/Receipts`, spec `docs/specs/receipt-scanning.md`, Dec 11, 2026):
+  a scan button in the composer and in the bill form's bar opens `ReceiptScanSheet` (document
+  camera or photo library), which reads the photo with the reader the user picked, on this phone
+  (Vision + Foundation Models) or Claude (`parseReceipt`), during a testing phase; then
+  `ReceiptReviewView` to check the lines, and the bill form opens on the split page's Items tab
+  (`BillItemsSplit`, split `byItem`). The model only reads; amounts are parsed and summed in Swift.
 
 ### Screen conventions worth knowing
 

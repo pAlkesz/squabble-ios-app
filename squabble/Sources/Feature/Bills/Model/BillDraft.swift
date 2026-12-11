@@ -12,6 +12,8 @@ nonisolated struct BillDraft: Identifiable, Equatable {
         case percent
         /// Whole shares, one each until changed.
         case shares
+        /// Each item among whoever had it; only offered on a bill with items (a scanned receipt).
+        case items
     }
 
     /// Why the split can't be saved yet, for the line above the button.
@@ -23,6 +25,8 @@ nonisolated struct BillDraft: Identifiable, Equatable {
         /// 100% minus what's assigned, in hundredths of a percent.
         case percentOff(Int64)
         case noShares
+        /// Items nobody has claimed yet.
+        case unclaimedItems(Int)
     }
 
     let id: String
@@ -41,6 +45,8 @@ nonisolated struct BillDraft: Identifiable, Equatable {
     private(set) var fixedPercents: [String: AmountExpression] = [:]
     /// Missing means one share.
     private(set) var shareCounts: [String: AmountExpression] = [:]
+    /// From a scanned receipt, or a bill that was split by item.
+    private(set) var items: [BillItem] = []
 
     init(newBillIn group: SquabbleGroup, by uid: String, id: String = UUID().uuidString) {
         self.id = id
@@ -77,6 +83,9 @@ nonisolated struct BillDraft: Identifiable, Equatable {
             mode = .shares
             included = Set(weights.keys)
             shareCounts = weights.mapValues { AmountExpression(value: Decimal($0), fractionDigits: 0) }
+        case (.byItem, _) where !bill.items.isEmpty:
+            mode = .items
+            items = bill.items
         default:
             // Exact amounts, or a split from a newer version: its shares, as typed amounts.
             fixedAmounts = bill.shares.mapValues {
@@ -86,6 +95,11 @@ nonisolated struct BillDraft: Identifiable, Equatable {
     }
 
     var isNew: Bool { original == nil }
+
+    /// The split page's tabs: Items only on a bill that has some.
+    var modes: [Mode] {
+        Mode.allCases.filter { $0 != .items || !items.isEmpty }
+    }
 
     private var fractionDigits: Int { CurrencyPrecision.fractionDigits(for: currencyCode) }
 
@@ -112,7 +126,33 @@ nonisolated struct BillDraft: Identifiable, Equatable {
     }
 
     mutating func setMode(_ mode: Mode) {
+        guard modes.contains(mode) else { return }
         self.mode = mode
+    }
+
+    /// A read receipt: its total, a title if there isn't one yet, its currency, and its items,
+    /// split by item with nobody claiming anything yet.
+    mutating func apply(_ receipt: ScannedReceipt) {
+        if receipt.total.currencyCode != currencyCode { setCurrency(receipt.total.currencyCode) }
+        amount = AmountExpression(value: receipt.total.amount, fractionDigits: fractionDigits)
+        if validTitle == nil, let title = receipt.title { setTitle(title) }
+        items = receipt.items
+        mode = items.isEmpty ? .amount : .items
+    }
+
+    /// Ticks or unticks someone on an item.
+    mutating func toggle(_ uid: String, onItem itemID: String) {
+        guard let index = items.firstIndex(where: { $0.id == itemID }) else { return }
+        if items[index].sharedBy.contains(uid) {
+            items[index].sharedBy.remove(uid)
+        } else {
+            items[index].sharedBy.insert(uid)
+        }
+    }
+
+    /// How many items have nobody on them.
+    var unclaimedItemCount: Int {
+        items.count { $0.sharedBy.isEmpty }
     }
 
     mutating func toggle(_ uid: String) {
@@ -150,6 +190,8 @@ nonisolated struct BillDraft: Identifiable, Equatable {
             var expression = shareCounts[uid] ?? AmountExpression(fractionDigits: 0)
             expression.press(key)
             shareCounts[uid] = expression.isEmpty ? nil : expression
+        case .items:
+            break
         }
     }
 
@@ -159,6 +201,7 @@ nonisolated struct BillDraft: Identifiable, Equatable {
         case .amount: fixedAmounts[uid] != nil
         case .percent: fixedPercents[uid] != nil
         case .shares: shareCounts[uid] != nil
+        case .items: false
         }
     }
 
@@ -167,15 +210,22 @@ nonisolated struct BillDraft: Identifiable, Equatable {
         case .amount: fixedAmounts[uid]
         case .percent: fixedPercents[uid]
         case .shares: shareCounts[uid]
+        case .items: nil
         }
     }
 
-    /// Anything changed from splitting equally among everyone.
+    /// Anything changed from splitting equally among everyone, or, by item, from nobody
+    /// having claimed anything.
     var isCustomized: Bool {
-        mode != .amount || !includesEveryone || !fixedAmounts.isEmpty || !fixedPercents.isEmpty || !shareCounts.isEmpty
+        if mode == .items { return items.contains { !$0.sharedBy.isEmpty } }
+        return mode != .amount || !includesEveryone || !fixedAmounts.isEmpty || !fixedPercents.isEmpty || !shareCounts.isEmpty
     }
 
     mutating func reset() {
+        if mode == .items {
+            for index in items.indices { items[index].sharedBy = [] }
+            return
+        }
         mode = .amount
         included = Set(candidates)
         fixedAmounts = [:]
@@ -199,8 +249,8 @@ nonisolated struct BillDraft: Identifiable, Equatable {
 
     var includesEveryone: Bool { included.isSuperset(of: candidates) }
 
-    /// Those ticked, in the members' order.
-    private var people: [String] { candidates.filter(included.contains) }
+    /// Those ticked, in the members' order; by item, everyone who can claim an item.
+    private var people: [String] { mode == .items ? candidates : candidates.filter(included.contains) }
 
     /// The shares, or nil while the split doesn't work out (see `problem`).
     var shares: [String: Int64]? {
@@ -250,6 +300,7 @@ nonisolated struct BillDraft: Identifiable, Equatable {
             paidBy: paidBy,
             split: split,
             weights: weights,
+            items: mode == .items ? items : [],
             shares: shares,
             createdBy: original?.createdBy ?? uid,
             createdAt: original?.createdAt,
@@ -264,6 +315,7 @@ nonisolated struct BillDraft: Identifiable, Equatable {
         case .amount: people.contains { fixedAmounts[$0] != nil } ? .exactly : .equally
         case .percent: .percent
         case .shares: .shares
+        case .items: .byItem
         }
     }
 
@@ -272,6 +324,7 @@ nonisolated struct BillDraft: Identifiable, Equatable {
         case .amount: nil
         case .percent: percents
         case .shares: counts
+        case .items: nil
         }
     }
 
@@ -313,6 +366,13 @@ nonisolated struct BillDraft: Identifiable, Equatable {
         case .shares:
             guard let counts, counts.values.contains(where: { $0 > 0 }) else { return .failure(.noShares) }
             return proportional(total, counts)
+        case .items:
+            guard unclaimedItemCount == 0 else { return .failure(.unclaimedItems(unclaimedItemCount)) }
+            let order = BillSplit.rotated(people, by: id)
+            guard let shares = try? BillSplit.byItem(total.minorUnits, items: items, among: order) else {
+                return .failure(.unclaimedItems(unclaimedItemCount))
+            }
+            return .success(shares.filter { $0.value != 0 })
         }
     }
 

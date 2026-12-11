@@ -1,7 +1,9 @@
 # Receipt scanning
 
-**Status:** Draft (Dec 11, 2026). Not built. Depends on [Bills](bills.md) and its itemized
-bills (`items`, the **By item** split), which aren't built yet either.
+**Status:** Built (Dec 11, 2026), in its testing phase: both readers are offered. Code in
+`Feature/Receipts`, the Items tab in `Feature/Bills` (`BillItemsSplit`), the cloud reader in
+`functions/src/receipts.ts`. Depends on [Bills](bills.md), whose itemized bills (`items`, split
+`byItem`) were built with it.
 
 ## Summary
 
@@ -39,7 +41,6 @@ cloud model the project pays for.
 - **The photo isn't kept.** It isn't uploaded to Storage or stored with the bill, and the cloud
   function doesn't store it either. Attaching the receipt to a bill is a separate idea for later.
 - **The API key never ships in the app.** Only the Cloud Function holds it, as a Functions secret.
-
 - **The cloud reader is protected by App Check** (Dec 11, 2026; approved as a new Firebase
   product), so only the real app can spend the Anthropic budget. App Attest on devices, a debug
   token for Debug builds and the simulator.
@@ -55,11 +56,14 @@ cloud model the project pays for.
 
 ## The flow
 
-1. **Scan a receipt** from the chat's composer (beside Add a bill), or from the bill form's
-   amount page. Scanning over a bill form that already has items asks before replacing them.
-   The exact look is left to when it's built.
+1. **Scan a receipt** from the chat's composer (a round button beside Add a bill, hidden while
+   typing a message), or from the bill form's amount page (a button in its bar). Scanning over
+   a bill form that already has items asks before replacing them ("Replace the items?"). From
+   the composer, the bill form opens once the scan sheet has gone, already filled in.
 2. **Camera or library.** The camera is the system document scanner, which finds the edges and
-   straightens the page (VisionKit, behind a SwiftUI wrapper). The library is the photo picker.
+   straightens the page (VisionKit, behind a SwiftUI wrapper, `DocumentScanner`); up to three
+   pages for a long receipt. The library is the photo picker, one photo. The simulator has no
+   document scanner, so it offers the library only.
 3. **Reading.** The text is recognised on the phone, always, whichever reader is chosen. Then
    the chosen reader turns it into lines. A playful waiting state ("Squinting at the small
    print…"), cancellable.
@@ -68,15 +72,19 @@ cloud model the project pays for.
    edited, deleted or added. **Read it again with the other one** re-runs the same photo through
    the other reader, so the two can be compared during testing.
 5. **Use these** fills the bill form: the total, a title (the shop's name if one was read), the
-   currency if one was recognised (otherwise the squabble's), and the items. It opens on the
-   **By item** split.
+   currency if one was recognised and bills may be in it (otherwise the squabble's), and the
+   items. It opens on the split page's **Items** tab when there's a title, otherwise on the
+   amount page for one. A failure says why in an alert, offering the other reader where it can
+   run.
 
 ## The readers
 
 ### On this phone
 
-- `RecognizeDocumentsRequest` (Vision, iOS 26) gives the text with its layout: lines and table
-  rows.
+- Vision's `RecognizeTextRequest` recognises the text on the phone, for both readers
+  (`ReceiptPhotoProcessor`). It returns pieces with their positions; `ReceiptTextLayout` puts
+  them back into rows (whatever overlaps vertically, left to right), so a price stays on its
+  item's line. Language correction is off: it turns prices and abbreviations into words.
 - Foundation Models turns that text into the receipt structure below, with guided generation
   (`@Generable`).
 - **Available** only when `SystemLanguageModel.default` says so. Otherwise the picker shows it
@@ -94,50 +102,59 @@ cloud model the project pays for.
   prompt covers Hungarian receipts: "2 db x 1 490", VAT letters after prices, "Kerekítés"
   (cash rounding), "szervizdíj" (service charge).
 - **App Check enforced:** a call without a valid App Check token is refused.
-- **A daily limit of 10 per user**, counted server-side in a
-  functions-only document. Over the limit: "That's a lot of receipts for one day. Try again
+- **A daily limit of 10 per user**, counted server-side in `users/{uid}/usage/receiptScans`
+  (`{ day, count }`, UTC days), which the rules keep closed to the app and which goes with the
+  account (`deleteUserData` deletes `users/{uid}` recursively). A scan that fails gives its
+  count back. Over the limit: "That's a lot of receipts for one day. Try again
   tomorrow, or use this phone's reader." Anything new stored per user goes into
   `deleteUserData` (see [Data & sync](data-and-sync.md)).
 - A hard monthly spend limit and a budget alert on the Anthropic account. Anthropic doesn't train on API data by default.
 - Offline, it shows dimmed: "Needs a connection".
-- The function calls Anthropic through `@anthropic-ai/sdk`, the official SDK, added to
-  `functions/` when the reader is built (approved Dec 11, 2026). The key is a Functions secret.
+- The function calls Anthropic through `@anthropic-ai/sdk`, the official SDK (approved Dec 11,
+  2026), at low effort: copying a receipt needs care, not deep thought. The key is the Functions
+  secret `ANTHROPIC_API_KEY`. The answer is cut to the expected shape and sizes (`cleanScan`)
+  before it reaches the app.
 
 ### The receipt structure
 
 The same for both readers (`ReceiptScan`):
 
 ```
-merchant?, currency? (ISO code, if printed or obvious), date?,
-lines: [ { name, quantity (default 1), unitPrice? (text), amount (text) } ],
+merchant?, currency? (ISO code, if printed or obvious),
+lines: [ { name, quantity (whole, 1–99), amount (text, the whole line) } ],
 extras: [ { kind: serviceCharge | tip | discount | rounding | other, label, amount (text) } ],
-total (text)
+total? (text)
 ```
 
 - A discount printed under an item counts toward that item's line, not as an extra, when it
   clearly belongs to it.
 - Amounts are text, like "1 490" or "12,50". The app parses them with the receipt's currency
-  precision. A line it can't parse gets marked on the review page, not dropped.
+  precision (`ReceiptAmount`): with decimals, the last mark is the decimal one unless three
+  digits follow it ("1.490" is a thousand and more); forints have none. A line it can't parse
+  gets marked on the review page, not dropped.
+- A discount is taken off whether or not it's printed with a minus; a rounding goes the way its
+  sign says. Each extra has a +/− the user can flip.
 
 ## Quantities
 
 - A line with a quantity above 1 becomes **one item per unit** in the bill (`items`, see
-  [Bills](bills.md#data-model-planned)), so the bill's data model doesn't change. The line's
+  [Bills](bills.md#data-model-planned)); the units carry their line's id (`line`), so they can be
+  shown together. The line's
   amount is shared between its units by the leftover rule ([Bills](bills.md#leftover-cents-rule)):
   4 470 Ft for 3 is 1 490 each, 1 000 Ft for 3 is 334 + 333 + 333.
-- The split page shows them grouped as one line ("3 × Beer") with a counter per person: tap a
-  person to take one more unit, and the line shows how many are still unclaimed. A unit
-  nobody takes is said above Add bill, like any item nobody took.
-- Units can also be shared: two people splitting one beer tick the same unit.
+- The Items tab shows them grouped as one line ("3 × Beer"), each unit with its own row of
+  avatars to tick ("1 of 3 · 1 490 Ft"). A counter per person was planned, but one row per unit
+  lets two people share a single beer the same way as any item (changed Dec 11, 2026). Items
+  nobody has claimed are said above Add bill, which waits for them.
 - Fractional quantities (1.25 kg of cheese) stay one line, split equally among whoever ticks it.
 
 ## Adding up
 
 - The lines and extras must add up to the total, in minor units. If they do, the review page
-  says so quietly. If they don't, it says by how much ("I'm 340 Ft off. Check the lines") and
-  points at the likely line when there's an obvious one (one line that's off by exactly the
-  difference).
+  says so, adding that swapped names add up too. If they don't, it says by how much ("I'm
+  340 Ft off"). Pointing at the likely line was dropped: no rule was reliable enough.
 - **No total read:** the sum becomes the total, and the review page says so.
+- An amount that couldn't be read does block "Use these" until it's fixed or the line removed.
 - Not adding up doesn't block anything: the user can fix it or go ahead anyway. The bill form's
   total is then the receipt's total, and **By item** spreads the difference like tax or tip
   ([Bills](bills.md#modes)).
@@ -146,12 +163,12 @@ total (text)
 
 ## Choosing the reader (testing phase)
 
-- A **Reader** choice on the scan screen: **On this phone** / **Claude (cloud)**. Each option has
+- A **Who reads it** choice on the scan screen: **On this phone** / **Claude (cloud)**. Each option has
   one line on what it means: "Free, private, offline. Can be shaky on long receipts" / "Sends
   the photo to Anthropic to read. Not kept".
 - **Remembered on this phone only** (`@AppStorage`). It's a device-local setting and doesn't
-  roam. The first default is **Claude** where there's a connection, otherwise the phone's
-  reader.
+  roam. The first default is **Claude**. A reader that can't run right now is dimmed with the
+  reason, and the photo buttons wait until the chosen one can.
 - Both readers have strings in `en` and `hu`.
 
 ## Deciding afterwards
@@ -165,7 +182,8 @@ Results come from two places:
    they can show real details.
 2. **Analytics during the testing phase,** through the `Core/Logging` facade, with no receipt
    content: `receipt_scanned` with the reader, seconds, number of lines, whether it added up,
-   how many rows the user edited, and whether they asked the other reader too.
+   how many rows the user edited, and whether they asked the other reader too
+   (`AnalyticsEvent.receiptScanned`); `receipt_read_failed` with the reader and the reason.
 
 Then pick: one reader, or one first and the other as the fallback. Record the decision here
 with the numbers, and remove the choice (or keep it, if both earned their place).
@@ -185,4 +203,5 @@ with the numbers, and remove the choice (or keep it, if both earned their place)
 
 ## Open questions
 
-None. Building can start once itemized bills exist ([Bills](bills.md)).
+None for the testing phase. The reader decision waits for the results (see "Deciding
+afterwards").

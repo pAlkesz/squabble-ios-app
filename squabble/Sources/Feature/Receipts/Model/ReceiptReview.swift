@@ -1,0 +1,202 @@
+import Foundation
+
+/// The review page's receipt: what a reader returned, parsed into exact amounts the user can
+/// fix before anything reaches the bill (docs/specs/receipt-scanning.md, "Adding up").
+nonisolated struct ReceiptReview: Equatable {
+    struct Row: Identifiable, Equatable, Sendable {
+        let id: String
+        var name: String
+        /// Whole units; always 1 on an extra.
+        var quantity: Int
+        /// Its size; an extra's sign is `isDeduction`. Empty when the receipt's text couldn't be read.
+        var amount: AmountExpression
+        /// Nil on an item line.
+        var kind: ReceiptScan.Extra.Kind?
+        var isDeduction = false
+
+        var isExtra: Bool { kind != nil }
+    }
+
+    /// Why "Use these" can't go ahead, or what to say about the sum.
+    enum Problem: Equatable {
+        /// Rows whose amount couldn't be read, or nothing at all to split.
+        case unreadable(Int)
+        case nothingToSplit
+        /// The rows add up to more than a bill may hold.
+        case tooLarge
+    }
+
+    static let maxQuantity = 99
+
+    let currencyCode: String
+    let title: String?
+    private(set) var lines: [Row]
+    private(set) var extras: [Row]
+    /// Empty when no total was read: the rows' sum stands in.
+    private(set) var total: AmountExpression
+    private let original: [Row]
+
+    /// `currencies` are those a bill may be in; a receipt in any other is read as `fallbackCurrency`.
+    init(scan: ReceiptScan, fallbackCurrency: String, currencies: Set<String>, makeID: () -> String = { UUID().uuidString }) {
+        let code = scan.currency.map { $0.uppercased() }.flatMap { currencies.contains($0) ? $0 : nil } ?? fallbackCurrency
+        let digits = CurrencyPrecision.fractionDigits(for: code)
+        func expression(_ text: String) -> AmountExpression {
+            guard let value = ReceiptAmount.parse(text, fractionDigits: digits) else { return AmountExpression(fractionDigits: digits) }
+            return AmountExpression(value: abs(value), fractionDigits: digits)
+        }
+        currencyCode = code
+        title = scan.merchant.map(Self.cleaned).flatMap { $0.isEmpty ? nil : String($0.prefix(Bill.maxTitleLength)) }
+        lines = scan.lines.map { line in
+            Row(id: makeID(), name: Self.cleaned(line.name), quantity: min(max(line.quantity, 1), Self.maxQuantity), amount: expression(line.amount))
+        }
+        extras = scan.extras.map { extra in
+            let value = ReceiptAmount.parse(extra.amount, fractionDigits: digits)
+            return Row(
+                id: makeID(),
+                name: Self.cleaned(extra.label),
+                quantity: 1,
+                amount: expression(extra.amount),
+                kind: extra.kind,
+                // A discount comes off whether or not it's printed with a minus.
+                isDeduction: (value.map { $0 < 0 } ?? false) || extra.kind == .discount
+            )
+        }
+        total = scan.total.map(expression) ?? AmountExpression(fractionDigits: digits)
+        original = lines + extras
+    }
+
+    private var fractionDigits: Int { CurrencyPrecision.fractionDigits(for: currencyCode) }
+
+    // MARK: - Editing
+
+    mutating func setName(_ name: String, of id: String) {
+        update(id) { $0.name = String(name.prefix(BillItem.maxNameLength)) }
+    }
+
+    mutating func setQuantity(_ quantity: Int, of id: String) {
+        update(id) { $0.quantity = min(max(quantity, 1), Self.maxQuantity) }
+    }
+
+    mutating func press(_ key: AmountExpression.Key, on id: String) {
+        update(id) { $0.amount.press(key) }
+    }
+
+    mutating func pressTotal(_ key: AmountExpression.Key) {
+        total.press(key)
+    }
+
+    mutating func toggleDeduction(of id: String) {
+        update(id) { $0.isDeduction.toggle() }
+    }
+
+    mutating func remove(_ id: String) {
+        lines.removeAll { $0.id == id }
+        extras.removeAll { $0.id == id }
+    }
+
+    /// An empty item line at the end; returns its id.
+    @discardableResult
+    mutating func addLine(id: String = UUID().uuidString) -> String {
+        lines.append(Row(id: id, name: "", quantity: 1, amount: AmountExpression(fractionDigits: fractionDigits)))
+        return id
+    }
+
+    private mutating func update(_ id: String, _ change: (inout Row) -> Void) {
+        if let index = lines.firstIndex(where: { $0.id == id }) {
+            change(&lines[index])
+        } else if let index = extras.firstIndex(where: { $0.id == id }) {
+            change(&extras[index])
+        }
+    }
+
+    // MARK: - Reading
+
+    /// A row's amount in minor units, signed; nil while it can't be read.
+    func minorUnits(of row: Row) -> Int64? {
+        guard let value = row.amount.value, let money = Money(rounding: value, currencyCode: currencyCode) else { return nil }
+        return row.isDeduction ? -money.minorUnits : money.minorUnits
+    }
+
+    private var rows: [Row] { lines + extras }
+
+    var unreadableCount: Int {
+        rows.count { minorUnits(of: $0) == nil }
+    }
+
+    /// The rows added up, or nil while one can't be read.
+    var sum: Money? {
+        var minor: Int64 = 0
+        for row in rows {
+            guard let units = minorUnits(of: row) else { return nil }
+            let (added, overflow) = minor.addingReportingOverflow(units)
+            guard !overflow else { return nil }
+            minor = added
+        }
+        return Money(minorUnits: minor, currencyCode: currencyCode)
+    }
+
+    /// The total as read or typed; nil when there isn't one.
+    var readTotal: Money? {
+        total.value.flatMap { Money(rounding: $0, currencyCode: currencyCode) }
+    }
+
+    /// The bill's total: the receipt's, or the rows' sum without one.
+    var billTotal: Money? {
+        readTotal ?? sum
+    }
+
+    /// The total minus the rows: positive means the rows come to less. Nil without a read
+    /// total or while a row can't be read.
+    var difference: Money? {
+        guard let readTotal, let sum else { return nil }
+        return Money(minorUnits: readTotal.minorUnits - sum.minorUnits, currencyCode: currencyCode)
+    }
+
+    var addsUp: Bool { difference?.minorUnits == 0 }
+
+    var problem: Problem? {
+        if unreadableCount > 0 { return .unreadable(unreadableCount) }
+        guard !lines.isEmpty else { return .nothingToSplit }
+        guard let total = billTotal, total.minorUnits > 0 else { return .nothingToSplit }
+        guard total.minorUnits <= Bill.maxTotalMinor, unitCount <= BillItem.maxCount else { return .tooLarge }
+        return nil
+    }
+
+    private var unitCount: Int { lines.reduce(0) { $0 + $1.quantity } }
+
+    /// Rows the user changed, added or removed since the reader's version, for the testing
+    /// phase's numbers.
+    var editedRowCount: Int {
+        let originals = Dictionary(uniqueKeysWithValues: original.map { ($0.id, $0) })
+        let current = Set(rows.map(\.id))
+        let changed = rows.count { originals[$0.id] != $0 }
+        let removed = original.count { !current.contains($0.id) }
+        return changed + removed
+    }
+
+    var lineCount: Int { lines.count }
+
+    /// One bill item per unit: "3 × Beer" for 4 470 is three beers of 1 490, their line's
+    /// amount shared by the leftover cents rule. Extras aren't items: they're what the total
+    /// has beyond them, which the split spreads like a tip.
+    func makeReceipt(makeID: () -> String = { UUID().uuidString }) -> ScannedReceipt? {
+        guard problem == nil, let total = billTotal else { return nil }
+        var items: [BillItem] = []
+        for line in lines {
+            guard let units = minorUnits(of: line) else { return nil }
+            let name = Self.cleaned(line.name).isEmpty ? String(localized: "Mystery item", comment: "Receipt review: the name of a line left without one.") : Self.cleaned(line.name)
+            guard line.quantity > 1 else {
+                items.append(BillItem(id: makeID(), name: name, amountMinor: units, sharedBy: []))
+                continue
+            }
+            let ids = (0..<line.quantity).map { _ in makeID() }
+            guard let amounts = try? BillSplit.equally(units, among: ids) else { return nil }
+            items += ids.map { BillItem(id: $0, name: name, amountMinor: amounts[$0] ?? 0, sharedBy: [], line: line.id) }
+        }
+        return ScannedReceipt(title: title, total: total, items: items)
+    }
+
+    private static func cleaned(_ text: String) -> String {
+        String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(BillItem.maxNameLength))
+    }
+}

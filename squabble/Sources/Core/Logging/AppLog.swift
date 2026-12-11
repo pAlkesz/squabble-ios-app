@@ -1,3 +1,4 @@
+import FirebaseAnalytics
 import FirebaseCrashlytics
 import OSLog
 
@@ -15,6 +16,16 @@ nonisolated enum AppLog {
             logger.error("\(error)")
         }
         Crashlytics.crashlytics().record(error: error)
+    }
+
+    /// An analytics event; values are strings, numbers or booleans.
+    static func event(_ event: AnalyticsEvent, _ parameters: [String: any Sendable] = [:]) {
+        logger.debug("event \(event.rawValue, privacy: .public)")
+        Analytics.logEvent(event.rawValue, parameters: parameters.mapValues { value -> Any in
+            // Analytics takes numbers, not booleans.
+            if let flag = value as? Bool { return flag ? 1 : 0 }
+            return value
+        })
     }
 
     /// Breadcrumb that shows up in the next crash report's log.

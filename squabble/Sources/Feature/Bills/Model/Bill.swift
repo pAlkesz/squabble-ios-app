@@ -9,6 +9,8 @@ nonisolated struct Bill: Identifiable, Equatable, Sendable {
         case percent
         /// By `weights` as whole shares.
         case shares
+        /// Each of `items` among the people who had it; the rest of the total in proportion.
+        case byItem
     }
 
     /// A bill in another currency, converted into the squabble's at the rate of its day.
@@ -34,6 +36,8 @@ nonisolated struct Bill: Identifiable, Equatable, Sendable {
     var split: Split
     /// What was entered for a percent or shares split, so an edit opens as it was entered.
     var weights: [String: Int64]?
+    /// Only on a bill split by item.
+    var items: [BillItem] = []
     /// Minor units by uid; adds up to `totalMinor`.
     var shares: [String: Int64]
     /// Nil in the squabble's own currency, and until the server has converted it.

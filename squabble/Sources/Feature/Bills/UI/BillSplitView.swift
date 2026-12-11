@@ -19,7 +19,11 @@ struct BillSplitView: View {
             VStack(spacing: 16) {
                 summary
                 tabs
-                people
+                if draft.mode == .items {
+                    BillItemsSplit(draft: $draft, group: group, me: me, people: ordered)
+                } else {
+                    people
+                }
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 16)
@@ -112,7 +116,7 @@ struct BillSplitView: View {
     /// slides to the new tab.
     private var tabs: some View {
         HStack(spacing: 4) {
-            ForEach(BillDraft.Mode.allCases, id: \.self) { mode in
+            ForEach(draft.modes, id: \.self) { mode in
                 let isSelected = draft.mode == mode
                 Button {
                     select(mode)
@@ -256,6 +260,8 @@ struct BillSplitView: View {
         case .shares:
             guard isIn else { return "0" }
             return draft.typed(uid)?.result() ?? "1"
+        case .items:
+            return draft.shares?[uid].map { Money(minorUnits: $0, currencyCode: draft.currencyCode).formatted() } ?? "–"
         }
     }
 
@@ -274,7 +280,7 @@ struct BillSplitView: View {
 
     private var fractionDigits: Int {
         switch draft.mode {
-        case .amount: CurrencyPrecision.fractionDigits(for: draft.currencyCode)
+        case .amount, .items: CurrencyPrecision.fractionDigits(for: draft.currencyCode)
         case .percent: 2
         case .shares: 0
         }
@@ -312,22 +318,9 @@ struct BillSplitView: View {
                     .transition(.opacity)
             }
             HStack(spacing: 12) {
-                Button {
-                    withAnimation(.snappy) {
-                        editing = nil
-                        draft.toggleEveryone()
-                    }
-                } label: {
-                    Image(systemName: draft.includesEveryone ? "checkmark.square.fill" : "square")
-                        .font(.title2)
-                        .foregroundStyle(.black)
-                        .frame(width: 56, height: 56)
-                        .background(.white, in: .circle)
+                if draft.mode != .items {
+                    tickEveryoneButton
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(draft.includesEveryone
-                    ? Text("Untick everyone", comment: "Bill split: the button that unticks everyone, for VoiceOver.")
-                    : Text("Tick everyone", comment: "Bill split: the button that ticks everyone, for VoiceOver."))
                 Button(action: onSave) {
                     draft.isNew
                         ? Text("Add bill", comment: "Bill form: button that saves a new bill.")
@@ -355,6 +348,25 @@ struct BillSplitView: View {
         .animation(.snappy, value: draft.problem)
     }
 
+    private var tickEveryoneButton: some View {
+        Button {
+            withAnimation(.snappy) {
+                editing = nil
+                draft.toggleEveryone()
+            }
+        } label: {
+            Image(systemName: draft.includesEveryone ? "checkmark.square.fill" : "square")
+                .font(.title2)
+                .foregroundStyle(.black)
+                .frame(width: 56, height: 56)
+                .background(.white, in: .circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(draft.includesEveryone
+            ? Text("Untick everyone", comment: "Bill split: the button that unticks everyone, for VoiceOver.")
+            : Text("Tick everyone", comment: "Bill split: the button that ticks everyone, for VoiceOver."))
+    }
+
     static func text(for problem: BillDraft.Problem) -> String {
         switch problem {
         case .noTotal:
@@ -367,6 +379,8 @@ struct BillSplitView: View {
             percentHint(missing: hundredths)
         case .noShares:
             String(localized: "Zero shares all round. Bold, but somebody has to pay.", comment: "Bill split: everyone ticked has zero shares.")
+        case .unclaimedItems(let count):
+            String(localized: "\(count) items still need an owner. Somebody ate them.", comment: "Bill split, items: how many items nobody has claimed yet.")
         }
     }
 
@@ -397,6 +411,7 @@ private extension BillDraft.Mode {
         case .amount: Text("Amount", comment: "Bill split: tab that splits by amounts.")
         case .percent: Text("Percent", comment: "Bill split: tab that splits by percentages.")
         case .shares: Text("Shares", comment: "Bill split: tab that splits by shares, like 2 shares to 1.")
+        case .items: Text("Items", comment: "Bill split: tab that splits a scanned receipt by who had which item.")
         }
     }
 }

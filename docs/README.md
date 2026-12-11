@@ -20,7 +20,7 @@ Design, branding and code conventions stay in [`CLAUDE.md`](../CLAUDE.md).
 | [Settling up](specs/settlements.md) | Built | Recording payments, settle-up suggestions, the Settle up button, reminders |
 | [Testing with several people](specs/testing.md) | Built | Emulator, fake people, rules tests |
 | [Squabble chat](specs/chat.md) | Partly built | The squabble page's timeline: messages, bill entries, reactions, replies |
-| [Receipt scanning](specs/receipt-scanning.md) | Draft | Reading a receipt into an itemized bill, on the phone or with Claude; the testing phase with both |
+| [Receipt scanning](specs/receipt-scanning.md) | Built (testing phase) | Reading a receipt into an itemized bill, on the phone or with Claude; the testing phase with both |
 | [Games](specs/games.md) | Draft | Duels inside a squabble with pride at stake, never money; the friends leaderboard |
 
 **Status:** *Built* means the spec describes shipped behaviour. *Draft* means the

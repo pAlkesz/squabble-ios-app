@@ -10,7 +10,8 @@
   with the "Already settled up" warning ([Settling up](settlements.md), Dec 2, 2026).
 - **Built since:** `chapter` and changing a squabble's currency, and the totals
   ([Groups](groups.md#currency), Dec 3, 2026).
-- **Not built yet:** items, AI parsing.
+- **Built since:** itemized bills, split by item, filled in by scanning a receipt
+  ([Receipt scanning](receipt-scanning.md), Dec 11, 2026). Items can't be typed in by hand yet.
 
 ## Summary
 
@@ -66,14 +67,15 @@ in the same form.
 ```
 groups/{gid}/bills/{billId}
   title, date, currency, totalMinor, paidBy: uid,
-  split: equally | exactly | percent | shares,
+  split: equally | exactly | percent | shares | byItem,
   weights?: { uid: int }   ← percent (hundredths of a percent, adding up to 10,000) or shares,
                              as entered, so an edit opens as it was
   createdBy, createdAt, updatedBy, updatedAt, deletedAt?
   reactions?: { uid: emoji }                              ← each member writes only their own,
                                                             and never with an edit; the balance
                                                             function ignores a reaction-only change
-  items: [ { id, name, amountMinor, sharedBy: [uid] } ]   ← optional, itemized bills
+  items: [ { id, name, amountMinor, sharedBy: [uid], line? } ]   ← split byItem only; a
+                                                            receipt line's units share `line`
   shares: { uid: amountMinor }                            ← the result; sums to totalMinor
   frozen?: { currency, forDate, rateDate, perEuro: { code: text }, totalMinor, shares }
                                                           ← written only by the function
@@ -119,7 +121,9 @@ them out.
 - **Shares:** one share each until changed, whole numbers; the total is split in proportion.
   Not everyone can be at zero.
 - **Reset** goes back to equally among everyone.
-- **By item:** each item is split equally among the people who had it. Tax and tip are
+- **Items** (only on a bill with items, from a scan): each item is split equally among the
+  people who had it, ticked by avatar under each item; Add bill waits until every item has
+  someone. Another tab splits the total its own way and drops the items. Reset unticks them all. Tax and tip are
   spread proportionally to each person's item subtotal.
   - Tax and tip are whatever the total has beyond the items; a discount is the same thing,
     negative.

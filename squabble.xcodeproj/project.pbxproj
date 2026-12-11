@@ -14,6 +14,7 @@
 		F1B0000000000000000000C5 /* FactoryKit in Frameworks */ = {isa = PBXBuildFile; productRef = F1B0000000000000000000B5 /* FactoryKit */; };
 		F1B0000000000000000000C6 /* FirebaseStorage in Frameworks */ = {isa = PBXBuildFile; productRef = F1B0000000000000000000B6 /* FirebaseStorage */; };
 		F1B0000000000000000000C7 /* FirebaseFunctions in Frameworks */ = {isa = PBXBuildFile; productRef = F1B0000000000000000000B7 /* FirebaseFunctions */; };
+		F1B0000000000000000000C8 /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = F1B0000000000000000000B8 /* FirebaseAppCheck */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -82,6 +83,7 @@
 				F1B0000000000000000000C4 /* FirebaseFirestore in Frameworks */,
 				F1B0000000000000000000C6 /* FirebaseStorage in Frameworks */,
 				F1B0000000000000000000C7 /* FirebaseFunctions in Frameworks */,
+				F1B0000000000000000000C8 /* FirebaseAppCheck in Frameworks */,
 				F1B0000000000000000000C5 /* FactoryKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -150,6 +152,7 @@
 				F1B0000000000000000000B4 /* FirebaseFirestore */,
 				F1B0000000000000000000B6 /* FirebaseStorage */,
 				F1B0000000000000000000B7 /* FirebaseFunctions */,
+				F1B0000000000000000000B8 /* FirebaseAppCheck */,
 				F1B0000000000000000000B5 /* FactoryKit */,
 			);
 			productName = squabble;
@@ -478,7 +481,7 @@
 				INFOPLIST_FILE = "squabble/Info-Debug.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Squabble;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Take a photo for your avatar, so people know exactly who's asking for their money.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Take a photo for your avatar, so people know exactly who's asking for their money, or of a receipt, so nobody has to type it in.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -525,7 +528,7 @@
 				INFOPLIST_FILE = squabble/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Squabble;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Take a photo for your avatar, so people know exactly who's asking for their money.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Take a photo for your avatar, so people know exactly who's asking for their money, or of a receipt, so nobody has to type it in.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -736,6 +739,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = F1B0000000000000000000A1 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseFunctions;
+		};
+		F1B0000000000000000000B8 /* FirebaseAppCheck */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F1B0000000000000000000A1 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAppCheck;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

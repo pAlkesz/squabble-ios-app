@@ -277,7 +277,7 @@ service cloud.firestore {
       // total is the app's job, and `updateBalances` ignores a bill where they don't. A bill
       // may be in any currency: the function converts it (`frozen`, which only it writes).
       function isValidBill(bill) {
-        return bill.keys().hasOnly(['title', 'date', 'currency', 'totalMinor', 'paidBy', 'split', 'weights', 'shares', 'createdBy', 'createdAt', 'updatedBy', 'updatedAt', 'frozen', 'reactions', 'chapter'])
+        return bill.keys().hasOnly(['title', 'date', 'currency', 'totalMinor', 'paidBy', 'split', 'weights', 'items', 'shares', 'createdBy', 'createdAt', 'updatedBy', 'updatedAt', 'frozen', 'reactions', 'chapter'])
           && bill.title is string
           && bill.title.size() > 0
           && bill.title.size() <= 120
@@ -289,8 +289,10 @@ service cloud.firestore {
           && bill.totalMinor > 0
           && bill.totalMinor <= 1000000000000
           && bill.paidBy in group().members
-          && bill.split in ['equally', 'exactly', 'percent', 'shares']
+          && bill.split in ['equally', 'exactly', 'percent', 'shares', 'byItem']
           && (!('weights' in bill) || (bill.weights is map && bill.weights.size() <= 50))
+          // Items' contents can't be checked one by one; the shares are what count.
+          && (!('items' in bill) || (bill.items is list && bill.items.size() <= 200))
           && bill.shares is map
           && bill.shares.size() > 0
           && group().members.keys().hasAll(bill.shares.keys())

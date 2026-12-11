@@ -26,19 +26,19 @@
       }
     },
     "NSCameraUsageDescription" : {
-      "comment" : "Camera permission prompt, shown when taking an avatar photo.",
+      "comment" : "Camera permission prompt, shown when taking an avatar photo or scanning a receipt.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Take a photo for your avatar, so people know exactly who's asking for their money."
+            "value" : "Take a photo for your avatar, so people know exactly who's asking for their money, or of a receipt, so nobody has to type it in."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Készíts fotót az avatarodhoz, hogy mindenki lássa, pontosan ki kéri vissza a pénzét."
+            "value" : "Készíts fotót az avatarodhoz, hogy mindenki lássa, pontosan ki kéri vissza a pénzét, vagy a blokkról, hogy senkinek ne kelljen begépelnie."
           }
         }
       }
