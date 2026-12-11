@@ -56,7 +56,7 @@ Cloud Functions that make the change (never the app), in each reader's language:
 | Event | Written by | Line |
 | --- | --- | --- |
 | `invited` | `addMember`, someone not on the adder's People list | "Emma invited Zoli Stranger" |
-| `added` | `addMember`, someone on it | "Emma added Anna Example" |
+| `added` | `addMember`, someone on it; or `setUpNewGroup`, for the person a squabble was made with from their page | "Emma added Anna Example" |
 | `joined` | `acceptInvitation`, `joinGroup` (link) | "Zoli Stranger joined" |
 | `declined` | `invitationGone`, when the invitation went unanswered | "Zoli Stranger passed. Their loss." |
 | `withdrawn` | `withdrawInvitation` | "Emma took back Zoli Stranger's invitation" |

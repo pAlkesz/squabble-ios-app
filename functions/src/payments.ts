@@ -1,5 +1,5 @@
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
-import { paymentCopy, paymentCopyFields, retrying } from "./common";
+import { memberEntry, paymentCopy, paymentCopyFields, retrying } from "./common";
 
 // Payment details in a squabble (docs/specs/groups.md, "Payment details in a squabble"): each
 // member's in `groups/{groupId}/payments/{uid}`, which only members read. Only these functions
@@ -29,6 +29,11 @@ export const updatePaymentCopies = retrying
  * What a new squabble needs that the app can't write (it writes the squabble, offline too): the
  * creator's payment copy, and the "started the squabble" line at the top of its chat
  * (docs/specs/chat.md, "Membership lines"), dated with the squabble so it sorts first.
+ *
+ * A squabble made from a person's page starts with them in it too (the rules allow one person
+ * off the creator's People list): they get what `addMember` gives, their payment copy, their
+ * entry as their own profile says (the app wrote its People-list copy) and an "added" line. One
+ * whose account is gone by now is taken back out. Fixed line ids, so a retry writes nothing twice.
  */
 export const setUpNewGroup = retrying
   .firestore.document("groups/{groupId}")
@@ -37,7 +42,12 @@ export const setUpNewGroup = retrying
     if (typeof creator !== "string") return;
     const { groupId } = context.params;
     const db = getFirestore();
-    const payment = await db.doc(`users/${creator}/private/payment`).get();
+    const memberIds: string[] = snapshot.get("memberIds") ?? [];
+    const others = memberIds.filter((uid) => uid !== creator);
+    const [payment, ...found] = await Promise.all([
+      db.doc(`users/${creator}/private/payment`).get(),
+      ...others.flatMap((uid) => [db.doc(`users/${uid}`).get(), db.doc(`users/${uid}/private/payment`).get()]),
+    ]);
     const batch = db.batch();
     batch.set(paymentCopy(groupId, creator), paymentCopyFields(payment.data()));
     batch.set(db.doc(`groups/${groupId}/messages/started`), {
@@ -48,6 +58,31 @@ export const setUpNewGroup = retrying
       subjectName: snapshot.get(`members.${creator}.displayName`) ?? "",
       createdAt: snapshot.get("createdAt") ?? FieldValue.serverTimestamp(),
       reactions: {},
+    });
+    others.forEach((uid, index) => {
+      const profile = found[index * 2].data();
+      if (!profile) {
+        batch.update(snapshot.ref, {
+          memberIds: FieldValue.arrayRemove(uid),
+          [`members.${uid}`]: FieldValue.delete(),
+        });
+        return;
+      }
+      const entry: Record<string, unknown> = {
+        ...memberEntry(profile),
+        joinedAt: snapshot.get(`members.${uid}.joinedAt`) ?? FieldValue.serverTimestamp(),
+      };
+      batch.update(snapshot.ref, { [`members.${uid}`]: entry });
+      batch.set(paymentCopy(groupId, uid), paymentCopyFields(found[index * 2 + 1].data()));
+      batch.set(db.doc(`groups/${groupId}/messages/added-${uid}`), {
+        kind: "event",
+        event: "added",
+        authorId: creator,
+        subjectId: uid,
+        subjectName: profile.displayName ?? "",
+        createdAt: FieldValue.serverTimestamp(),
+        reactions: {},
+      });
     });
     await batch.commit();
   });

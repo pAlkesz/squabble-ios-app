@@ -175,9 +175,13 @@ Proposed Dec 6, 2026. **Built** Dec 8, 2026 (`PersonPageView`), top to bottom:
 - **Squabble with them:** the bar's trailing button (`plus.bubble.fill`, Dec 10, 2026; it was a button
   under the standing), zooming the create sheet out of itself. It always opens the sheet, prefilled "Emma & Anna" (first names)
   in the home currency, whether or not two-person squabbles with them exist (decided Dec 8,
-  2026: several are fine). Once created it opens, and they're added straight in (they're on the
-  People list) as soon as the squabble reaches the server, which `addMember` needs. Offline for
-  a minute or more, that gives up; they can still be added from the squabble.
+  2026: several are fine). The sheet is titled "Squabble with Anna" and shows a **Members** row
+  under the name (both avatars, "You & Anna", and a note that they're in from the start, no
+  invitation). They're in the squabble from its first write (Dec 11, 2026; they used to be added
+  by `addMember` once it reached the server, so its members showed only the user for a moment),
+  offline too: the rules let a new squabble hold one person off the creator's People list, and
+  `setUpNewGroup` gives them what `addMember` would (payment copy, their entry from their own
+  profile, an "added" line). One whose account is gone by then is taken back out.
 - **Their payment details:** whichever way the money goes, read from a shared squabble's copy
   (`payments/`, as a squabble shows them; their own is owner-only), as chips that copy or open,
   without an amount. With none on file, "None on file. How convenient." Hidden only with no

@@ -58,7 +58,7 @@ the rules and this spec in the same commit.
 | `users/{uid}` | any signed-in user | owner only; shape-checked; must point at a handle the owner holds |
 | `users/{uid}/private/*` | owner | owner; `payment` = `methods` list ≤ 5, `preferences` = optional 3-letter code and ≤ 50 pinned group ids |
 | `handles/{h}` | any signed-in user | create: own uid, valid handle, profile names it. Delete: owner. **Never updated.** |
-| `groups/{id}` | current members (`memberIds`) | create: creator first, ≤ 50 members, valid own entry. Update: a member's own entry, or `updatedAt` to now; not while archived |
+| `groups/{id}` | current members (`memberIds`) | create: creator first, valid own entry, alone or with one person off the creator's People list. Update: a member's own entry, or `updatedAt` to now; not while archived |
 | `invites/{code}` | nobody | nobody (functions only) |
 | `groups/{id}/messages/{m}` | current members | create: as yourself, text ≤ 4,000, no reactions. Update: your own reaction, or the author soft-deletes. Not while archived |
 | `groups/{id}/bills/{b}` | current members | any member creates, edits or soft-deletes, as themselves; shape-checked. Not while archived |

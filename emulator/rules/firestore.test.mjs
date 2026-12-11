@@ -235,8 +235,22 @@ describe("squabbles: creating", () => {
   test("backdated", () => assertFails(create({ createdAt: joinedAt })));
   test("with an emoji picture", () => assertFails(create({ image: { kind: "emoji", emoji: "x", color: "coral" } })));
   test("with an unknown background", () => assertFails(create({ image: { ...artwork, background: "neon" } })));
-  test("with extra people, their copies included, works", () =>
-    assertSucceeds(create({ memberIds: ["anna", "bela"], members: { ...fresh().members, bela: entry("bela") } })));
+  const withBela = { memberIds: ["anna", "bela"], members: { ...fresh().members, bela: entry("bela") } };
+  const known = (uid) => seed(environment, { [`users/anna/people/${uid}`]: { ...entry(uid), firstSharedAt: joinedAt, lastSharedAt: joinedAt } });
+  test("with someone off your People list works", async () => {
+    await known("bela");
+    await assertSucceeds(create(withBela));
+  });
+  test("with someone you've never squabbled with", () => assertFails(create(withBela)));
+  test("with two more people, even known ones", async () => {
+    await known("bela");
+    await known("cili");
+    await assertFails(create({ memberIds: ["anna", "bela", "cili"], members: { ...withBela.members, cili: entry("cili") } }));
+  });
+  test("with a malformed entry for them", async () => {
+    await known("bela");
+    await assertFails(create({ ...withBela, members: { ...withBela.members, bela: { ...entry("bela"), deleted: true } } }));
+  });
   test("with bad names and currencies", async () => {
     await assertFails(create({ name: long }));
     await assertFails(create({ name: ["Flat"] }));

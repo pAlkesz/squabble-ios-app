@@ -12,6 +12,17 @@
         }
       }
     },
+    "%@ is in from the start, no invitation needed. You've squabbled before." : {
+      "comment" : "Create squabble: note under the members row; the person's first name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ rögtön benne van, meghívó nélkül. Veszekedtetek már, nem kell bemutatkozni."
+          }
+        }
+      }
+    },
     "%@ pays you" : {
       "comment" : "Person settle-up: header over the squabbles where the person pays the user; their first name.",
       "localizations" : {
@@ -819,6 +830,17 @@
         }
       }
     },
+    "Squabble with %@" : {
+      "comment" : "Create squabble sheet: title when made from a person's page; their first name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Veszekedés vele: %@"
+          }
+        }
+      }
+    },
     "Squabble with them" : {
       "comment" : "Person page: button that starts a new squabble with just the user and the person.",
       "localizations" : {
@@ -859,6 +881,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ez a veszekedés már kész"
+          }
+        }
+      }
+    },
+    "You & %@" : {
+      "comment" : "Create squabble: who's in the new squabble from the start; the person's first name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te és %@"
           }
         }
       }

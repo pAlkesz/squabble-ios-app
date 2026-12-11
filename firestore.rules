@@ -164,12 +164,17 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time
         && request.resource.data.memberIds is list
-        && request.resource.data.memberIds.size() <= 50
         && request.resource.data.memberIds[0] == request.auth.uid
         && request.resource.data.members is map
         && request.resource.data.members.keys().toSet() == request.resource.data.memberIds.toSet()
         && request.resource.data.members.keys().size() == request.resource.data.memberIds.size()
-        && isValidMemberEntry(request.resource.data.members[request.auth.uid], request.auth.uid);
+        && isValidMemberEntry(request.resource.data.members[request.auth.uid], request.auth.uid)
+        // Alone, or with one person off the creator's People list, as "Squabble with them"
+        // makes it (docs/specs/people.md); `setUpNewGroup` does the rest for them.
+        && (request.resource.data.memberIds.size() == 1
+          || (request.resource.data.memberIds.size() == 2
+            && exists(/databases/$(database)/documents/users/$(request.auth.uid)/people/$(request.resource.data.memberIds[1]))
+            && isValidMemberEntry(request.resource.data.members[request.resource.data.memberIds[1]], request.resource.data.memberIds[1])));
 
       // A member rewrites their own entry only, and never in an archived squabble.
       allow update: if signedIn()

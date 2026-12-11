@@ -16,7 +16,6 @@ struct PersonPageView: View {
     @Environment(AuthSession.self) private var session
     @Environment(\.openSquabble) private var openSquabble
     @Injected(\.groupPaymentRepository) private var paymentCopies
-    @Injected(\.inviteRepository) private var invites
     @State private var history = PersonHistory()
     /// Their details as a shared squabble holds them; `nil` until it answers, or with none shared.
     @State private var methods: [PaymentMethod]?
@@ -98,10 +97,10 @@ struct PersonPageView: View {
                 NewSquabbleView(
                     creator: profile,
                     currencyCode: preferences.homeCurrencyCode,
-                    name: Self.duoName(profile.displayName, person.displayName)
+                    name: Self.duoName(profile.displayName, person.displayName),
+                    companion: person
                 ) { groupID in
                     openSquabble(groupID)
-                    Task { await addWhenReady(personID, to: groupID) }
                 }
                 .presentationBackground(Color.backdropDeep)
                 .tint(.white)
@@ -339,23 +338,6 @@ struct PersonPageView: View {
             title: LocalizedStringResource("Nudged in ^[\(owedShares.count) squabble](inflect: true)", comment: "Person page: toast after reminding the person in every squabble where they owe the user; how many."),
             systemImage: "bell.fill"
         )
-    }
-
-    /// Once the new squabble has reached the server, which `addMember` needs: they're on the
-    /// People list, so they go straight in. Gives up after a while offline; they can still be
-    /// added from the squabble.
-    private func addWhenReady(_ personID: String, to groupID: String) async {
-        for _ in 0..<120 {
-            if let group = groups.group(id: groupID), !group.isAwaitingServer {
-                do {
-                    _ = try await invites.addMember(personID, to: groupID)
-                } catch {
-                    AppLog.error(error, "Adding a person to their new squabble failed")
-                }
-                return
-            }
-            try? await Task.sleep(for: .milliseconds(500))
-        }
     }
 
     /// "Emma & Anna": first names, so it fits.

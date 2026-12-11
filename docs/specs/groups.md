@@ -132,7 +132,8 @@ and only the Cloud Functions write them, from the member's own `users/{uid}/priv
 
 - `updatePaymentCopies`: an edit to it is copied into every squabble the user is in (from the
   document as it is then, so a retry never puts back an older copy).
-- `setUpNewGroup`: a new squabble's creator (the app writes the squabble, offline too).
+- `setUpNewGroup`: a new squabble's creator (the app writes the squabble, offline too), and the
+  person it was made with from their page, if any.
 - `addMember`, `acceptInvitation`, `joinGroup`: whoever joins, in the same transaction.
 - `membersLeft`: whoever is out of `memberIds` (left, removed, deleted) loses theirs.
 - Until Dec 7, 2026 they were copied into the member entries; a one-off function moved them
@@ -146,7 +147,8 @@ and only the Cloud Functions write them, from the member's own `users/{uid}/priv
 
 **People aren't part of creating** (Nov 2026, like Revolut): the sheet asks only for a
 picture, a name and a currency, and the squabble starts with its creator alone. People
-are added afterwards from the squabble.
+are added afterwards from the squabble. The one exception is "Squabble with them" on a person's
+page, which starts it with that person in it too (people.md).
 
 1. Tap `+` on home. The "Create squabble" sheet zooms out of the button.
 2. **Picture** (optional; a big circle at the top, the same crop as everywhere else):

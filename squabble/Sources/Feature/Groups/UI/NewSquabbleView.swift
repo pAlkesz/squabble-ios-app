@@ -3,7 +3,8 @@ import PhotosUI
 import SwiftUI
 
 /// The `+` sheet on home: a picture, a name (or a preset) and a currency. People are added
-/// once the squabble exists. Without a photo, creating works offline; a photo has to be
+/// once the squabble exists, except from a person's page, where they're in it from the start
+/// and the sheet shows them. Without a photo, creating works offline; a photo has to be
 /// uploaded first.
 struct NewSquabbleView: View {
     let onCreate: (String) -> Void
@@ -34,10 +35,12 @@ struct NewSquabbleView: View {
     }
 
     /// `name` starts the field filled in, as a person's "Squabble with them" does; it counts as
-    /// what the sheet opened with, so closing it straight away asks nothing.
-    init(creator: UserProfile, currencyCode: String, name: String = "", onCreate: @escaping (String) -> Void) {
+    /// what the sheet opened with, so closing it straight away asks nothing. `companion` is that
+    /// person, a member from the start.
+    init(creator: UserProfile, currencyCode: String, name: String = "", companion: Person? = nil, onCreate: @escaping (String) -> Void) {
         self.onCreate = onCreate
-        var draft = NewSquabbleDraft(creator: creator, currencyCode: currencyCode)
+        let member = companion.map { GroupMember(id: $0.id, displayName: $0.displayName, handle: $0.handle, avatar: $0.avatar) }
+        var draft = NewSquabbleDraft(creator: creator, currencyCode: currencyCode, companion: member)
         draft.setName(name)
         _draft = State(initialValue: draft)
         _original = State(initialValue: draft)
@@ -98,6 +101,9 @@ struct NewSquabbleView: View {
                 imageMenu
                     .padding(.top, 8)
                 nameSection
+                if let companion = draft.companion {
+                    membersRow(with: companion)
+                }
                 currencyRow
             }
             .padding(.horizontal, 16)
@@ -111,7 +117,7 @@ struct NewSquabbleView: View {
         .scrollDismissesKeyboard(.interactively)
         .foregroundStyle(.white)
         .tint(Color.accent)
-        .navigationTitle(Text("Create squabble", comment: "Create squabble sheet: title."))
+        .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
@@ -199,6 +205,55 @@ struct NewSquabbleView: View {
             onChoose: { draft.choose($0) },
             isFocused: $isNameFocused
         )
+    }
+
+    private var title: Text {
+        if let companion = draft.companion {
+            Text("Squabble with \(Self.firstName(companion.displayName))", comment: "Create squabble sheet: title when made from a person's page; their first name.")
+        } else {
+            Text("Create squabble", comment: "Create squabble sheet: title.")
+        }
+    }
+
+    private static func firstName(_ name: String) -> String {
+        name.split(separator: " ").first.map(String.init) ?? name
+    }
+
+    // MARK: - Members
+
+    /// Laid out like the currency row, so it reads as part of the new squabble: who's in it
+    /// from the start.
+    private func membersRow(with companion: GroupMember) -> some View {
+        let name = Self.firstName(companion.displayName)
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 14) {
+                HStack(spacing: -14) {
+                    AvatarView(draft.creator.avatar, size: 44)
+                    AvatarView(companion.avatar, size: 44)
+                        .overlay { Circle().stroke(Color.backdropDeep, lineWidth: 3) }
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Members", comment: "Create squabble: label on the members row, shown when made from a person's page.")
+                        .font(.body.weight(.semibold))
+                    Text("You & \(name)", comment: "Create squabble: who's in the new squabble from the start; the person's first name.")
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.6))
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(16)
+            .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
+            .accessibilityElement(children: .combine)
+            Label {
+                Text("\(name) is in from the start, no invitation needed. You've squabbled before.", comment: "Create squabble: note under the members row; the person's first name.")
+            } icon: {
+                Image(systemName: "person.crop.circle.badge.checkmark")
+            }
+            .font(.footnote)
+            .foregroundStyle(.white.opacity(0.7))
+            .padding(.horizontal, 16)
+        }
     }
 
     // MARK: - Currency

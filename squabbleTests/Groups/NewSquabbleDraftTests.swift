@@ -71,6 +71,16 @@ struct NewSquabbleDraftTests {
         #expect(group.members["pal"]?.displayName == GroupTestData.profile("pal").displayName)
     }
 
+    @Test func aCompanionIsAMemberFromTheStartAfterTheCreator() throws {
+        let anna = GroupMember(id: "anna", displayName: "Anna Example", handle: nil, avatar: .preset(.coral))
+        var draft = NewSquabbleDraft(creator: creator, currencyCode: "HUF", companion: anna, drawing: .artwork(.trio, .peach))
+        draft.setName("Pal & Anna")
+        let group = try #require(draft.makeGroup(id: "g1"))
+        #expect(group.memberIds == [creator.id, "anna"])
+        #expect(group.members["anna"] == anna)
+        #expect(group.createdBy == creator.id)
+    }
+
     @Test func anUploadedPhotoWinsOverTheDrawing() throws {
         var draft = draft()
         draft.setName("Flat 4B")
