@@ -1,5 +1,6 @@
 #if DEBUG
 import FirebaseAnalytics
+import FirebaseAppCheck
 import FirebaseAuth
 import FirebaseCore
 import FirebaseCrashlytics
@@ -53,6 +54,7 @@ enum LocalEmulator {
         options.storageBucket = "demo-squabble.firebasestorage.app"
         // The right shape for an API key, but not one.
         options.apiKey = "A" + String(repeating: "x", count: 38)
+        AppCheck.setAppCheckProviderFactory(EmulatorAppCheckProviderFactory())
         FirebaseApp.configure(options: options)
         Analytics.setAnalyticsCollectionEnabled(false)
         Crashlytics.crashlytics().setCrashlyticsCollectionEnabled(false)
