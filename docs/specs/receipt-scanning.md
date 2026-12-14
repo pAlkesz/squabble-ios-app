@@ -89,10 +89,11 @@ cloud model the project pays for.
    place in the same move, on its **Items** tab (Back goes to the amount page); without one, it's
    back to the amount page for it. When the photo was the problem (not a receipt, too long for
    the phone's reader, reading failed), a **failure screen** takes over in place, like the
-   reading cover (Dec 14, 2026): the thinking bird with a question mark, the photo as taken
-   (slightly tilted, so the user sees what the reader saw), "Couldn't read that" and why, then
-   **Try the other reader** (where it can run), **Try another photo** (back to the scan page) and
-   **Type it in instead** (back to the bill form). No connection or the daily limit mid-read keep
+   reading cover (Dec 14, 2026): the photo as taken (slightly tilted, so the user sees what the
+   reader saw) with a red "!" badge half off its corner, "Couldn't read that" and why, then
+   **Try another photo** (primary: back to the scan page) and **Type it in instead** (back to the
+   bill form). No bird (with the photo it was one picture too many) and no "Try the other reader"
+   there: a reader that couldn't read a photo, the other rarely does better from the same one. No connection or the daily limit mid-read keep
    an alert: the reader tiles prevent those, so they only happen when something changes during the
    read. A retry from the review page that fails also keeps the alert, over the review.
 

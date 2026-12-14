@@ -134,24 +134,15 @@ struct ReceiptScanView: View {
             .animation(.easeOut(duration: 0.25), value: isShowingFailureScreen)
     }
 
+    /// The photo carries the screen, with an error badge on its corner; no bird, which next to
+    /// the photo was one picture too many.
     private func failureScreen(_ error: ReceiptReadError) -> some View {
         ZStack {
             Color.backdropDeep.ignoresSafeArea()
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
-                ThinkingBirdView(systemImage: "questionmark")
-                    .padding(.bottom, 20)
-                if let failedPhoto {
-                    Image(decorative: failedPhoto, scale: 1)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxWidth: 200, maxHeight: 160)
-                        .clipShape(.rect(cornerRadius: 10))
-                        .rotationEffect(.degrees(-3))
-                        .shadow(color: .black.opacity(0.4), radius: 12, y: 6)
-                        .padding(.bottom, 28)
-                        .accessibilityLabel(Text("The photo of the receipt", comment: "Receipt scan: VoiceOver label of the photo on the failure screen."))
-                }
+                failedPhotoView
+                    .padding(.bottom, 32)
                 VStack(spacing: 6) {
                     failureTitle
                         .font(.title3.weight(.bold))
@@ -162,7 +153,7 @@ struct ReceiptScanView: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
                 Spacer(minLength: 24)
-                failureActions(error)
+                failureActions
             }
             .foregroundStyle(.white)
             .frame(maxWidth: 560)
@@ -170,21 +161,52 @@ struct ReceiptScanView: View {
         .transition(.opacity)
     }
 
-    private func failureActions(_ error: ReceiptReadError) -> some View {
-        VStack(spacing: 12) {
-            if page != nil, let other = otherReader(after: error) {
-                Button {
-                    failure = nil
-                    read(with: other, isRetry: true)
-                } label: {
-                    Text("Try the other reader", comment: "Receipt scan: on the failure screen, reads the same photo with the other reader.")
+    @ViewBuilder private var failedPhotoView: some View {
+        if let failedPhoto {
+            Image(decorative: failedPhoto, scale: 1)
+                .resizable()
+                .scaledToFit()
+                .frame(maxWidth: 240, maxHeight: 300)
+                .clipShape(.rect(cornerRadius: 12))
+                .shadow(color: .black.opacity(0.4), radius: 16, y: 8)
+                // Half off the corner, so it reads as a mark on the photo rather than part of it.
+                .overlay(alignment: .topTrailing) {
+                    errorBadge
+                        .offset(x: 18, y: -18)
                 }
-                .buttonStyle(.squabblePrimary)
-            }
+                .rotationEffect(.degrees(-3))
+                .accessibilityLabel(Text("The photo of the receipt", comment: "Receipt scan: VoiceOver label of the photo on the failure screen."))
+        } else {
+            errorBadge
+                .scaleEffect(1.6)
+                .padding(16)
+        }
+    }
+
+    private var errorBadge: some View {
+        Image(systemName: "exclamationmark")
+            .font(.system(size: 22, weight: .heavy))
+            .foregroundStyle(.white)
+            .frame(width: 48, height: 48)
+            .background(Color.balanceRedTop, in: .circle)
+            .overlay { Circle().strokeBorder(Color.backdropDeep, lineWidth: 3) }
+            .accessibilityHidden(true)
+    }
+
+    /// Another photo first: a reader that couldn't read it, the other one rarely does better from
+    /// the same photo.
+    private var failureActions: some View {
+        VStack(spacing: 12) {
             Button {
                 failure = nil
             } label: {
                 Text("Try another photo", comment: "Receipt scan: on the failure screen, back to the scan page to take or choose another photo.")
+            }
+            .buttonStyle(.squabblePrimary)
+            Button {
+                dismiss()
+            } label: {
+                Text("Type it in instead", comment: "Receipt scan: on the failure screen, back to the bill form.")
                     .font(.body.weight(.semibold))
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
@@ -192,15 +214,6 @@ struct ReceiptScanView: View {
             }
             .buttonStyle(.plain)
             .glassEffect(.regular.interactive(), in: .capsule)
-            Button {
-                dismiss()
-            } label: {
-                Text("Type it in instead", comment: "Receipt scan: on the failure screen, back to the bill form.")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.75))
-                    .frame(height: 44)
-            }
-            .buttonStyle(.plain)
         }
         .padding(.horizontal, 24)
         .padding(.bottom, 4)
