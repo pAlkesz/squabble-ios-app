@@ -373,16 +373,24 @@ struct ReceiptScanView: View {
 
     // MARK: - Reading
 
+    /// Solid, so the page underneath doesn't show through: reading is a moment on this page,
+    /// not a page of its own (nothing to go back to, and Cancel is the only way out).
     private var readingOverlay: some View {
         ZStack {
-            // Solid enough that the cards and note underneath don't read through the text.
-            Color.backdropDeep.opacity(0.94).ignoresSafeArea()
+            Color.backdropDeep.ignoresSafeArea()
             VStack(spacing: 18) {
-                ProgressView()
-                    .controlSize(.large)
-                    .tint(.white)
-                Text("Squinting at the small print…", comment: "Receipt scan: shown while a receipt is being read.")
-                    .font(.headline)
+                if let reading {
+                    ThinkingBirdView(systemImage: reading == .cloud ? "cloud.fill" : "iphone")
+                        .padding(.bottom, 6)
+                }
+                // Moves on every few seconds, so a slow read doesn't look stuck.
+                TimelineView(.periodic(from: readStartedAt, by: 1)) { context in
+                    Text(verbatim: Self.readingLine(after: context.date.timeIntervalSince(readStartedAt)))
+                        .font(.headline)
+                        .multilineTextAlignment(.center)
+                        .contentTransition(.opacity)
+                        .animation(.easeInOut(duration: 0.4), value: Self.readingLine(after: context.date.timeIntervalSince(readStartedAt)))
+                }
                 if let reading {
                     Text(verbatim: Self.name(of: reading))
                         .font(.subheadline)
@@ -400,11 +408,25 @@ struct ReceiptScanView: View {
                 }
                 .buttonStyle(.plain)
                 .glassEffect(.regular.interactive(), in: .capsule)
+                .padding(.top, 8)
             }
             .foregroundStyle(.white)
             .padding(32)
         }
         .transition(.opacity)
+    }
+
+    private static func readingLine(after seconds: TimeInterval) -> String {
+        switch seconds {
+        case ..<6:
+            String(localized: "Squinting at the small print…", comment: "Receipt scan: shown while a receipt is being read.")
+        case ..<14:
+            String(localized: "Still squinting. Long receipt?", comment: "Receipt scan: replaces the reading line after about 6 seconds.")
+        case ..<25:
+            String(localized: "Decoding the abbreviations…", comment: "Receipt scan: replaces the reading line after about 14 seconds; receipts shorten item names.")
+        default:
+            String(localized: "Nearly there. Probably.", comment: "Receipt scan: replaces the reading line after about 25 seconds.")
+        }
     }
 
     private func start(with photos: [Data]) {

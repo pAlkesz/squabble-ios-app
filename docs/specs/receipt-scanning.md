@@ -73,8 +73,11 @@ cloud model the project pays for.
    pages for a long receipt. The library is the photo picker, one photo. The simulator has no
    document scanner, so it offers the library only.
 3. **Reading.** The text is recognised on the phone, always, whichever reader is chosen. Then
-   the chosen reader turns it into lines. A playful waiting state ("Squinting at the small
-   print…"), cancellable.
+   the chosen reader turns it into lines. A playful waiting state, cancellable: a solid
+   cover over the scan page (not a pushed page: there's nothing to go back to), the thinking bird
+   with the reader's icon in its bubble, and a line that moves on so a slow read doesn't look
+   stuck: "Squinting at the small print…", then at ~6 s "Still squinting. Long receipt?", ~14 s
+   "Decoding the abbreviations…", ~25 s "Nearly there. Probably."
 4. **Review.** One row for each line: name, quantity, amount. Then the extras (service charge,
    tip, discount, rounding) and the total, with the result of "Adding up". Every row can be
    edited, deleted or added. **Read it again with the other one** re-runs the same photo through

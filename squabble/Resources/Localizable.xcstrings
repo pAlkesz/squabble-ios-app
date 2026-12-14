@@ -800,6 +800,17 @@
         }
       }
     },
+    "Decoding the abbreviations…" : {
+      "comment" : "Receipt scan: replaces the reading line after about 14 seconds; receipts shorten item names.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fejtjük a rövidítéseket…"
+          }
+        }
+      }
+    },
     "Everyone else" : {
       "comment" : "People: header above the people who aren't pinned, when some are.",
       "localizations" : {
@@ -1023,6 +1034,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rejtélyes tétel"
+          }
+        }
+      }
+    },
+    "Nearly there. Probably." : {
+      "comment" : "Receipt scan: replaces the reading line after about 25 seconds.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mindjárt kész. Valószínűleg."
           }
         }
       }
@@ -1397,6 +1419,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Még töltődik. Próbáld újra kicsit később."
+          }
+        }
+      }
+    },
+    "Still squinting. Long receipt?" : {
+      "comment" : "Receipt scan: replaces the reading line after about 6 seconds.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Még mindig hunyorgunk. Hosszú blokk?"
           }
         }
       }
