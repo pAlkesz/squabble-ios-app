@@ -768,7 +768,7 @@
       }
     },
     "Cloud scans cost us real money, so everyone gets %lld a day." : {
-      "comment" : "Receipt scan: note under the readers while few cloud scans are left, why there's a daily limit. The number is the limit.",
+      "comment" : "Receipt scan: note under the cloud reader while few of its scans are left, why there's a daily limit. The number is the limit.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {

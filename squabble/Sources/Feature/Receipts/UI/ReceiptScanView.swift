@@ -142,21 +142,22 @@ struct ReceiptScanView: View {
     private var choosePage: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
-                cloudCard
+                VStack(alignment: .leading, spacing: 10) {
+                    cloudCard
+                    // Only while the badge counts down, so the limit never comes as a surprise.
+                    if unavailability(of: .cloud) == nil, usage?.warning(on: .now) != nil {
+                        Text("Cloud scans cost us real money, so everyone gets \(ReceiptScanUsage.dailyLimit) a day.", comment: "Receipt scan: note under the cloud reader while few of its scans are left, why there's a daily limit. The number is the limit.")
+                            .font(.footnote)
+                            .foregroundStyle(.white.opacity(0.6))
+                            .padding(.horizontal, Self.tileInset)
+                    }
+                }
                 // A phone that can never run it doesn't need to hear about it.
                 if !Self.isOnDeviceReaderMissing {
                     VStack(alignment: .leading, spacing: 10) {
                         SquabbleSectionHeader(Text("Backup", comment: "Receipt scan: header above the on-device reader, offered only as a fallback."))
                         backupRow
                     }
-                }
-                // Only while the badge counts down, so the limit never comes as a surprise.
-                if unavailability(of: .cloud) == nil, usage?.warning(on: .now) != nil {
-                    Text("Cloud scans cost us real money, so everyone gets \(ReceiptScanUsage.dailyLimit) a day.", comment: "Receipt scan: note under the readers while few cloud scans are left, why there's a daily limit. The number is the limit.")
-                        .font(.footnote)
-                        .foregroundStyle(.white.opacity(0.6))
-                        .padding(.horizontal, Self.tileInset)
-                        .padding(.top, -16)
                 }
             }
             .padding(16)
