@@ -41,9 +41,15 @@ struct ReceiptScanView: View {
     /// Which reader the failure came from.
     @State private var failedReader: ReceiptReaderKind = .cloud
     @State private var isConfirmingReplace = false
+    /// The photo as taken, before it's prepared for a reader: preparing it can be what fails.
+    @State private var photos: [Data] = []
+    /// Shown on the failure screen, so the user sees what the reader saw.
+    @State private var failedPhoto: CGImage?
+
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        readingCover(failureAlert(choosePage, isActive: review == nil))
+        readingCover(failureAlert(failureCover(choosePage), isActive: review == nil && !isShowingFailureScreen))
             .background { Color.backdropDeep.ignoresSafeArea() }
             .navigationDestination(item: reviewBinding) { _ in
                 readingCover(failureAlert(reviewPage, isActive: review != nil))
@@ -76,6 +82,7 @@ struct ReceiptScanView: View {
             .task {
                 usage = await usageRepository.todaysUsage()
             }
+            }
     }
 
     private var reviewPage: some View {
@@ -103,6 +110,101 @@ struct ReceiptScanView: View {
         } message: {
             Text("This bill already has items, and who had what goes with them.", comment: "Bill form: why replacing the items matters.")
         }
+    }
+
+    /// When the photo was the problem: a screen that shows it, over the scan page, in place like
+    /// the reading cover it takes over from. Connection and limit failures keep the alert: the
+    /// tiles prevent them, so they only happen when something changes mid-read.
+    private var isShowingFailureScreen: Bool {
+        guard review == nil, let failure else { return false }
+        return Self.isAboutThePhoto(failure)
+    }
+
+    private static func isAboutThePhoto(_ error: ReceiptReadError) -> Bool {
+        switch error {
+        case .notAReceipt, .tooLong, .failed: true
+        case .unavailable, .needsInternet, .dailyLimit: false
+        }
+    }
+
+    private func failureCover(_ content: some View) -> some View {
+        content
+            .overlay {
+                if isShowingFailureScreen, let failure { failureScreen(failure) }
+            }
+            .animation(.easeOut(duration: 0.25), value: isShowingFailureScreen)
+    }
+
+    private func failureScreen(_ error: ReceiptReadError) -> some View {
+        ZStack {
+            Color.backdropDeep.ignoresSafeArea()
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                ThinkingBirdView(systemImage: "questionmark")
+                    .padding(.bottom, 20)
+                if let failedPhoto {
+                    Image(decorative: failedPhoto, scale: 1)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxWidth: 200, maxHeight: 160)
+                        .clipShape(.rect(cornerRadius: 10))
+                        .rotationEffect(.degrees(-3))
+                        .shadow(color: .black.opacity(0.4), radius: 12, y: 6)
+                        .padding(.bottom, 28)
+                        .accessibilityLabel(Text("The photo of the receipt", comment: "Receipt scan: VoiceOver label of the photo on the failure screen."))
+                }
+                VStack(spacing: 6) {
+                    failureTitle
+                        .font(.title3.weight(.bold))
+                    Text(verbatim: Self.message(for: error))
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.7))
+                }
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 32)
+                Spacer(minLength: 24)
+                failureActions(error)
+            }
+            .foregroundStyle(.white)
+            .frame(maxWidth: 560)
+        }
+        .transition(.opacity)
+    }
+
+    private func failureActions(_ error: ReceiptReadError) -> some View {
+        VStack(spacing: 12) {
+            if page != nil, let other = otherReader(after: error) {
+                Button {
+                    failure = nil
+                    read(with: other, isRetry: true)
+                } label: {
+                    Text("Try the other reader", comment: "Receipt scan: on the failure screen, reads the same photo with the other reader.")
+                }
+                .buttonStyle(.squabblePrimary)
+            }
+            Button {
+                failure = nil
+            } label: {
+                Text("Try another photo", comment: "Receipt scan: on the failure screen, back to the scan page to take or choose another photo.")
+                    .font(.body.weight(.semibold))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 52)
+                    .contentShape(.capsule)
+            }
+            .buttonStyle(.plain)
+            .glassEffect(.regular.interactive(), in: .capsule)
+            Button {
+                dismiss()
+            } label: {
+                Text("Type it in instead", comment: "Receipt scan: on the failure screen, back to the bill form.")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.75))
+                    .frame(height: 44)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 24)
+        .padding(.bottom, 4)
     }
 
     /// While a receipt is read, over whichever page started it, with no way back but Cancel.
@@ -440,6 +542,9 @@ struct ReceiptScanView: View {
 
     private func start(with photos: [Data]) {
         guard !photos.isEmpty else { return }
+        self.photos = photos
+        page = nil
+        failedPhoto = nil
         triedOther = false
         let kind = chosenReader
         reading = kind
@@ -486,6 +591,9 @@ struct ReceiptScanView: View {
         guard !Task.isCancelled else { return }
         reading = nil
         failedReader = kind
+        if review == nil, Self.isAboutThePhoto(error) {
+            failedPhoto = photos.first.flatMap(ReceiptImage.image)
+        }
         failure = error
         AppLog.event(.receiptReadFailed, ["reader": kind.rawValue, "reason": Self.reasonCode(error)])
     }
@@ -534,7 +642,7 @@ struct ReceiptScanView: View {
     // MARK: - Text
 
     private var failureTitle: Text {
-        Text("Couldn't read that", comment: "Receipt scan: title of the alert when reading fails.")
+        Text("Couldn't read that", comment: "Receipt scan: title of the failure screen, and of the alert when reading fails.")
     }
 
     static func name(of kind: ReceiptReaderKind) -> String {

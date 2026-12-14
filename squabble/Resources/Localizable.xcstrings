@@ -790,7 +790,7 @@
       }
     },
     "Couldn't read that" : {
-      "comment" : "Receipt scan: title of the alert when reading fails.",
+      "comment" : "Receipt scan: title of the failure screen, and of the alert when reading fails.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
@@ -1478,6 +1478,17 @@
         }
       }
     },
+    "The photo of the receipt" : {
+      "comment" : "Receipt scan: VoiceOver label of the photo on the failure screen.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A blokk fotója"
+          }
+        }
+      }
+    },
     "Their payment details" : {
       "comment" : "Person page: header over the person's bank accounts and payment links.",
       "localizations" : {
@@ -1555,6 +1566,17 @@
         }
       }
     },
+    "Try another photo" : {
+      "comment" : "Receipt scan: on the failure screen, back to the scan page to take or choose another photo.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próbáljuk másik fotóval"
+          }
+        }
+      }
+    },
     "Try the other reader" : {
       "comment" : "Receipt scan: in the failure alert, reads the same photo with the other reader.",
       "localizations" : {
@@ -1573,6 +1595,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Előbb kapcsold be az Apple Intelligence-t a Beállításokban."
+          }
+        }
+      }
+    },
+    "Type it in instead" : {
+      "comment" : "Receipt scan: on the failure screen, back to the bill form.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inkább beírom kézzel"
           }
         }
       }
