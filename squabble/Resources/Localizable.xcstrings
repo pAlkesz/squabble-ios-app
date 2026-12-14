@@ -613,13 +613,13 @@
         }
       }
     },
-    "%lld of %lld scans left today" : {
-      "comment" : "Receipt scan: on the cloud reader when few of the day's scans are left: how many are left of the daily limit (1 to 5 of 10).",
+    "%lld left today" : {
+      "comment" : "Receipt scan: badge on the cloud reader when few of the day's scans are left (1 to 5).",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ma még %1$lld/%2$lld beolvasásod maradt"
+            "value" : "Ma még %lld"
           }
         }
       }
@@ -690,6 +690,17 @@
         }
       }
     },
+    "Back tomorrow" : {
+      "comment" : "Receipt scan: badge on the cloud reader when the day's scans are used up.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Holnap újra"
+          }
+        }
+      }
+    },
     "Backup" : {
       "comment" : "Receipt scan: header above the on-device reader, offered only as a fallback.",
       "localizations" : {
@@ -756,6 +767,17 @@
         }
       }
     },
+    "Cloud scans cost us real money, so everyone gets %lld a day." : {
+      "comment" : "Receipt scan: note under the readers while few cloud scans are left, why there's a daily limit. The number is the limit.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A felhős beolvasás nekünk valódi pénzbe kerül, úgyhogy napi %lld jár mindenkinek."
+          }
+        }
+      }
+    },
     "Comes off the total" : {
       "comment" : "Receipt review: an extra that's taken off, like a discount, for VoiceOver.",
       "localizations" : {
@@ -774,17 +796,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ezt nem sikerült elolvasni"
-          }
-        }
-      }
-    },
-    "Each scan costs us real money, so everyone gets %lld a day." : {
-      "comment" : "Receipt scan: under the scans left on the cloud reader, why there's a daily limit. The number is the limit.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Minden beolvasás nekünk valódi pénzbe kerül, úgyhogy napi %lld jár mindenkinek."
           }
         }
       }
@@ -1133,6 +1144,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Megbökve %lld veszekedésben"
+          }
+        }
+      }
+    },
+    "Offline" : {
+      "comment" : "Receipt scan: badge on the cloud reader when it's greyed out for want of a connection.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs net"
           }
         }
       }

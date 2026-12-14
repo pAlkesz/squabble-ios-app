@@ -150,6 +150,14 @@ struct ReceiptScanView: View {
                         backupRow
                     }
                 }
+                // Only while the badge counts down, so the limit never comes as a surprise.
+                if unavailability(of: .cloud) == nil, usage?.warning(on: .now) != nil {
+                    Text("Cloud scans cost us real money, so everyone gets \(ReceiptScanUsage.dailyLimit) a day.", comment: "Receipt scan: note under the readers while few cloud scans are left, why there's a daily limit. The number is the limit.")
+                        .font(.footnote)
+                        .foregroundStyle(.white.opacity(0.6))
+                        .padding(.horizontal, Self.tileInset)
+                        .padding(.top, -16)
+                }
             }
             .padding(16)
             .frame(maxWidth: 560)
@@ -194,24 +202,11 @@ struct ReceiptScanView: View {
                             .font(.subheadline)
                             .foregroundStyle(.white.opacity(0.7))
                             .multilineTextAlignment(.leading)
-                        if reason == nil, let left = usage?.warning(on: .now) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("\(left) of \(ReceiptScanUsage.dailyLimit) scans left today", comment: "Receipt scan: on the cloud reader when few of the day's scans are left: how many are left of the daily limit (1 to 5 of 10).")
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(Color.nudge)
-                                Text("Each scan costs us real money, so everyone gets \(ReceiptScanUsage.dailyLimit) a day.", comment: "Receipt scan: under the scans left on the cloud reader, why there's a daily limit. The number is the limit.")
-                                    .font(.footnote)
-                                    .foregroundStyle(.white.opacity(0.6))
-                            }
-                            .multilineTextAlignment(.leading)
-                            .padding(.top, 4)
-                        }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 checkMark(isChosen: isChosen)
             }
-            .opacity(reason == nil ? 1 : 0.5)
             .padding(.vertical, 20)
             .padding(.horizontal, Self.tileInset)
             .background(.white.opacity(isChosen ? 0.14 : 0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
@@ -220,20 +215,50 @@ struct ReceiptScanView: View {
         }
         .buttonStyle(.plain)
         .disabled(reason != nil)
-        // Outside the button: a disabled button greys out everything in it, and the badge
-        // should stay readable.
+        // Outside the button: a disabled button greys out everything in it, and the badge then
+        // says why.
         .overlay(alignment: .topTrailing) {
-            Text("Recommended", comment: "Receipt scan: badge on the cloud reader, the one to use.")
-                .font(.caption.weight(.bold))
-                .textCase(.uppercase)
-                .foregroundStyle(Color.backdropDeep)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(.white, in: .capsule)
+            cloudBadge(reason: reason)
                 .padding(20)
                 .allowsHitTesting(false)
         }
         .accessibilityAddTraits(isChosen ? .isSelected : [])
+    }
+
+    /// One slot for whatever matters most about the cloud reader: why it can't run, how few scans
+    /// are left, or else that it's the one to use.
+    @ViewBuilder private func cloudBadge(reason: ReceiptReadError?) -> some View {
+        if let reason {
+            badge(
+                reason == .needsInternet
+                    ? Text("Offline", comment: "Receipt scan: badge on the cloud reader when it's greyed out for want of a connection.")
+                    : Text("Back tomorrow", comment: "Receipt scan: badge on the cloud reader when the day's scans are used up."),
+                ink: .white.opacity(0.75),
+                fill: .white.opacity(0.12)
+            )
+        } else if let left = usage?.warning(on: .now) {
+            badge(
+                Text("\(left) left today", comment: "Receipt scan: badge on the cloud reader when few of the day's scans are left (1 to 5)."),
+                ink: Color.backdropDeep,
+                fill: Color.nudge
+            )
+        } else {
+            badge(
+                Text("Recommended", comment: "Receipt scan: badge on the cloud reader, the one to use."),
+                ink: Color.backdropDeep,
+                fill: .white
+            )
+        }
+    }
+
+    private func badge(_ text: Text, ink: Color, fill: Color) -> some View {
+        text
+            .font(.caption.weight(.bold))
+            .textCase(.uppercase)
+            .foregroundStyle(ink)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(fill, in: .capsule)
     }
 
     /// The phone's own reader, kept small and quiet: for when the cloud can't, not instead of it.
