@@ -123,7 +123,8 @@ cloud model the project pays for.
 - **The scan page says so only near the end** (Dec 11, 2026): it reads the count once when it
   opens (`ReceiptUsageRepository`; `ReceiptScanUsage` mirrors the function's limit and UTC days)
   and, with 5 or fewer left (Dec 14, 2026), the Cloud card's corner badge (normally
-  "Recommended") turns into "4 left today" in the nudge colour, with a note under the readers:
+  "Recommended") turns into "4 left today", counting down like a traffic light (yellow at 5–4, orange at 3–2, red
+  at 1: the colours amounts and onboarding use), with a note under the readers:
   "Cloud scans cost us real money, so everyone gets 10 a day." One badge slot, so the card keeps
   one description. No counter before that: almost nobody scans ten receipts a day, and a visible
   quota makes a free feature feel rationed. At 0 the card is disabled (the system's dimming

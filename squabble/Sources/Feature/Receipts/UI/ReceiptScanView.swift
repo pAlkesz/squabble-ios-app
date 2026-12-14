@@ -240,7 +240,7 @@ struct ReceiptScanView: View {
             badge(
                 Text("\(left) left today", comment: "Receipt scan: badge on the cloud reader when few of the day's scans are left (1 to 5)."),
                 ink: Color.backdropDeep,
-                fill: Color.nudge
+                fill: Self.countdownColor(left)
             )
         } else {
             badge(
@@ -248,6 +248,15 @@ struct ReceiptScanView: View {
                 ink: Color.backdropDeep,
                 fill: .white
             )
+        }
+    }
+
+    /// Counts down like a traffic light, in the colours amounts and onboarding already use.
+    private static func countdownColor(_ left: Int) -> Color {
+        switch left {
+        case 1: .balanceRedTop
+        case 2...3: .balanceAmberTop
+        default: .nudge
         }
     }
 
