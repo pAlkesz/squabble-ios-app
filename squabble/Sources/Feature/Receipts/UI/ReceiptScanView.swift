@@ -45,6 +45,7 @@ struct ReceiptScanView: View {
     @State private var photos: [Data] = []
     /// Shown on the failure screen, so the user sees what the reader saw.
     @State private var failedPhoto: CGImage?
+    @State private var isFailureContentShown = false
 
     @Environment(\.dismiss) private var dismiss
 
@@ -134,6 +135,15 @@ struct ReceiptScanView: View {
             .animation(.easeOut(duration: 0.25), value: isShowingFailureScreen)
     }
 
+    /// The photo's size on screen: fitted into a fixed box by its own proportions, so the frame
+    /// is the photo's own and the badge lands on its corner whether it's a long receipt or a wide one.
+    private static func fittedSize(of image: CGImage, in box: CGSize) -> CGSize {
+        let width = CGFloat(image.width), height = CGFloat(image.height)
+        guard width > 0, height > 0 else { return box }
+        let scale = min(box.width / width, box.height / height)
+        return CGSize(width: width * scale, height: height * scale)
+    }
+
     /// The photo carries the screen, with an error badge on its corner; no bird, which next to
     /// the photo was one picture too many.
     private func failureScreen(_ error: ReceiptReadError) -> some View {
@@ -157,16 +167,23 @@ struct ReceiptScanView: View {
             }
             .foregroundStyle(.white)
             .frame(maxWidth: 560)
+            .opacity(isFailureContentShown ? 1 : 0)
         }
-        .transition(.opacity)
+        // Appears at once, as solid as the reading cover it replaces in the same moment: a fade-in
+        // let the scan page flash through between the two. Only the content fades in.
+        .transition(.asymmetric(insertion: .identity, removal: .opacity))
+        .onAppear {
+            withAnimation(.easeOut(duration: 0.3)) { isFailureContentShown = true }
+        }
+        .onDisappear { isFailureContentShown = false }
     }
 
     @ViewBuilder private var failedPhotoView: some View {
         if let failedPhoto {
+            let size = Self.fittedSize(of: failedPhoto, in: CGSize(width: 240, height: 300))
             Image(decorative: failedPhoto, scale: 1)
                 .resizable()
-                .scaledToFit()
-                .frame(maxWidth: 240, maxHeight: 300)
+                .frame(width: size.width, height: size.height)
                 .clipShape(.rect(cornerRadius: 12))
                 .shadow(color: .black.opacity(0.4), radius: 16, y: 8)
                 // Half off the corner, so it reads as a mark on the photo rather than part of it.
@@ -174,7 +191,6 @@ struct ReceiptScanView: View {
                     errorBadge
                         .offset(x: 18, y: -18)
                 }
-                .rotationEffect(.degrees(-3))
                 .accessibilityLabel(Text("The photo of the receipt", comment: "Receipt scan: VoiceOver label of the photo on the failure screen."))
         } else {
             errorBadge
