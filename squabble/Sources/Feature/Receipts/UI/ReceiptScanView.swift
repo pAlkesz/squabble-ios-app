@@ -378,24 +378,34 @@ struct ReceiptScanView: View {
     private var readingOverlay: some View {
         ZStack {
             Color.backdropDeep.ignoresSafeArea()
-            VStack(spacing: 18) {
-                if let reading {
-                    ThinkingBirdView(systemImage: reading == .cloud ? "cloud.fill" : "iphone")
-                        .padding(.bottom, 6)
-                }
-                // Moves on every few seconds, so a slow read doesn't look stuck.
-                TimelineView(.periodic(from: readStartedAt, by: 1)) { context in
-                    Text(verbatim: Self.readingLine(after: context.date.timeIntervalSince(readStartedAt)))
-                        .font(.headline)
-                        .multilineTextAlignment(.center)
-                        .contentTransition(.opacity)
-                        .animation(.easeInOut(duration: 0.4), value: Self.readingLine(after: context.date.timeIntervalSince(readStartedAt)))
-                }
-                if let reading {
-                    Text(verbatim: Self.name(of: reading))
+            VStack(spacing: 0) {
+                // The app's loading bird, as in the chat: the thinking one means nothing's there.
+                HoppingBirdView()
+                    .frame(width: 84)
+                    .padding(.bottom, 24)
+                // The line and the reader belong together, so they sit close; the bird and
+                // Cancel get room around them.
+                VStack(spacing: 6) {
+                    // Moves on every few seconds, so a slow read doesn't look stuck.
+                    TimelineView(.periodic(from: readStartedAt, by: 1)) { context in
+                        let line = Self.readingLine(after: context.date.timeIntervalSince(readStartedAt))
+                        Text(verbatim: line)
+                            .font(.headline)
+                            .multilineTextAlignment(.center)
+                            .contentTransition(.opacity)
+                            .animation(.easeInOut(duration: 0.4), value: line)
+                    }
+                    if let reading {
+                        Label {
+                            Text(verbatim: Self.name(of: reading))
+                        } icon: {
+                            Image(systemName: reading == .cloud ? "cloud.fill" : "iphone")
+                        }
                         .font(.subheadline)
                         .foregroundStyle(.white.opacity(0.65))
+                    }
                 }
+                .padding(.bottom, 32)
                 Button {
                     readTask?.cancel()
                     readTask = nil
@@ -408,7 +418,6 @@ struct ReceiptScanView: View {
                 }
                 .buttonStyle(.plain)
                 .glassEffect(.regular.interactive(), in: .capsule)
-                .padding(.top, 8)
             }
             .foregroundStyle(.white)
             .padding(32)
