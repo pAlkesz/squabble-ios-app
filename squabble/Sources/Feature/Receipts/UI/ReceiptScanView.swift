@@ -195,35 +195,44 @@ struct ReceiptScanView: View {
                             .foregroundStyle(.white.opacity(0.7))
                             .multilineTextAlignment(.leading)
                         if reason == nil, let left = usage?.warning(on: .now) {
-                            Text("\(left) left today", comment: "Receipt scan: on the cloud reader when few of the day's scans are left. The number is always 1 to 3.")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(Color.nudge)
-                                .padding(.top, 2)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("\(left) of \(ReceiptScanUsage.dailyLimit) scans left today", comment: "Receipt scan: on the cloud reader when few of the day's scans are left: how many are left of the daily limit (1 to 5 of 10).")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(Color.nudge)
+                                Text("Each scan costs us real money, so everyone gets \(ReceiptScanUsage.dailyLimit) a day.", comment: "Receipt scan: under the scans left on the cloud reader, why there's a daily limit. The number is the limit.")
+                                    .font(.footnote)
+                                    .foregroundStyle(.white.opacity(0.6))
+                            }
+                            .multilineTextAlignment(.leading)
+                            .padding(.top, 4)
                         }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 checkMark(isChosen: isChosen)
             }
+            .opacity(reason == nil ? 1 : 0.5)
             .padding(.vertical, 20)
             .padding(.horizontal, Self.tileInset)
-            .overlay(alignment: .topTrailing) {
-                Text("Recommended", comment: "Receipt scan: badge on the cloud reader, the one to use.")
-                    .font(.caption.weight(.bold))
-                    .textCase(.uppercase)
-                    .foregroundStyle(Color.backdropDeep)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(.white, in: .capsule)
-                    .padding(20)
-            }
             .background(.white.opacity(isChosen ? 0.14 : 0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
             .overlay { selectionOutline(isChosen: isChosen) }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .opacity(reason == nil ? 1 : 0.5)
         .disabled(reason != nil)
+        // Outside the button: a disabled button greys out everything in it, and the badge
+        // should stay readable.
+        .overlay(alignment: .topTrailing) {
+            Text("Recommended", comment: "Receipt scan: badge on the cloud reader, the one to use.")
+                .font(.caption.weight(.bold))
+                .textCase(.uppercase)
+                .foregroundStyle(Color.backdropDeep)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(.white, in: .capsule)
+                .padding(20)
+                .allowsHitTesting(false)
+        }
         .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 
@@ -489,7 +498,7 @@ struct ReceiptScanView: View {
         case .needsInternet:
             String(localized: "Needs a connection.", comment: "Receipt scan: why the cloud reader is greyed out.")
         case .dailyLimit:
-            String(localized: "That's it for today. Back tomorrow.", comment: "Receipt scan: why the cloud reader is greyed out once the day's scans are used up.")
+            String(localized: "You've used all \(ReceiptScanUsage.dailyLimit) of today's scans. Each one costs us real money, so see you tomorrow.", comment: "Receipt scan: why the cloud reader is greyed out once the day's scans are used up. The number is the daily limit.")
         default:
             message(for: error)
         }

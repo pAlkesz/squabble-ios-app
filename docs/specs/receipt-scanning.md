@@ -122,10 +122,12 @@ cloud model the project pays for.
 - A hard monthly spend limit and a budget alert on the Anthropic account. Anthropic doesn't train on API data by default.
 - **The scan page says so only near the end** (Dec 11, 2026): it reads the count once when it
   opens (`ReceiptUsageRepository`; `ReceiptScanUsage` mirrors the function's limit and UTC days)
-  and, with 3 or fewer left, adds "2 left today" in the nudge colour to the Cloud card. No
-  counter before that: almost nobody scans ten receipts a day, and a visible quota makes a free
-  feature feel rationed. At 0 the card is dimmed and disabled with "That's it for today. Back
-  tomorrow." The page keeps the count up to date after each cloud scan, and an over-the-limit
+  and, with 5 or fewer left (Dec 14, 2026), adds "3 of 10 scans left today" in the nudge colour to
+  the Cloud card, with why there's a limit under it: "Each scan costs us real money, so everyone
+  gets 10 a day." No counter before that: almost nobody scans ten receipts a day, and a visible
+  quota makes a free feature feel rationed. At 0 the card's contents are dimmed (the Recommended
+  badge stays readable) and it's disabled with "You've used all 10 of today's scans. Each one
+  costs us real money, so see you tomorrow." The page keeps the count up to date after each cloud scan, and an over-the-limit
   answer from the function zeroes it.
 - Offline, it's dimmed and disabled: "Needs a connection".
 - The function calls Anthropic through `@anthropic-ai/sdk`, the official SDK (approved Dec 11,

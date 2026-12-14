@@ -6,7 +6,7 @@ nonisolated struct ReceiptScanUsage: Equatable, Sendable {
     /// Must match `dailyLimit` in functions/src/receipts.ts.
     static let dailyLimit = 10
     /// The scan page only mentions the limit from here down.
-    static let warningThreshold = 3
+    static let warningThreshold = 5
 
     /// The UTC day the count is for, as "yyyy-MM-dd".
     var day: String?

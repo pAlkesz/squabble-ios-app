@@ -14,8 +14,8 @@ struct ReceiptScanUsageTests {
     }
 
     @Test func warnsOnlyWhenFewAreLeft() {
-        #expect(ReceiptScanUsage(day: today, count: 6).warning(on: noon) == nil)
-        #expect(ReceiptScanUsage(day: today, count: 7).warning(on: noon) == 3)
+        #expect(ReceiptScanUsage(day: today, count: 4).warning(on: noon) == nil)
+        #expect(ReceiptScanUsage(day: today, count: 5).warning(on: noon) == 5)
         #expect(ReceiptScanUsage(day: today, count: 9).warning(on: noon) == 1)
         #expect(ReceiptScanUsage(day: today, count: 10).warning(on: noon) == nil)
     }

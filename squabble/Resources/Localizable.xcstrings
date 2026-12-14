@@ -613,13 +613,13 @@
         }
       }
     },
-    "%lld left today" : {
-      "comment" : "Receipt scan: on the cloud reader when few of the day's scans are left. The number is always 1 to 3.",
+    "%lld of %lld scans left today" : {
+      "comment" : "Receipt scan: on the cloud reader when few of the day's scans are left: how many are left of the daily limit (1 to 5 of 10).",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ma már csak %lld maradt"
+            "value" : "Ma még %1$lld/%2$lld beolvasásod maradt"
           }
         }
       }
@@ -774,6 +774,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ezt nem sikerült elolvasni"
+          }
+        }
+      }
+    },
+    "Each scan costs us real money, so everyone gets %lld a day." : {
+      "comment" : "Receipt scan: under the scans left on the cloud reader, why there's a daily limit. The number is the limit.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minden beolvasás nekünk valódi pénzbe kerül, úgyhogy napi %lld jár mindenkinek."
           }
         }
       }
@@ -1397,17 +1408,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ez elég sok blokk egy napra. Próbáld újra holnap, vagy használd a telefon olvasóját."
-          }
-        }
-      }
-    },
-    "That's it for today. Back tomorrow." : {
-      "comment" : "Receipt scan: why the cloud reader is greyed out once the day's scans are used up.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mára ennyi volt. Holnap folytatjuk."
           }
         }
       }
@@ -6947,6 +6947,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Visszavontad a meghívást: %@"
+          }
+        }
+      }
+    },
+    "You've used all %lld of today's scans. Each one costs us real money, so see you tomorrow." : {
+      "comment" : "Receipt scan: why the cloud reader is greyed out once the day's scans are used up. The number is the daily limit.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mára elfogyott mind a %lld beolvasásod. Mindegyik valódi pénzbe kerül nekünk, szóval holnap folytatjuk."
           }
         }
       }
