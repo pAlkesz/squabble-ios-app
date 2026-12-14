@@ -82,7 +82,6 @@ struct ReceiptScanView: View {
             .task {
                 usage = await usageRepository.todaysUsage()
             }
-            }
     }
 
     private var reviewPage: some View {
