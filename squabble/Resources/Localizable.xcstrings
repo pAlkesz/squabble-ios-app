@@ -690,6 +690,17 @@
         }
       }
     },
+    "As printed" : {
+      "comment" : "Receipt translation pill: the names are shown as printed on the receipt.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahogy a blokkon áll"
+          }
+        }
+      }
+    },
     "Back tomorrow" : {
       "comment" : "Receipt scan: badge on the cloud reader when the day's scans are used up.",
       "localizations" : {
@@ -1346,6 +1357,17 @@
         }
       }
     },
+    "Show original" : {
+      "comment" : "Receipt translation pill: switches to the names as printed.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mutasd az eredetit"
+          }
+        }
+      }
+    },
     "Shows only these people" : {
       "comment" : "People: VoiceOver hint on a side of the strip, which filters the list.",
       "localizations" : {
@@ -1562,6 +1584,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Végösszeg"
+          }
+        }
+      }
+    },
+    "Translate" : {
+      "comment" : "Receipt translation pill: switches back to the translated names.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fordítsd le"
+          }
+        }
+      }
+    },
+    "Translated" : {
+      "comment" : "Receipt translation pill: the names are translated; the receipt's language is unknown.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lefordítva"
+          }
+        }
+      }
+    },
+    "Translated from %@" : {
+      "comment" : "Receipt translation pill: the names are translated; the receipt's language, like Italian.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nyelvről fordítva"
           }
         }
       }

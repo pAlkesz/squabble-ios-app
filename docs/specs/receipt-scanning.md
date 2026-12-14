@@ -232,6 +232,40 @@ Results come from two places:
 Then pick: one reader, or one first and the other as the fallback. Record the decision here
 with the numbers, and remove the choice (or keep it, if both earned their place).
 
+## Translating foreign receipts
+
+**Status:** Built (Dec 15, 2026). Cloud reader only.
+
+A receipt from a trip abroad ("BIRRA MEDIA", "CSIRKEMELL FIL.") means nothing to half the
+table. A bill is read by the whole squabble, and members may use the app in different languages,
+so a translation can't simply replace the names: a Hungarian scanning an Italian receipt would
+leave Hungarian names for an English-speaking friend. So:
+
+- **The bill keeps the printed names, plus a translation into each app language.** Each item
+  carries `translations: { en, hu }` (only languages that differ from the receipt's) and the
+  receipt's `language` (ISO 639-1). The cloud reader returns them in the same call that reads the
+  receipt, so translation costs no extra scan. Claude spells out receipt abbreviations
+  ("FIL." is a fillet) from the photo it is already reading, which a word-for-word translator
+  wouldn't. The server cleans them: only the app's languages, no blanks, none that just repeat
+  the printed name.
+- **Everyone reads in their own language.** The app's language is one of its localizations
+  (`AppLanguage`: a phone in Greek reads in English). The review page and the split page's Items
+  tab show the names translated into it, by default, with a `TranslationSwitch` pill at the top:
+  "Translated from Italian · Show original", and back with "As printed · Translate". No pill when
+  nothing is translated into the reader's language. Each page has its own switch.
+- **Edits are the user's words.** A line renamed on the review page keeps that name for everyone
+  and loses its translations; so does a line added by hand. The merchant's name is never translated.
+- **The phone's own reader doesn't translate.** Apple's on-device Translation framework was
+  considered: free, but it downloads languages on first use and doesn't know receipt abbreviations.
+- Amounts and totals are untouched: translation is names only.
+
+**More languages later.** The translations are a map keyed by language, so adding languages needs
+no data change. Writing every language during the scan would slow the read, though, so once there
+are more than a few: translate only into the scanner's language while reading (the review page
+needs it), and have a small text-only callable fill in another language the first time someone
+opens the bill in it, writing it onto the bill for everyone after. Bills from before a language
+existed show their printed names in it until then.
+
 ## Settled questions
 
 - **Under-18s and the cloud reader** (Dec 11, 2026): Anthropic's own consumer apps are 18+,

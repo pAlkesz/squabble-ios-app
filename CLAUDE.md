@@ -576,6 +576,8 @@ stutters on a device even when the simulator looks smooth.
   the default every time) or, as a backup, on this phone (Vision + Foundation Models); then
   `ReceiptReviewView` to check the lines, and the bill form opens on the split page's Items tab
   (`BillItemsSplit`, split `byItem`). The model only reads; amounts are parsed and summed in Swift.
+  Foreign receipts (Dec 15): items keep their printed names plus `translations` into each app
+  language (`AppLanguage`), shown translated with a `TranslationSwitch` to the original.
 
 ### Screen conventions worth knowing
 

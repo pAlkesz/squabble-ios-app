@@ -10,8 +10,14 @@ struct BillItemsSplit: View {
     /// The user first, then the others, as on the people list.
     let people: [String]
 
+    @State private var showsTranslation = true
+    private let appLanguage = AppLanguage.current
+
     var body: some View {
         VStack(spacing: 16) {
+            if let language = translatedFrom {
+                TranslationSwitch(language: language.isEmpty ? nil : language, showsTranslation: $showsTranslation)
+            }
             VStack(spacing: 0) {
                 ForEach(Array(lines.enumerated()), id: \.element.id) { index, line in
                     if index > 0 {
@@ -31,6 +37,14 @@ struct BillItemsSplit: View {
         .animation(.snappy, value: draft.shares)
     }
 
+    /// The receipt's language ("" when unknown) if some item has a translation into this reader's
+    /// language; nil when there's nothing to switch.
+    private var translatedFrom: String? {
+        let translated = draft.items.filter { $0.translations[appLanguage] != nil && $0.language != appLanguage }
+        guard !translated.isEmpty else { return nil }
+        return translated.first?.language ?? ""
+    }
+
     /// Items grouped back into their receipt lines, in order.
     private var lines: [ItemLine] {
         var result: [ItemLine] = []
@@ -47,7 +61,8 @@ struct BillItemsSplit: View {
     private func lineView(_ line: ItemLine) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(verbatim: line.items.count > 1 ? "\(line.items.count) × \(line.name)" : line.name)
+                let name = line.items.first?.name(in: appLanguage, translated: showsTranslation) ?? ""
+                Text(verbatim: line.items.count > 1 ? "\(line.items.count) × \(name)" : name)
                     .font(.body.weight(.semibold))
                     .lineLimit(2)
                 Spacer(minLength: 8)
@@ -143,6 +158,5 @@ private struct ItemLine: Identifiable {
     let id: String
     var items: [BillItem]
 
-    var name: String { items.first?.name ?? "" }
     var amountMinor: Int64 { items.reduce(0) { $0 + $1.amountMinor } }
 }

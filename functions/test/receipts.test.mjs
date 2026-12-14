@@ -33,10 +33,28 @@ test("a model's answer is kept to the expected shape", () => {
   assert.deepEqual(scan, {
     merchant: null,
     currency: "HUF",
-    lines: [{ name: "Sör", quantity: 3, amount: "4 470" }, { name: "Sajt", quantity: 1, amount: "1 200" }],
-    extras: [{ kind: "tip", label: "Borravaló", amount: "500" }, { kind: "other", label: "?", amount: "1" }],
+    language: null,
+    lines: [{ name: "Sör", quantity: 3, amount: "4 470", translations: {} }, { name: "Sajt", quantity: 1, amount: "1 200", translations: {} }],
+    extras: [{ kind: "tip", label: "Borravaló", amount: "500", translations: {} }, { kind: "other", label: "?", amount: "1", translations: {} }],
     total: "6 170",
   });
   assert.equal(cleanScan("nope"), null);
   assert.equal(cleanScan({ currency: "Ft", lines: [], extras: [] }).currency, null);
+});
+
+test("translations keep only real ones, in the app's languages", () => {
+  const scan = cleanScan({
+    currency: "EUR",
+    language: "IT",
+    lines: [
+      { name: "BIRRA MEDIA", quantity: 2, amount: "11,00", translations: { en: "Medium beer", hu: " Közepes sör ", de: "Bier" } },
+      { name: "Tiramisù", quantity: 1, amount: "6,50", translations: { en: "tiramisù", hu: null } },
+    ],
+    extras: [{ kind: "serviceCharge", label: "Coperto", amount: "2,00", translations: { en: "Cover charge", hu: "" } }],
+    total: "19,50",
+  });
+  assert.equal(scan.language, "it");
+  assert.deepEqual(scan.lines.map((line) => line.translations), [{ en: "Medium beer", hu: "Közepes sör" }, {}]);
+  assert.deepEqual(scan.extras[0].translations, { en: "Cover charge" });
+  assert.equal(cleanScan({ language: "ita", lines: [], extras: [] }).language, null);
 });

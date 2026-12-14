@@ -14,12 +14,18 @@ struct ReceiptReviewView: View {
     /// Which amount has the pad: a row's id, or `totalID`.
     @State private var editing: String?
     @FocusState private var focusedName: String?
+    @State private var showsTranslation = true
 
     private static let totalID = "total"
+    private let appLanguage = AppLanguage.current
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
+                if review.isTranslatable(into: appLanguage) {
+                    TranslationSwitch(language: review.language, showsTranslation: $showsTranslation)
+                        .frame(maxWidth: .infinity)
+                }
                 status
                 section(Text("What was bought", comment: "Receipt review: header above the item lines.")) {
                     ForEach(review.lines) { row in
@@ -143,7 +149,9 @@ struct ReceiptReviewView: View {
     }
 
     private func nameField(_ row: ReceiptReview.Row, placeholder: Text) -> some View {
-        TextField(text: Binding(get: { row.name }, set: { review.setName($0, of: row.id) }), prompt: placeholder.foregroundStyle(.white.opacity(0.4))) {
+        let shown = review.shownName(of: row, in: appLanguage, translated: showsTranslation)
+        // Only a real edit renames: that drops the translations, as the user's words become the name.
+        return TextField(text: Binding(get: { shown }, set: { if $0 != shown { review.setName($0, of: row.id) } }), prompt: placeholder.foregroundStyle(.white.opacity(0.4))) {
             placeholder
         }
         .focused($focusedName, equals: row.id)

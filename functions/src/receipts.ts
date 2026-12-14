@@ -22,6 +22,13 @@ const maxImageLength = 2_000_000;
 const maxTextLength = 20_000;
 const maxLines = 200;
 const extraKinds = ["serviceCharge", "tip", "discount", "rounding", "other"] as const;
+/**
+ * The app's languages: every line comes back translated into each, from the same call, so every
+ * member reads the bill in their own. With more languages than a scan can quickly write, only the
+ * scanner's would be filled here and the rest on first read (receipt-scanning.md, "Translating").
+ */
+export const translationLanguages = ["en", "hu"] as const;
+type Translations = Partial<Record<(typeof translationLanguages)[number], string>>;
 
 export interface ReceiptRequest {
   images: string[];
@@ -31,8 +38,10 @@ export interface ReceiptRequest {
 export interface ReceiptScan {
   merchant: string | null;
   currency: string | null;
-  lines: { name: string; quantity: number; amount: string }[];
-  extras: { kind: (typeof extraKinds)[number]; label: string; amount: string }[];
+  /** The receipt's language, ISO 639-1. */
+  language: string | null;
+  lines: { name: string; quantity: number; amount: string; translations: Translations }[];
+  extras: { kind: (typeof extraKinds)[number]; label: string; amount: string; translations: Translations }[];
   total: string | null;
 }
 
@@ -60,24 +69,32 @@ export function utcDay(date: Date): string {
 }
 
 const nullableString = { anyOf: [{ type: "string" }, { type: "null" }] };
+const translationsSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: [...translationLanguages],
+  properties: Object.fromEntries(translationLanguages.map((language) => [language, nullableString])),
+};
 
 export const receiptSchema = {
   type: "object",
   additionalProperties: false,
-  required: ["merchant", "currency", "lines", "extras", "total"],
+  required: ["merchant", "currency", "language", "lines", "extras", "total"],
   properties: {
     merchant: nullableString,
     currency: nullableString,
+    language: nullableString,
     lines: {
       type: "array",
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["name", "quantity", "amount"],
+        required: ["name", "quantity", "amount", "translations"],
         properties: {
           name: { type: "string" },
           quantity: { type: "integer" },
           amount: { type: "string" },
+          translations: translationsSchema,
         },
       },
     },
@@ -86,11 +103,12 @@ export const receiptSchema = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["kind", "label", "amount"],
+        required: ["kind", "label", "amount", "translations"],
         properties: {
           kind: { type: "string", enum: [...extraKinds] },
           label: { type: "string" },
           amount: { type: "string" },
+          translations: translationsSchema,
         },
       },
     },
@@ -103,10 +121,12 @@ The text recognised on the phone is given too: use it to read small print, but t
 Copy every amount exactly as printed, digits and separators included. Never calculate, convert or round anything.
 - merchant: the shop or restaurant's name, or null.
 - currency: the ISO 4217 code (HUF for Ft, EUR for €), or null if you can't tell.
+- language: the receipt's language as a two-letter ISO 639-1 code (hu, en, it, de), or null.
 - lines: everything bought, in order. For "2 db x 1 490" or "3 x Beer", quantity is the count and amount is the whole line's price. A weighed or measured item (1,25 kg) has quantity 1. A discount printed right under an item is taken off that item: give the item's price after it.
 - extras: service charge (szervizdíj), tip (borravaló), a discount on the whole bill, rounding (kerekítés), and anything else added to or taken off the total, each with its printed amount; a discount or a rounding down starts with "-".
 - total: the amount to pay (összesen, fizetendő, végösszeg, total), or null.
 Leave out VAT summaries (ÁFA), payment and card lines, cash given and change, and the VAT letters printed after prices (A, B, C, 5%, 27%).
+Copy names and labels as printed. Then give each line and extra its translations: what it is in English (en) and in Hungarian (hu), the way a menu would say it, short, with abbreviations spelled out ("CSIRKEMELL FIL." is "Chicken breast fillet"). Keep brand names as they are. Null for the receipt's own language.
 If the photo isn't a receipt, return no lines.`;
 
 /** Keeps a model's answer to the shape and sizes the app expects. */
@@ -116,12 +136,23 @@ export function cleanScan(value: unknown): ReceiptScan | null {
   const text = (item: unknown, max = 200) => (typeof item === "string" ? item.slice(0, max) : "");
   const nullable = (item: unknown, max = 200) => (typeof item === "string" && item.trim() !== "" ? item.slice(0, max) : null);
   const list = (item: unknown) => (Array.isArray(item) ? item.slice(0, maxLines) : []);
+  // Only real translations: a blank, or the printed name again, is none.
+  const translations = (item: unknown, printed: string): Translations => {
+    const raw = typeof item === "object" && item !== null ? (item as Record<string, unknown>) : {};
+    const result: Translations = {};
+    for (const language of translationLanguages) {
+      const value = typeof raw[language] === "string" ? (raw[language] as string).trim().slice(0, 80) : "";
+      if (value !== "" && value.toLocaleLowerCase() !== printed.trim().toLocaleLowerCase()) result[language] = value;
+    }
+    return result;
+  };
   const lines = list(raw.lines)
     .filter((line): line is Record<string, unknown> => typeof line === "object" && line !== null)
     .map((line) => ({
       name: text(line.name, 80),
       quantity: Number.isInteger(line.quantity) ? Math.min(Math.max(line.quantity as number, 1), 99) : 1,
       amount: text(line.amount, 40),
+      translations: translations(line.translations, text(line.name, 80)),
     }));
   const extras = list(raw.extras)
     .filter((extra): extra is Record<string, unknown> => typeof extra === "object" && extra !== null)
@@ -129,11 +160,14 @@ export function cleanScan(value: unknown): ReceiptScan | null {
       kind: extraKinds.includes(extra.kind as (typeof extraKinds)[number]) ? (extra.kind as (typeof extraKinds)[number]) : "other",
       label: text(extra.label, 80),
       amount: text(extra.amount, 40),
+      translations: translations(extra.translations, text(extra.label, 80)),
     }));
   const currency = nullable(raw.currency, 3);
+  const language = nullable(raw.language, 10);
   return {
     merchant: nullable(raw.merchant, 80),
     currency: currency && /^[A-Za-z]{3}$/.test(currency) ? currency.toUpperCase() : null,
+    language: language && /^[A-Za-z]{2}$/.test(language) ? language.toLowerCase() : null,
     lines,
     extras,
     total: nullable(raw.total, 40),

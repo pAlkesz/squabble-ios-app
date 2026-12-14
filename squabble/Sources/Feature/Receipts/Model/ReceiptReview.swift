@@ -13,6 +13,9 @@ nonisolated struct ReceiptReview: Equatable {
         /// Nil on an item line.
         var kind: ReceiptScan.Extra.Kind?
         var isDeduction = false
+        /// The reader's translations of the printed name; gone once the user renames it, since
+        /// their words are then the name for everyone.
+        var translations: [String: String] = [:]
 
         var isExtra: Bool { kind != nil }
     }
@@ -30,6 +33,8 @@ nonisolated struct ReceiptReview: Equatable {
 
     let currencyCode: String
     let title: String?
+    /// The receipt's language, when the reader said.
+    let language: String?
     private(set) var lines: [Row]
     private(set) var extras: [Row]
     /// Empty when no total was read: the rows' sum stands in.
@@ -45,9 +50,16 @@ nonisolated struct ReceiptReview: Equatable {
             return AmountExpression(value: abs(value), fractionDigits: digits)
         }
         currencyCode = code
+        language = scan.language
         title = scan.merchant.map(Self.cleaned).flatMap { $0.isEmpty ? nil : String($0.prefix(Bill.maxTitleLength)) }
         lines = scan.lines.map { line in
-            Row(id: makeID(), name: Self.cleaned(line.name), quantity: min(max(line.quantity, 1), Self.maxQuantity), amount: expression(line.amount))
+            Row(
+                id: makeID(),
+                name: Self.cleaned(line.name),
+                quantity: min(max(line.quantity, 1), Self.maxQuantity),
+                amount: expression(line.amount),
+                translations: Self.cleaned(line.translations)
+            )
         }
         extras = scan.extras.map { extra in
             let value = ReceiptAmount.parse(extra.amount, fractionDigits: digits)
@@ -58,7 +70,8 @@ nonisolated struct ReceiptReview: Equatable {
                 amount: expression(extra.amount),
                 kind: extra.kind,
                 // A discount comes off whether or not it's printed with a minus.
-                isDeduction: (value.map { $0 < 0 } ?? false) || extra.kind == .discount
+                isDeduction: (value.map { $0 < 0 } ?? false) || extra.kind == .discount,
+                translations: Self.cleaned(extra.translations)
             )
         }
         total = scan.total.map(expression) ?? AmountExpression(fractionDigits: digits)
@@ -70,7 +83,22 @@ nonisolated struct ReceiptReview: Equatable {
     // MARK: - Editing
 
     mutating func setName(_ name: String, of id: String) {
-        update(id) { $0.name = String(name.prefix(BillItem.maxNameLength)) }
+        update(id) {
+            $0.name = String(name.prefix(BillItem.maxNameLength))
+            $0.translations = [:]
+        }
+    }
+
+    // MARK: - Translation
+
+    /// Whether there's a translation into `appLanguage` to switch to.
+    func isTranslatable(into appLanguage: String) -> Bool {
+        language != appLanguage && rows.contains { $0.translations[appLanguage] != nil }
+    }
+
+    /// The row's name as shown: its translation into `appLanguage` when `translated`.
+    func shownName(of row: Row, in appLanguage: String, translated: Bool) -> String {
+        translated ? row.translations[appLanguage] ?? row.name : row.name
     }
 
     mutating func setQuantity(_ quantity: Int, of id: String) {
@@ -186,14 +214,25 @@ nonisolated struct ReceiptReview: Equatable {
             guard let units = minorUnits(of: line) else { return nil }
             let name = Self.cleaned(line.name).isEmpty ? String(localized: "Mystery item", comment: "Receipt review: the name of a line left without one.") : Self.cleaned(line.name)
             guard line.quantity > 1 else {
-                items.append(BillItem(id: makeID(), name: name, amountMinor: units, sharedBy: []))
+                items.append(BillItem(id: makeID(), name: name, amountMinor: units, sharedBy: [], translations: line.translations, language: language(of: line)))
                 continue
             }
             let ids = (0..<line.quantity).map { _ in makeID() }
             guard let amounts = try? BillSplit.equally(units, among: ids) else { return nil }
-            items += ids.map { BillItem(id: $0, name: name, amountMinor: amounts[$0] ?? 0, sharedBy: [], line: line.id) }
+            items += ids.map {
+                BillItem(id: $0, name: name, amountMinor: amounts[$0] ?? 0, sharedBy: [], line: line.id, translations: line.translations, language: language(of: line))
+            }
         }
         return ScannedReceipt(title: title, total: total, items: items)
+    }
+
+    /// The receipt's language, on items that came translated.
+    private func language(of row: Row) -> String? {
+        row.translations.isEmpty ? nil : language
+    }
+
+    private static func cleaned(_ translations: [String: String]?) -> [String: String] {
+        (translations ?? [:]).mapValues(cleaned).filter { !$0.value.isEmpty }
     }
 
     private static func cleaned(_ text: String) -> String {

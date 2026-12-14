@@ -14,7 +14,7 @@ struct BillItemSplitTests {
         total: Money(minorUnits: 4400, currencyCode: "EUR"),
         items: [
             BillItem(id: "pizza", name: "Pizza", amountMinor: 3000, sharedBy: []),
-            BillItem(id: "beer", name: "Beer", amountMinor: 1000, sharedBy: []),
+            BillItem(id: "beer", name: "BIRRA", amountMinor: 1000, sharedBy: [], translations: ["en": "Beer", "hu": "Sör"], language: "it"),
         ]
     )
 
@@ -73,6 +73,7 @@ struct BillItemSplitTests {
         data[Bill.Field.createdBy] = "anna"
         let read = try #require(Bill(id: bill.id, firestoreData: data))
         #expect(read.items == bill.items)
+        #expect(read.items.last?.name(in: "hu", translated: true) == "Sör")
         #expect(read.split == .byItem)
     }
 }

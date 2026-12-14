@@ -8,6 +8,8 @@ nonisolated struct ReceiptScan: Codable, Equatable, Sendable {
         var quantity: Int
         /// The line's total, any discount printed under it already taken off.
         var amount: String
+        /// Its name in each app language that isn't the receipt's own, keyed by `AppLanguage` code.
+        var translations: [String: String]? = nil
     }
 
     struct Extra: Codable, Equatable, Sendable {
@@ -23,11 +25,14 @@ nonisolated struct ReceiptScan: Codable, Equatable, Sendable {
         var label: String
         /// Signed: a discount or a rounding down starts with a minus.
         var amount: String
+        var translations: [String: String]? = nil
     }
 
     var merchant: String?
     /// An ISO code, when printed or obvious.
     var currency: String?
+    /// The receipt's language, ISO 639-1; only the cloud reader tells.
+    var language: String? = nil
     var lines: [Line]
     var extras: [Extra]
     var total: String?

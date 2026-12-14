@@ -66,7 +66,15 @@ nonisolated extension Bill {
                   let amount = item["amountMinor"] as? Int64,
                   let sharedBy = item["sharedBy"] as? [String]
             else { return nil }
-            return BillItem(id: id, name: name, amountMinor: amount, sharedBy: Set(sharedBy), line: item["line"] as? String)
+            return BillItem(
+                id: id,
+                name: name,
+                amountMinor: amount,
+                sharedBy: Set(sharedBy),
+                line: item["line"] as? String,
+                translations: (item["translations"] as? [String: Any] ?? [:]).compactMapValues { $0 as? String },
+                language: item["language"] as? String
+            )
         }
     }
 
@@ -102,6 +110,8 @@ nonisolated extension Bill {
                     "sharedBy": item.sharedBy.sorted(),
                 ]
                 if let line = item.line { entry["line"] = line }
+                if !item.translations.isEmpty { entry["translations"] = item.translations }
+                if let language = item.language { entry["language"] = language }
                 return entry
             }
         }

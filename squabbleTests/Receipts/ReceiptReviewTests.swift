@@ -80,4 +80,56 @@ struct ReceiptReviewTests {
         scan.currency = "XYZ"
         #expect(review(scan, fallback: "EUR").currencyCode == "EUR")
     }
+
+    // MARK: - Translation
+
+    private let trattoria = ReceiptScan(
+        merchant: "Trattoria",
+        currency: "EUR",
+        language: "it",
+        lines: [
+            .init(name: "BIRRA MEDIA", quantity: 2, amount: "11,00", translations: ["en": "Medium beer", "hu": "Közepes sör"]),
+            .init(name: "Tiramisù", quantity: 1, amount: "6,50"),
+        ],
+        extras: [],
+        total: "17,50"
+    )
+
+    @Test func aForeignReceiptShowsItsTranslationUntilAskedForTheOriginal() {
+        let review = review(trattoria)
+        #expect(review.isTranslatable(into: "hu"))
+        let beer = review.lines[0]
+        #expect(review.shownName(of: beer, in: "hu", translated: true) == "Közepes sör")
+        #expect(review.shownName(of: beer, in: "hu", translated: false) == "BIRRA MEDIA")
+        // No translation of its own: the printed name either way.
+        #expect(review.shownName(of: review.lines[1], in: "en", translated: true) == "Tiramisù")
+    }
+
+    @Test func aReceiptInTheReadersLanguageOffersNoSwitch() {
+        var scan = trattoria
+        scan.language = "en"
+        scan.lines = [.init(name: "Beer", quantity: 1, amount: "5,00", translations: ["hu": "Sör"])]
+        #expect(!review(scan).isTranslatable(into: "en"))
+        #expect(review(scan).isTranslatable(into: "hu"))
+        #expect(!review(dinner).isTranslatable(into: "en"))
+    }
+
+    @Test func theBillKeepsThePrintedNameAndEveryTranslation() throws {
+        let receipt = try #require(review(trattoria).makeReceipt { UUID().uuidString })
+        let beers = receipt.items.filter { $0.name == "BIRRA MEDIA" }
+        #expect(beers.count == 2)
+        #expect(beers.allSatisfy { $0.translations == ["en": "Medium beer", "hu": "Közepes sör"] && $0.language == "it" })
+        #expect(beers[0].name(in: "en", translated: true) == "Medium beer")
+        let tiramisu = try #require(receipt.items.last)
+        #expect(tiramisu.translations.isEmpty && tiramisu.language == nil)
+    }
+
+    @Test func aRenamedLineIsTheUsersWordsForEveryone() throws {
+        var review = review(trattoria)
+        review.setName("Peroni", of: review.lines[0].id)
+        #expect(review.lines[0].translations.isEmpty)
+        #expect(review.shownName(of: review.lines[0], in: "hu", translated: true) == "Peroni")
+        let receipt = try #require(review.makeReceipt { UUID().uuidString })
+        #expect(receipt.items.allSatisfy { $0.translations.isEmpty && $0.language == nil })
+    }
 }
