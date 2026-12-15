@@ -5,10 +5,6 @@ import SwiftUI
 /// (docs/specs/receipt-scanning.md, "The flow", "Adding up").
 struct ReceiptReviewView: View {
     @Binding var review: ReceiptReview
-    let reader: ReceiptReaderKind
-    let canTryOther: Bool
-    let isReading: Bool
-    let onTryOther: () -> Void
     let onUse: () -> Void
 
     /// Which amount has the pad: a row's id, or `totalID`.
@@ -26,7 +22,6 @@ struct ReceiptReviewView: View {
                     TranslationSwitch(language: review.language, showsTranslation: $showsTranslation)
                         .frame(maxWidth: .infinity)
                 }
-                status
                 section(Text("What was bought", comment: "Receipt review: header above the item lines.")) {
                     ForEach(review.lines) { row in
                         lineRow(row)
@@ -43,9 +38,6 @@ struct ReceiptReviewView: View {
                 section(Text("Total", comment: "Receipt review: header above the receipt's total.")) {
                     totalRow
                 }
-                Text("Read by \(ReceiptScanView.name(of: reader))", comment: "Receipt review: which reader read it; its name.")
-                    .font(.footnote)
-                    .foregroundStyle(.white.opacity(0.5))
             }
             .padding(16)
             .frame(maxWidth: 560)
@@ -54,7 +46,7 @@ struct ReceiptReviewView: View {
         .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
         .scrollDismissesKeyboard(.interactively)
         .foregroundStyle(.white)
-        .navigationTitle(Text("Check the lines", comment: "Receipt review: title of the page."))
+        .navigationTitle(Text("Look right?", comment: "Receipt review: title of the page, asking the user to confirm what was read."))
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaBar(edge: .bottom) { bottomBar }
         .onChange(of: focusedName) { _, name in
@@ -73,22 +65,35 @@ struct ReceiptReviewView: View {
 
     // MARK: - Status
 
+    /// The verdict right above Done, the button it's about; the bar is pinned, so it's seen from
+    /// the start too.
     private var status: some View {
         let (icon, color, text) = statusLine
-        return HStack(alignment: .top, spacing: 12) {
+        return HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(systemName: icon)
-                .font(.title3)
                 .foregroundStyle(color)
             Text(verbatim: text)
-                .font(.subheadline)
+                .foregroundStyle(.white.opacity(0.85))
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(16)
-        .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
+        .font(.subheadline)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        // Solid, so the rows scrolling under the bar don't run through the text.
+        .background {
+            RoundedRectangle(cornerRadius: SquabbleMetrics.cornerRadius)
+                .fill(Color.backdropDeep)
+                .overlay { RoundedRectangle(cornerRadius: SquabbleMetrics.cornerRadius).fill(.white.opacity(0.1)) }
+        }
+        .padding(.horizontal, 24)
+        .contentTransition(.opacity)
         .animation(.snappy, value: text)
     }
 
     private var statusLine: (String, Color, String) {
+        if let problem = review.problem, let text = Self.text(for: problem) {
+            return ("exclamationmark.triangle.fill", Color.nudge, text)
+        }
         if review.unreadableCount > 0 {
             return ("exclamationmark.triangle.fill", Color.nudge, String(localized: "\(review.unreadableCount) amounts I couldn't read. Tap them to fix.", comment: "Receipt review: how many amounts couldn't be read."))
         }
@@ -282,24 +287,11 @@ struct ReceiptReviewView: View {
 
     private var bottomBar: some View {
         VStack(spacing: 12) {
-            if let problem = review.problem, editing == nil {
-                Text(verbatim: Self.text(for: problem))
-                    .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.8))
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 24)
-            }
-            if canTryOther, editing == nil {
-                SquabbleGlassButton(
-                    title: LocalizedStringResource("Read it again with the other one", comment: "Receipt review: reads the same photo with the other reader, to compare."),
-                    systemImage: "arrow.triangle.2.circlepath",
-                    isLoading: isReading,
-                    action: onTryOther
-                )
-                .padding(.horizontal, 24)
+            if editing == nil {
+                status
             }
             Button(action: onUse) {
-                Text("Use these", comment: "Receipt review: puts the checked lines into the bill.")
+                Text("Done", comment: "Receipt review: puts the checked lines into the bill.")
             }
             .buttonStyle(.squabblePrimary)
             .disabled(review.problem != nil)
@@ -328,14 +320,15 @@ struct ReceiptReviewView: View {
         }
     }
 
-    private static func text(for problem: ReceiptReview.Problem) -> String {
+    /// Nil for unreadable amounts, which the status line already counts.
+    private static func text(for problem: ReceiptReview.Problem) -> String? {
         switch problem {
-        case .unreadable(let count):
-            String(localized: "Fix the \(count) amounts marked first.", comment: "Receipt review: above Use these while amounts can't be read; how many.")
+        case .unreadable:
+            nil
         case .nothingToSplit:
-            String(localized: "Nothing to split yet. Add a line.", comment: "Receipt review: above Use these when there are no lines or the total is zero.")
+            String(localized: "Nothing to split yet. Add a line.", comment: "Receipt review: above Done when there are no lines or the total is zero.")
         case .tooLarge:
-            String(localized: "That's more than one bill can hold. Split it into two.", comment: "Receipt review: above Use these when the receipt is too big for a bill.")
+            String(localized: "That's more than one bill can hold. Split it into two.", comment: "Receipt review: above Done when the receipt is too big for a bill.")
         }
     }
 }

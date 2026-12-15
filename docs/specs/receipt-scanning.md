@@ -79,11 +79,12 @@ cloud model the project pays for.
    reader's icon and name under the line, and a line that moves on so a slow read doesn't look
    stuck: "Squinting at the small print…", then at ~6 s "Still squinting. Long receipt?", ~14 s
    "Decoding the abbreviations…", ~25 s "Nearly there. Probably."
-4. **Review.** One row for each line: name, quantity, amount. Then the extras (service charge,
-   tip, discount, rounding) and the total, with the result of "Adding up". Every row can be
-   edited, deleted or added. **Read it again with the other one** re-runs the same photo through
-   the other reader, so the two can be compared during testing.
-5. **Use these** fills the bill form: the total, a title (the shop's name if one was read), the
+4. **Review**, titled "Look right?" (the page is a confirmation). One row for each line: name,
+   quantity, amount. Then the extras (service charge, tip, discount, rounding) and the total.
+   Every row can be edited, deleted or added. The result of "Adding up" sits in the pinned bottom
+   bar, right above Done: it's the verdict on what Done confirms, and pinned it's seen from the
+   start. No re-read button and no "read by" note (Dec 15, 2026): to read it again, go back.
+5. **Done** fills the bill form: the total, a title (the shop's name if one was read), the
    currency if one was recognised and bills may be in it (otherwise the squabble's), and the
    items. The scan pages leave the stack and, when there's a title, the split page takes their
    place in the same move, on its **Items** tab (Back goes to the amount page); without one, it's
@@ -187,7 +188,7 @@ total? (text)
   says so, adding that swapped names add up too. If they don't, it says by how much ("I'm
   340 Ft off"). Pointing at the likely line was dropped: no rule was reliable enough.
 - **No total read:** the sum becomes the total, and the review page says so.
-- An amount that couldn't be read does block "Use these" until it's fixed or the line removed.
+- An amount that couldn't be read does block "Done" until it's fixed or the line removed.
 - Not adding up doesn't block anything: the user can fix it or go ahead anyway. The bill form's
   total is then the receipt's total, and **By item** spreads the difference like tax or tip
   ([Bills](bills.md#modes)).

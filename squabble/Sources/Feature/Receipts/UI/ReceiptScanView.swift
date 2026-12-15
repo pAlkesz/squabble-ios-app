@@ -28,7 +28,7 @@ struct ReceiptScanView: View {
     @State private var pickedReader: ReceiptReaderKind?
     @State private var isScanningWithCamera = false
     @State private var pickedPhoto: PhotosPickerItem?
-    /// The photographed receipt, kept for "Read it again with the other one".
+    /// The photographed receipt, kept to read again with the other reader when one fails.
     @State private var page: ReceiptPage?
     @State private var reading: ReceiptReaderKind?
     @State private var readTask: Task<Void, Never>?
@@ -88,10 +88,6 @@ struct ReceiptScanView: View {
     private var reviewPage: some View {
         ReceiptReviewView(
             review: Binding(get: { review ?? placeholderReview }, set: { review = $0 }),
-            reader: reviewedBy,
-            canTryOther: page != nil && unavailability(of: reviewedBy.other) == nil,
-            isReading: reading != nil,
-            onTryOther: { read(with: reviewedBy.other, isRetry: true) },
             onUse: { if replacesItems { isConfirmingReplace = true } else { use() } }
         )
         .confirmationDialog(

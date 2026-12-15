@@ -20,7 +20,7 @@ nonisolated struct ReceiptReview: Equatable {
         var isExtra: Bool { kind != nil }
     }
 
-    /// Why "Use these" can't go ahead, or what to say about the sum.
+    /// Why "Done" can't go ahead, or what to say about the sum.
     enum Problem: Equatable {
         /// Rows whose amount couldn't be read, or nothing at all to split.
         case unreadable(Int)

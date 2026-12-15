@@ -723,17 +723,6 @@
         }
       }
     },
-    "Check the lines" : {
-      "comment" : "Receipt review: title of the page.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nézd át a tételeket"
-          }
-        }
-      }
-    },
     "Choose from photos" : {
       "comment" : "Receipt scan: opens the photo library.",
       "localizations" : {
@@ -877,35 +866,6 @@
         }
       }
     },
-    "Fix the %lld amounts marked first." : {
-      "comment" : "Receipt review: above Use these while amounts can't be read; how many.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Előbb javítsd ki a(z) %lld megjelölt összeget."
-          }
-        },
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Fix the %lld amount marked first."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Fix the %lld amounts marked first."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "For when there's no signal. Free and private, but it makes more mistakes." : {
       "comment" : "Receipt scan: what the on-device backup reader is like.",
       "localizations" : {
@@ -1012,6 +972,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Utoljára %@ veszekedtetek"
+          }
+        }
+      }
+    },
+    "Look right?" : {
+      "comment" : "Receipt review: title of the page, asking the user to confirm what was read.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stimmel?"
           }
         }
       }
@@ -1149,7 +1120,7 @@
       }
     },
     "Nothing to split yet. Add a line." : {
-      "comment" : "Receipt review: above Use these when there are no lines or the total is zero.",
+      "comment" : "Receipt review: above Done when there are no lines or the total is zero.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
@@ -1254,28 +1225,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mennyiség: %lld"
-          }
-        }
-      }
-    },
-    "Read by %@" : {
-      "comment" : "Receipt review: which reader read it; its name.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Olvasta: %@"
-          }
-        }
-      }
-    },
-    "Read it again with the other one" : {
-      "comment" : "Receipt review: reads the same photo with the other reader, to compare.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Olvastasd el a másikkal is"
           }
         }
       }
@@ -1490,7 +1439,7 @@
       }
     },
     "That's more than one bill can hold. Split it into two." : {
-      "comment" : "Receipt review: above Use these when the receipt is too big for a bill.",
+      "comment" : "Receipt review: above Done when the receipt is too big for a bill.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
@@ -1661,17 +1610,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inkább beírom kézzel"
-          }
-        }
-      }
-    },
-    "Use these" : {
-      "comment" : "Receipt review: puts the checked lines into the bill.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ezeket használom"
           }
         }
       }
