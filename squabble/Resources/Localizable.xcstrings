@@ -1057,17 +1057,6 @@
         }
       }
     },
-    "Keep the old ones" : {
-      "comment" : "Bill form: keeps the items already on the bill.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Maradnak a régiek"
-          }
-        }
-      }
-    },
     "Last squabbled %@" : {
       "comment" : "People: under someone the user no longer shares an open squabble with; how long ago they last shared one ('3 weeks ago').",
       "localizations" : {
@@ -1365,28 +1354,6 @@
         }
       }
     },
-    "Replace the items?" : {
-      "comment" : "Bill form: title of the prompt when a new scan would replace items already on the bill.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lecseréled a tételeket?"
-          }
-        }
-      }
-    },
-    "Replace them" : {
-      "comment" : "Bill form: puts the new scan's items in place of the old ones.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lecserélem"
-          }
-        }
-      }
-    },
     "Scan a receipt" : {
       "comment" : "Receipt scan: title of the sheet, and the button that opens it.",
       "localizations" : {
@@ -1596,17 +1563,6 @@
         }
       }
     },
-    "This bill already has items, and who had what goes with them." : {
-      "comment" : "Bill form: why replacing the items matters.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ezen a számlán már vannak tételek, és velük megy az is, ki mit fogyasztott."
-          }
-        }
-      }
-    },
     "This phone can't. Apple Intelligence needs a newer one." : {
       "comment" : "Receipt scan: why the on-device reader is greyed out.",
       "localizations" : {
@@ -1805,13 +1761,13 @@
         }
       }
     },
-    "Your fixes go with it, and the receipt would have to be read again." : {
+    "Your fixes and who had what go with it, and the receipt would have to be read again." : {
       "comment" : "Receipt review: what going back loses.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A javításaid is mennek vele, és a blokkot újra be kell olvasni."
+            "value" : "A javításaid és az is, hogy ki mit kért, mennek vele, és a blokkot újra be kell olvasni."
           }
         }
       }

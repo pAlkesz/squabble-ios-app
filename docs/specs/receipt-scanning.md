@@ -66,8 +66,8 @@ cloud model the project pays for.
 
 1. **Scan a receipt** from the bill form's amount page (a button in its bar), which pushes the
    scan page inside the bill sheet (`ReceiptScanView`), and the review page after it: no sheet
-   on a sheet. Scanning over a bill form that already has items asks before replacing them
-   ("Replace the items?", on the review page).
+   on a sheet. A scan replaces any items the bill had, without asking (Dec 15, 2026: a "Replace
+   the items?" prompt read as one question too many).
 2. **Camera or library.** The camera is the system document scanner, which finds the edges and
    straightens the page (VisionKit, behind a SwiftUI wrapper, `DocumentScanner`); up to three
    pages for a long receipt. The library is the photo picker, one photo. The simulator has no
@@ -94,15 +94,16 @@ cloud model the project pays for.
    the name keeps its room), both opening the quantity menu, as the Items tab writes "2 × Beer". When
    something's off (nothing to split, too big for a bill), a line says so right above Done, the way the split page says what
    stops a bill; when it all adds up, nothing. The bar is pinned, so it's seen from the start. No re-read button and no "read by" note (Dec 15, 2026): to read it again, go back.
-   Back asks first ("Throw this reading away?"): going back drops the reading and the fixes, and
-   reading the photo again spends another of the day's cloud reads. It lands on the scan page,
-   to scan again; no swipe back, which couldn't ask. Once Done has put it in the bill, Back
-   doesn't ask.
+   Back always asks first ("Throw this reading away?", growing out of the button): going back
+   drops the reading, the fixes and whatever Done put in the bill (who had what included), and
+   the bill is as it was before the scan; reading the photo again spends another of the day's
+   cloud reads. It lands on the scan page, to scan again; no swipe back, which couldn't ask.
    Editing a row scrolls it into view above the pad or keyboard and the bar, here and on the
    split page (`keepsEditedRowVisible`), once they've settled: going from a name to an amount,
-   the pad is the page's keyboard (`padKeyboard`: iOS's own input view, Dec 15, 2026), so going
-   between a name and an amount swaps keyboards like the system's own and Done stays put; a pad
-   in the page's bottom bar animated apart from the keyboard, and Done bounced. A new line starts at 0, and an amount left empty becomes
+   the pad is the page's keyboard (`padKeyboard`: iOS's own input view, Dec 15, 2026, as on the
+   bill form and the split page), so going between a name and an amount swaps keyboards like the
+   system's own; it takes the system keyboard's height (as last seen, remembered), so Done stays
+   put. A pad in the page's bottom bar animated apart from the keyboard, and Done bounced. A new line starts at 0, and an amount left empty becomes
    0, so there's no "no amount" state. Names can't stay empty (Dec 15, 2026, as Reminders does):
    a new line left blank with nothing in it goes away, a renamed line left blank gets its old name
    back, and a blank line with an amount is called "Item 3" (its place in the list; "Extra 1" for
@@ -114,7 +115,7 @@ cloud model the project pays for.
    items. When there's a title, the split page is pushed on top of the review, on its **Items**
    tab, so Back goes to "Look right?" to fix a line (Dec 15, 2026: it used to replace the scan
    pages, and Back went to the amount page). Done again with nothing changed keeps who had what;
-   with a change, it asks before replacing the items. Without a title, the scan pages leave the
+   with a change, the items are replaced. Without a title, the scan pages leave the
    stack, back to the amount page for it. While an amount is being typed on the review page, the
    pad's = key shows as "hide keyboard" whenever there's no sum to work out, so closing the pad
    has its own key and Done only ever moves on. When the photo was the problem (not a receipt, too long for

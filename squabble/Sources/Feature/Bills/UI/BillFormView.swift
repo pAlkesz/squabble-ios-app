@@ -1,6 +1,4 @@
 import SwiftUI
-// The keyboard notification's name only.
-import UIKit
 
 /// Adds or edits a bill, in two pages like a payment: how much and what for, worked out on the
 /// calculator pad, then who paid and how it's split (`BillSplitView`). A new bill is its own
@@ -23,12 +21,10 @@ struct BillFormView: View {
     @State private var isSplitting = false
     @State private var isConfirmingDiscard = false
     @State private var isScanning = false
+    /// The bill as it was before the scan on screen went into it, for throwing the scan away.
+    @State private var draftBeforeScan: BillDraft?
     /// The pad is up for the amount; off while the title has the system keyboard.
     @State private var isTypingAmount: Bool
-    @State private var padHeight: CGFloat = 0
-    /// The page's height with no keyboard up, to tell how far the keyboard reaches.
-    @State private var fullPageSize: CGSize = .zero
-    @State private var isKeyboardUp = false
     @FocusState private var isTitleFocused: Bool
 
     init(draft: BillDraft, group: SquabbleGroup, uid: String, isPushed: Bool = false, onSave: @escaping (Bill, _ isNew: Bool) -> Void) {
@@ -62,11 +58,18 @@ struct BillFormView: View {
     /// to who had what, and back from it is the review again; otherwise the scan pages come off
     /// the stack, back to the amount.
     private func use(_ receipt: ScannedReceipt) -> Bool {
+        if draftBeforeScan == nil { draftBeforeScan = draft }
         draft.apply(receipt)
         isTitleFocused = false
         if draft.canContinue { return true }
         isScanning = false
         return false
+    }
+
+    /// Back from the review: the bill goes back to how it was before the scan.
+    private func discardScan() {
+        if let draftBeforeScan { draft = draftBeforeScan }
+        draftBeforeScan = nil
     }
 
     private var splitPage: some View {
@@ -88,8 +91,8 @@ struct BillFormView: View {
                 ReceiptScanView(
                     currencyCode: draft.currencyCode,
                     currencies: currencies,
-                    replacesItems: !draft.items.isEmpty,
-                    onUse: use
+                    onUse: use,
+                    onDiscard: discardScan
                 ) {
                     AnyView(splitPage)
                 }
@@ -102,29 +105,18 @@ struct BillFormView: View {
             }
     }
 
-    /// The sheet shrinks for the keyboard, carrying anything at its bottom up with it. Read in
-    /// the same layout pass as the shrink (not through state, which lands a beat late), the
-    /// keyboard's reach moves the pad back down and makes room under the button inside the
-    /// keyboard's own animation: the keyboard slides up over the pad, like one keyboard
-    /// replacing another, and the button barely moves.
     private var amountPage: some View {
-        GeometryReader { proxy in
-            amountContent(keyboard: fullPageSize.width == proxy.size.width
-                ? max(0, fullPageSize.height - proxy.size.height)
-                : 0)
-        }
-        .onGeometryChange(for: CGSize.self, of: \.size) { size in
-            // With no keyboard anywhere near, the page is as tall as it gets: take it as it is,
-            // smaller too. A first size measured mid-push (as an edit inside the bill's details)
-            // came out taller than the page and pushed the pad's bottom row off the sheet.
-            if !isKeyboardUp || size.width != fullPageSize.width || size.height > fullPageSize.height {
-                fullPageSize = size
+        amountContent
+            // Only while this page is on top: the pad would otherwise stay up over the next one.
+            .padKeyboard(
+                isActive: isTypingAmount && !isSplitting && !isScanning && !isPickingCurrency,
+                onClose: { isTypingAmount = false }
+            ) {
+                CalculatorPad(showsSeparator: CurrencyPrecision.fractionDigits(for: draft.currencyCode) > 0) { key in
+                    draft.pressAmount(key)
+                }
+                .frame(maxWidth: 560)
             }
-        }
-        // Only to know when the page's height can be trusted again, never to move anything.
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidHideNotification)) { _ in
-            isKeyboardUp = false
-        }
         .navigationTitle(draft.isNew
             ? Text("Add a bill", comment: "Squabble page: button at the bottom that adds a bill.")
             : Text("Edit bill", comment: "Bill form: title when editing."))
@@ -143,7 +135,7 @@ struct BillFormView: View {
         }
     }
 
-    private func amountContent(keyboard: CGFloat) -> some View {
+    private var amountContent: some View {
         ScrollView {
             VStack(spacing: 20) {
                 amountReadout
@@ -167,8 +159,7 @@ struct BillFormView: View {
         // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it.
         .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
         .foregroundStyle(.white)
-        .safeAreaBar(edge: .bottom) { bottomBar(keyboard: keyboard) }
-        .overlay(alignment: .bottom) { pad.offset(y: keyboard) }
+        .safeAreaBar(edge: .bottom) { bottomBar }
     }
 
     private var amountReadout: some View {
@@ -182,10 +173,7 @@ struct BillFormView: View {
         .minimumScaleFactor(0.35)
         .frame(maxWidth: .infinity)
         .contentShape(.rect)
-        .onTapGesture {
-            isTitleFocused = false
-            typeAmount()
-        }
+        .onTapGesture { typeAmount() }
         .accessibilityAddTraits(.isButton)
     }
 
@@ -277,27 +265,15 @@ struct BillFormView: View {
         .onTapGesture { editTitle() }
     }
 
-    /// The keyboard slides up over the pad, which goes once it's covered.
+    /// The keyboard takes over from the pad, which closes itself (`onClose`).
     private func editTitle() {
-        // Before the keyboard moves anything: its notice arrives after the page has shrunk.
-        isKeyboardUp = true
         isTitleFocused = true
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(250))
-            guard isTitleFocused else { return }
-            // Its top row stands a little above the keyboard, so it fades rather than vanish.
-            withAnimation(.easeOut(duration: 0.15)) { isTypingAmount = false }
-        }
     }
 
-    /// The other way round: the pad goes in under the keyboard, which slides away off it.
+    /// The pad takes over from the keyboard; no unfocusing first, which would drop the keyboard
+    /// before the pad comes up.
     private func typeAmount() {
-        guard isTitleFocused else {
-            withAnimation(.snappy) { isTypingAmount = true }
-            return
-        }
         isTypingAmount = true
-        isTitleFocused = false
     }
 
     private func leave() {
@@ -338,7 +314,7 @@ struct BillFormView: View {
         }
     }
 
-    private func bottomBar(keyboard: CGFloat) -> some View {
+    private var bottomBar: some View {
         VStack(spacing: 0) {
             Button {
                 isTitleFocused = false
@@ -349,27 +325,11 @@ struct BillFormView: View {
             .buttonStyle(.squabblePrimary)
             .disabled(!draft.canContinue)
             .padding(.horizontal, 24)
-            // Room for the pad; the sheet itself makes room for the keyboard, which is about
-            // as tall, so the button barely moves as one replaces the other.
-            Color.clear.frame(height: max(0, (isTypingAmount ? padHeight + 14 : 0) - keyboard))
         }
         .padding(.top, 8)
         // Keeps clear air between the button and the keyboard when it's up.
         .padding(.bottom, 12)
         .frame(maxWidth: 560)
-    }
-
-    @ViewBuilder
-    private var pad: some View {
-        if isTypingAmount {
-            CalculatorPad(showsSeparator: CurrencyPrecision.fractionDigits(for: draft.currencyCode) > 0) { key in
-                draft.pressAmount(key)
-            }
-            .frame(maxWidth: 560)
-            .padding(.bottom, 12)
-            .onGeometryChange(for: CGFloat.self, of: { $0.size.height - 12 }) { padHeight = $0 }
-            .transition(.move(edge: .bottom).combined(with: .opacity))
-        }
     }
 
     private func save() {

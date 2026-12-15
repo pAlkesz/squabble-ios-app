@@ -51,6 +51,22 @@ struct BillSplitView: View {
             }
         }
         .safeAreaBar(edge: .bottom) { bottomBar }
+        .padKeyboard(isActive: editing != nil, onClose: { withAnimation(.snappy) { editing = nil } }) {
+            if let editing {
+                CalculatorPad(
+                    showsSeparator: fractionDigits > 0,
+                    closesWithEquals: true,
+                    hasPendingSum: draft.typed(editing)?.hasOperator == true
+                ) { key in
+                    // "=" with nothing to work out closes the pad, and shows as a hide-keyboard key.
+                    if key == .equals, draft.typed(editing)?.hasOperator != true {
+                        withAnimation(.snappy) { self.editing = nil }
+                    } else {
+                        draft.press(key, for: editing)
+                    }
+                }
+            }
+        }
         .onDisappear { editing = nil }
         // Once the pad moves on, a sum is worked out and only its result stays.
         .onChange(of: editing) { left, _ in
@@ -332,21 +348,6 @@ struct BillSplitView: View {
                 .disabled(!draft.canSave)
             }
             .padding(.horizontal, 24)
-            if let editing {
-                CalculatorPad(
-                    showsSeparator: fractionDigits > 0,
-                    closesWithEquals: true,
-                    hasPendingSum: draft.typed(editing)?.hasOperator == true
-                ) { key in
-                    // "=" with nothing to work out closes the pad, and shows as a hide-keyboard key.
-                    if key == .equals, draft.typed(editing)?.hasOperator != true {
-                        withAnimation(.snappy) { self.editing = nil }
-                    } else {
-                        draft.press(key, for: editing)
-                    }
-                }
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
         }
         .padding(.top, 8)
         .padding(.bottom, 12)

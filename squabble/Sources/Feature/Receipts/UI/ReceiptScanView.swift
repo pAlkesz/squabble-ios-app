@@ -13,10 +13,11 @@ struct ReceiptScanView: View {
     let currencyCode: String
     /// Those a bill may be in.
     let currencies: Set<String>
-    /// The bill already has items, so using the scan asks first.
-    var replacesItems = false
-    /// Whether to go on to `next`; if not, the form takes the scan pages off itself.
+    /// Whether to go on to `next`; if not, the form takes the scan pages off itself. A scan
+    /// replaces any items the bill had.
     let onUse: (ScannedReceipt) -> Bool
+    /// Back from the review, thrown away: whatever the scan put in the bill goes with it.
+    let onDiscard: () -> Void
     let next: () -> AnyView
 
     @Injected(\.connectivityMonitor) private var connectivity
@@ -43,7 +44,6 @@ struct ReceiptScanView: View {
     @State private var failure: ReceiptReadError?
     /// Which reader the failure came from.
     @State private var failedReader: ReceiptReaderKind = .cloud
-    @State private var isConfirmingReplace = false
     @State private var isShowingNext = false
     /// The review as last handed over: back on the lines and Done again without a change, the
     /// bill (who had what included) is left as it is.
@@ -97,18 +97,16 @@ struct ReceiptScanView: View {
         ReceiptReviewView(
             review: Binding(get: { review ?? placeholderReview }, set: { review = $0 }),
             onUse: {
-                if review == usedReview { isShowingNext = true }
-                else if replacesItems { isConfirmingReplace = true }
-                else { use() }
+                if review == usedReview { isShowingNext = true } else { use() }
             }
         )
-        // Back throws the reading away, and getting it back means reading the photo again (one of
-        // the day's cloud reads), so it asks first, unless the bill already has it. No swipe back,
-        // which couldn't ask.
+        // Back throws the reading away, and what it put in the bill with it; getting it back means
+        // reading the photo again (one of the day's cloud reads), so it always asks first. No
+        // swipe back, which couldn't ask.
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button {
-                    if review == usedReview { review = nil } else { isConfirmingDiscard = true }
+                    isConfirmingDiscard = true
                 } label: {
                     Image(systemName: "chevron.left")
                 }
@@ -120,6 +118,8 @@ struct ReceiptScanView: View {
                     titleVisibility: .visible
                 ) {
                     Button(role: .destructive) {
+                        usedReview = nil
+                        onDiscard()
                         review = nil
                     } label: {
                         Text("Throw it away", comment: "Receipt review: discards the reading and goes back to the scan page.")
@@ -128,27 +128,11 @@ struct ReceiptScanView: View {
                         Text("Keep checking", comment: "Receipt review: stays on the review page.")
                     }
                 } message: {
-                    Text("Your fixes go with it, and the receipt would have to be read again.", comment: "Receipt review: what going back loses.")
+                    Text("Your fixes and who had what go with it, and the receipt would have to be read again.", comment: "Receipt review: what going back loses.")
                 }
             }
         }
         .navigationDestination(isPresented: $isShowingNext) { next() }
-        .confirmationDialog(
-            Text("Replace the items?", comment: "Bill form: title of the prompt when a new scan would replace items already on the bill."),
-            isPresented: $isConfirmingReplace,
-            titleVisibility: .visible
-        ) {
-            Button(role: .destructive) {
-                use()
-            } label: {
-                Text("Replace them", comment: "Bill form: puts the new scan's items in place of the old ones.")
-            }
-            Button(role: .cancel) {} label: {
-                Text("Keep the old ones", comment: "Bill form: keeps the items already on the bill.")
-            }
-        } message: {
-            Text("This bill already has items, and who had what goes with them.", comment: "Bill form: why replacing the items matters.")
-        }
     }
 
     /// When the photo was the problem: a screen that shows it, over the scan page, in place like
