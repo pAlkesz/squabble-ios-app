@@ -113,23 +113,24 @@ struct ReceiptScanView: View {
                     Image(systemName: "chevron.left")
                 }
                 .accessibilityLabel(Text("Back", comment: "Receipt review: the back button, for VoiceOver."))
+                // On the button, so it grows out of it.
+                .confirmationDialog(
+                    Text("Throw this reading away?", comment: "Receipt review: title of the prompt when going back would discard what was read."),
+                    isPresented: $isConfirmingDiscard,
+                    titleVisibility: .visible
+                ) {
+                    Button(role: .destructive) {
+                        review = nil
+                    } label: {
+                        Text("Throw it away", comment: "Receipt review: discards the reading and goes back to the scan page.")
+                    }
+                    Button(role: .cancel) {} label: {
+                        Text("Keep checking", comment: "Receipt review: stays on the review page.")
+                    }
+                } message: {
+                    Text("Your fixes go with it, and the receipt would have to be read again.", comment: "Receipt review: what going back loses.")
+                }
             }
-        }
-        .confirmationDialog(
-            Text("Throw this reading away?", comment: "Receipt review: title of the prompt when going back would discard what was read."),
-            isPresented: $isConfirmingDiscard,
-            titleVisibility: .visible
-        ) {
-            Button(role: .destructive) {
-                review = nil
-            } label: {
-                Text("Throw it away", comment: "Receipt review: discards the reading and goes back to the scan page.")
-            }
-            Button(role: .cancel) {} label: {
-                Text("Keep checking", comment: "Receipt review: stays on the review page.")
-            }
-        } message: {
-            Text("Your fixes go with it, and the receipt would have to be read again.", comment: "Receipt review: what going back loses.")
         }
         .navigationDestination(isPresented: $isShowingNext) { next() }
         .confirmationDialog(

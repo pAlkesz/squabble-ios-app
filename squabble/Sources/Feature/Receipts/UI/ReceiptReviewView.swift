@@ -14,7 +14,6 @@ struct ReceiptReviewView: View {
     @State private var showsTranslation = true
     /// The row being edited, as it was before: a name left blank goes back to it.
     @State private var rowBeforeEditing: ReceiptReview.Row?
-    @State private var closePadForKeyboard: Task<Void, Never>?
 
     private let appLanguage = AppLanguage.current
 
@@ -54,24 +53,16 @@ struct ReceiptReviewView: View {
         .navigationTitle(Text("Look right?", comment: "Receipt review: title of the page, asking the user to confirm what was read."))
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaBar(edge: .bottom) { bottomBar }
-        // From the pad to a name: the pad stays until the keyboard starts coming up, then goes
-        // with it. Closing it at once dropped Done to the bottom, and the keyboard, a moment
-        // later, pushed it back up.
-        .onChange(of: focusedName) { _, name in
-            guard name != nil, editing != nil else { return }
-            closePadForKeyboard?.cancel()
-            closePadForKeyboard = Task {
-                // A hardware keyboard never shows one.
-                try? await Task.sleep(for: .milliseconds(400))
-                guard !Task.isCancelled else { return }
-                withAnimation(.snappy) { editing = nil }
+        .padKeyboard(isActive: editing != nil, onClose: { withAnimation(.snappy) { editing = nil } }) {
+            if let editing {
+                CalculatorPad(
+                    showsSeparator: CurrencyPrecision.fractionDigits(for: review.currencyCode) > 0,
+                    closesWithEquals: true,
+                    hasPendingSum: expression(of: editing)?.hasOperator == true
+                ) { key in
+                    press(key, on: editing)
+                }
             }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { note in
-            guard editing != nil, focusedName != nil else { return }
-            closePadForKeyboard?.cancel()
-            let duration = (note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double) ?? 0.25
-            withAnimation(.easeOut(duration: max(duration, 0.2))) { editing = nil }
         }
         .onChange(of: editing) { left, _ in
             // Once the pad moves on, a sum is worked out and only its result stays; a blank is 0.
@@ -291,8 +282,8 @@ struct ReceiptReviewView: View {
     private func amountLabel(id: String, expression: AmountExpression, prefix: String, isUnreadable: Bool) -> some View {
         let isEditing = editing == id
         return Button {
-            closePadForKeyboard?.cancel()
-            focusedName = nil
+            // The pad takes over from the keyboard as first responder: no unfocusing first, which
+            // would drop the keyboard before the pad comes up.
             withAnimation(.snappy) { editing = isEditing ? nil : id }
         } label: {
             Group {
@@ -383,16 +374,6 @@ struct ReceiptReviewView: View {
             .buttonStyle(.squabblePrimary)
             .disabled(review.problem != nil)
             .padding(.horizontal, 24)
-            if let editing {
-                CalculatorPad(
-                    showsSeparator: CurrencyPrecision.fractionDigits(for: review.currencyCode) > 0,
-                    closesWithEquals: true,
-                    hasPendingSum: expression(of: editing)?.hasOperator == true
-                ) { key in
-                    press(key, on: editing)
-                }
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
         }
         .padding(.top, 8)
         .padding(.bottom, 12)

@@ -100,8 +100,9 @@ cloud model the project pays for.
    doesn't ask.
    Editing a row scrolls it into view above the pad or keyboard and the bar, here and on the
    split page (`keepsEditedRowVisible`), once they've settled: going from a name to an amount,
-   the keyboard leaves as the pad arrives. The other way, the pad stays until the keyboard starts
-   coming up and goes with it, so Done doesn't drop and bounce back. A new line starts at 0, and an amount left empty becomes
+   the pad is the page's keyboard (`padKeyboard`: iOS's own input view, Dec 15, 2026), so going
+   between a name and an amount swaps keyboards like the system's own and Done stays put; a pad
+   in the page's bottom bar animated apart from the keyboard, and Done bounced. A new line starts at 0, and an amount left empty becomes
    0, so there's no "no amount" state. Names can't stay empty (Dec 15, 2026, as Reminders does):
    a new line left blank with nothing in it goes away, a renamed line left blank gets its old name
    back, and a blank line with an amount is called "Item 3" (its place in the list; "Extra 1" for
@@ -316,6 +317,12 @@ existed show their printed names in it until then.
   before submitting). So declare **Photos or
   Videos**, used for **App Functionality**, not for tracking. The text recognised on the phone
   goes with it, under **Other User Content**. Neither is stored by Squabble.
+
+## Later
+
+- **Everyone claims their own items.** Share the scanned bill to the squabble, and each member
+  ticks what they had on their own phone; the bill is added once every line is claimed. Needs the
+  draft bill in Firestore and live updates, so it waits until the one-phone flow has settled.
 
 ## Open questions
 
