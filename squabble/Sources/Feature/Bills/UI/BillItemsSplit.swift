@@ -22,22 +22,25 @@ struct BillItemsSplit: View {
             if let language = translatedFrom {
                 TranslationSwitch(language: language.isEmpty ? nil : language, showsTranslation: $showsTranslation)
             }
-            Text(verbatim: instruction)
-                .font(.subheadline)
-                .foregroundStyle(.white.opacity(0.7))
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 4)
-                .contentTransition(.opacity)
-            VStack(spacing: 0) {
-                ForEach(Array(lines.enumerated()), id: \.element.id) { index, line in
-                    if index > 0 {
-                        Divider().overlay(.white.opacity(0.08)).padding(.leading, 16)
+            // A footer's note turned upside down: same size, inset and gap as the notes under cards.
+            VStack(spacing: 8) {
+                Text(verbatim: instruction)
+                    .font(.footnote)
+                    .foregroundStyle(.white.opacity(0.7))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .contentTransition(.opacity)
+                VStack(spacing: 0) {
+                    ForEach(Array(lines.enumerated()), id: \.element.id) { index, line in
+                        if index > 0 {
+                            Divider().overlay(.white.opacity(0.08)).padding(.leading, 16)
+                        }
+                        lineView(line)
                     }
-                    lineView(line)
                 }
+                .padding(.vertical, 6)
+                .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
             }
-            .padding(.vertical, 6)
-            .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
 
             if let shares = draft.shares {
                 totals(shares)
