@@ -555,6 +555,35 @@
         }
       }
     },
+    "%lld items" : {
+      "comment" : "Bill split, items: how many items someone has claimed, for VoiceOver.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld items"
+                }
+              }
+            }
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld tétel"
+          }
+        }
+      }
+    },
     "%lld items still need an owner. Somebody ate them." : {
       "comment" : "Bill split, items: how many items nobody has claimed yet.",
       "localizations" : {
@@ -848,6 +877,17 @@
         }
       }
     },
+    "Everyone" : {
+      "comment" : "Bill split, items: an item everyone had.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mindenki"
+          }
+        }
+      }
+    },
     "Everyone else" : {
       "comment" : "People: header above the people who aren't pinned, when some are.",
       "localizations" : {
@@ -855,6 +895,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mindenki más"
+          }
+        }
+      }
+    },
+    "Everyone had it" : {
+      "comment" : "Bill split, items: the button that puts everyone on an item, for VoiceOver.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mindenkié volt"
           }
         }
       }
@@ -1493,6 +1544,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Desszert"
+          }
+        }
+      }
+    },
+    "Tap what %@ had." : {
+      "comment" : "Bill split, items: above the items, when someone else is picked; their name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koppints arra, amit %@ kért."
+          }
+        }
+      }
+    },
+    "Tap what you had." : {
+      "comment" : "Bill split, items: above the items, when the user is picked.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koppints arra, amit te kértél."
           }
         }
       }

@@ -200,6 +200,25 @@ total? (text)
 - A discount is taken off whether or not it's printed with a minus; a rounding goes the way its
   sign says. Each extra has a +/− the user can flip.
 
+## Who had what
+
+The split page's Items tab is person first (Dec 15, 2026, over ticking avatars under every
+item, which looked alike and didn't scale to a 15-person squabble):
+
+- **The people strip** is pinned under the bar (`BillClaimStrip`): every member with avatar and
+  full name (up to two lines; a first word would be the family name in Hungarian), and a count
+  of the items each has. The user is picked to begin with. A line above the items says whose
+  turn it is ("Tap what Anna had.").
+- **A tap on an item** puts the picked person on it, or takes them off; a unit of a line like
+  "2 × Beer" is its own tap. The tick on the row says whether the picked person has it, and the
+  row shows everyone who has it (stacked avatars and names, "Everyone" when it's all of them),
+  or "Who had it?" while nobody does.
+- **Everyone** (the people button on each row) puts the whole squabble on a shared plate, or
+  takes them all off.
+- Items with nobody on them are counted above Add bill, which waits for them.
+- Item names wrap, here and on "Look right?", never cut short.
+- No "who was there" step and no picker sheet per item: both were weighed and dropped.
+
 ## Quantities
 
 - A line with a quantity above 1 becomes **one item per unit** in the bill (`items`, see

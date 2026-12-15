@@ -174,19 +174,28 @@ struct ReceiptReviewView: View {
             Text(verbatim: shown)
                 .strikethrough()
                 .foregroundStyle(.white.opacity(0.4))
-                .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 12)
         }
     }
 
     private func editableName(_ row: ReceiptReview.Row, shown: String, placeholder: Text) -> some View {
         // Only a real edit renames: that drops the translations, as the user's words become the name.
-        TextField(text: Binding(get: { shown }, set: { if $0 != shown { review.setName($0, of: row.id) } }), prompt: placeholder.foregroundStyle(.white.opacity(0.4))) {
+        // Wraps rather than cutting a long name short; Return finishes, as a one-line field's would.
+        TextField(text: Binding(get: { shown }, set: { typed in
+            if typed.contains("\n") {
+                focusedName = nil
+                let single = typed.replacing("\n", with: "")
+                if single != shown { review.setName(single, of: row.id) }
+            } else if typed != shown {
+                review.setName(typed, of: row.id)
+            }
+        }), prompt: placeholder.foregroundStyle(.white.opacity(0.4)), axis: .vertical) {
             placeholder
         }
         .focused($focusedName, equals: row.id)
         .submitLabel(.done)
-        .lineLimit(1)
+        .padding(.vertical, 12)
     }
 
     private func quantityMenu(_ row: ReceiptReview.Row) -> some View {

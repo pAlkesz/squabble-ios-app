@@ -122,8 +122,8 @@ them out.
   Not everyone can be at zero.
 - **Reset** goes back to equally among everyone.
 - **Items** (only on a bill with items, from a scan): each item is split equally among the
-  people who had it, ticked by avatar under each item; Add bill waits until every item has
-  someone. Another tab splits the total its own way and drops the items. Reset unticks them all. Tax and tip are
+  people who had it, picked person first (Dec 15, 2026; receipt-scanning.md, "Who had what");
+  Add bill waits until every item has someone. Another tab splits the total its own way and drops the items. Reset unticks them all. Tax and tip are
   spread proportionally to each person's item subtotal.
   - Tax and tip are whatever the total has beyond the items; a discount is the same thing,
     negative.

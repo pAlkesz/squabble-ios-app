@@ -150,6 +150,12 @@ nonisolated struct BillDraft: Identifiable, Equatable {
         }
     }
 
+    /// Puts all of `people` on an item, or takes them all off when they're all on it already.
+    mutating func toggleEveryone(_ people: [String], onItem itemID: String) {
+        guard let index = items.firstIndex(where: { $0.id == itemID }) else { return }
+        items[index].sharedBy = items[index].sharedBy.isSuperset(of: people) ? [] : Set(people)
+    }
+
     /// How many items have nobody on them.
     var unclaimedItemCount: Int {
         items.count { $0.sharedBy.isEmpty }

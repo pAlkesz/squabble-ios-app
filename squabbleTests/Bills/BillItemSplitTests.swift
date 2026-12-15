@@ -45,6 +45,17 @@ struct BillItemSplitTests {
         #expect(bill.shares.values.reduce(0, +) == bill.totalMinor)
     }
 
+    @Test func everyoneGoesOnAnItemAndOffAgain() {
+        var draft = scannedDraft()
+        let people = ["anna", "bela", "cili"]
+        draft.toggle("bela", onItem: "pizza")
+        draft.toggleEveryone(people, onItem: "pizza")
+        #expect(draft.items.first { $0.id == "pizza" }?.sharedBy == Set(people))
+        draft.toggleEveryone(people, onItem: "pizza")
+        #expect(draft.items.first { $0.id == "pizza" }?.sharedBy.isEmpty == true)
+        #expect(draft.items.first { $0.id == "beer" }?.sharedBy.isEmpty == true)
+    }
+
     @Test func anEditOpensOnItemsAgain() throws {
         var draft = scannedDraft()
         draft.toggle("anna", onItem: "pizza")

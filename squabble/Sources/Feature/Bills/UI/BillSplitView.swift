@@ -11,6 +11,8 @@ struct BillSplitView: View {
     /// Whose value has the pad.
     @State private var editing: String?
     @State private var isPickingPayer = false
+    /// Whose items a tap claims on the Items tab; the user to begin with.
+    @State private var pickedClaimer: String?
     @State private var isTabSwelling = false
     @Namespace private var tabGlass
 
@@ -20,7 +22,7 @@ struct BillSplitView: View {
                 summary
                 tabs
                 if draft.mode == .items {
-                    BillItemsSplit(draft: $draft, group: group, me: me, people: ordered)
+                    BillItemsSplit(draft: $draft, group: group, me: me, people: ordered, selected: claimer)
                 } else {
                     people
                 }
@@ -50,6 +52,11 @@ struct BillSplitView: View {
                 }
             }
         }
+        .safeAreaBar(edge: .top) {
+            if draft.mode == .items {
+                BillClaimStrip(group: group, me: me, people: ordered, items: draft.items, selected: Binding(get: { claimer }, set: { pickedClaimer = $0 }))
+            }
+        }
         .safeAreaBar(edge: .bottom) { bottomBar }
         .padKeyboard(isActive: editing != nil, onClose: { withAnimation(.snappy) { editing = nil } }) {
             if let editing {
@@ -72,6 +79,11 @@ struct BillSplitView: View {
         .onChange(of: editing) { left, _ in
             if let left, draft.typed(left)?.hasOperator == true { draft.press(.equals, for: left) }
         }
+    }
+
+    private var claimer: String {
+        if let pickedClaimer, ordered.contains(pickedClaimer) { return pickedClaimer }
+        return ordered.contains(me) ? me : ordered.first ?? me
     }
 
     // MARK: - Summary
