@@ -467,6 +467,17 @@
       "comment" : "Not shown on its own: runs two styled texts together.",
       "shouldTranslate" : false
     },
+    "%@, %@ and %lld others" : {
+      "comment" : "Bill split, items: who had an item, when it's many people; two names, then how many more (always 2 or more).",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@ és még %3$lld ember"
+          }
+        }
+      }
+    },
     "%@, I wrote a strongly worded haiku about this." : {
       "comment" : "Reminder line, fourth or later nudge; the name of who owes.",
       "localizations" : {
@@ -884,6 +895,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mindenki"
+          }
+        }
+      }
+    },
+    "Everyone but %@" : {
+      "comment" : "Bill split, items: an item all but one or two people had; their names.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mindenki, csak %@ nem"
           }
         }
       }

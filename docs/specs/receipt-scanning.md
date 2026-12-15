@@ -211,8 +211,9 @@ item, which looked alike and didn't scale to a 15-person squabble):
   turn it is ("Tap what Anna had.").
 - **A tap on an item** puts the picked person on it, or takes them off; a unit of a line like
   "2 × Beer" is its own tap. The tick on the row says whether the picked person has it, and the
-  row shows everyone who has it (stacked avatars and names, "Everyone" when it's all of them),
-  or "Who had it?" while nobody does.
+  row shows who has it on one short line however big the squabble (`ClaimerSummary`): up to
+  three avatars and a "+N" circle, then "Everyone", "Everyone but you" (one or two missing), up
+  to three names, or two names "and 5 others"; "Who had it?" while nobody does.
 - **Everyone** (the people button on each row) puts the whole squabble on a shared plate, or
   takes them all off.
 - Items with nobody on them are counted above Add bill, which waits for them.

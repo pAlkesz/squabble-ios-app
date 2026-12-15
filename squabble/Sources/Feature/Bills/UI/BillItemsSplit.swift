@@ -149,6 +149,8 @@ struct BillItemsSplit: View {
         .accessibilityAddTraits(isMine ? .isSelected : [])
     }
 
+    private static let maxAvatars = 3
+
     @ViewBuilder
     private func claimers(_ item: BillItem) -> some View {
         let owners = people.filter(item.sharedBy.contains)
@@ -159,17 +161,29 @@ struct BillItemsSplit: View {
         } else {
             HStack(spacing: 8) {
                 HStack(spacing: -8) {
-                    ForEach(owners.prefix(4), id: \.self) { uid in
+                    ForEach(owners.prefix(Self.maxAvatars), id: \.self) { uid in
                         AvatarView(BillText.avatar(of: uid, in: group), size: 24)
                             .overlay { Circle().strokeBorder(Color.backdropDeep, lineWidth: 1.5) }
                             .transition(.scale.combined(with: .opacity))
                     }
+                    if owners.count > Self.maxAvatars {
+                        Text(verbatim: "+\(owners.count - Self.maxAvatars)")
+                            .font(.caption2.weight(.bold))
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .padding(.horizontal, 2)
+                            .frame(width: 24, height: 24)
+                            .background(Color(white: 0.3), in: .circle)
+                            .overlay { Circle().strokeBorder(Color.backdropDeep, lineWidth: 1.5) }
+                            .transition(.scale.combined(with: .opacity))
+                    }
                 }
-                Text(verbatim: owners.count == people.count && people.count > 1
-                    ? String(localized: "Everyone", comment: "Bill split, items: an item everyone had.")
-                    : owners.map { BillText.name(of: $0, in: group, me: me) }.formatted(.list(type: .and)))
+                .accessibilityHidden(true)
+                Text(verbatim: ClaimerSummary(owners: owners, people: people).text(in: group, me: me))
                     .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.8))
+
             }
         }
     }
