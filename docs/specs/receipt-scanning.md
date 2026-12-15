@@ -102,8 +102,9 @@ cloud model the project pays for.
    split page (`keepsEditedRowVisible`), once they've settled: going from a name to an amount,
    the pad is the page's keyboard (`padKeyboard`: iOS's own input view, Dec 15, 2026, as on the
    bill form and the split page), so going between a name and an amount swaps keyboards like the
-   system's own; it takes the system keyboard's height (as last seen, remembered), so Done stays
-   put. A pad in the page's bottom bar animated apart from the keyboard, and Done bounced. A new line starts at 0, and an amount left empty becomes
+   system's own, and Done moves only by the difference in height, in one go. A pad in the page's
+   bottom bar animated apart from the keyboard, and Done bounced; a pad squeezed to the system
+   keyboard's height had its glass keys stick out, so it keeps its own. A new line starts at 0, and an amount left empty becomes
    0, so there's no "no amount" state. Names can't stay empty (Dec 15, 2026, as Reminders does):
    a new line left blank with nothing in it goes away, a renamed line left blank gets its old name
    back, and a blank line with an amount is called "Item 3" (its place in the list; "Extra 1" for

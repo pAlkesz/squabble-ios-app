@@ -175,8 +175,8 @@ normally), in two pages, after Revolut's (Nov 30,
    goes, a sum collapses to its result; so does a person's on the split page when the pad
    moves on. Below it a **currency chip** (flag, code) pushes the currency list, and the title
    field ("What was it for?", the system keyboard, with a clear button). The pad is shown as the
-   page's keyboard (`padKeyboard`, iOS's own input view, at the system keyboard's height), so
-   moving between the two swaps keyboards like the system's own and Continue stays put; the
+   page's keyboard (`padKeyboard`, iOS's own input view, at its own height), so moving between
+   the two swaps keyboards like the system's own and Continue moves only by the difference; the
    split page's pad works the same way.
    **Continue** needs an amount and a title. With anything entered, ✕ asks first ("Discard
    this bill?"). The confirmation dialog delays the sheet's closing until it has gone; a menu
