@@ -63,16 +63,55 @@ struct ReceiptReviewTests {
         #expect(review.billTotal == review.sum)
     }
 
-    @Test func anUnreadableAmountBlocksUntilFixed() throws {
+    @Test func anUnreadableAmountIsZeroAndShowsAsTheGap() throws {
         var scan = dinner
         scan.lines[0].amount = "??"
         var review = review(scan)
-        #expect(review.problem == .unreadable(1))
-        #expect(review.makeReceipt() == nil)
+        #expect(review.problem == nil)
+        #expect(review.unreadableCount == 0)
+        #expect(review.addsUp == false)
         let id = try #require(review.lines.first?.id)
         "2990".forEach { review.press(.digit($0.wholeNumberValue ?? 0), on: id) }
-        #expect(review.problem == nil)
+        #expect(review.addsUp)
         #expect(review.editedRowCount == 1)
+    }
+
+    @Test func anAmountLeftBlankOrImpossibleIsZero() throws {
+        var review = review(dinner)
+        let id = try #require(review.lines.first?.id)
+        for _ in 0..<10 { review.press(.delete, on: id) }
+        review.settleAmount(of: id)
+        #expect(review.lines.first?.amount.value == 0)
+        review.press(.digit(5), on: id)
+        review.press(.operation(.dividedBy), on: id)
+        review.press(.digit(0), on: id)
+        review.settleAmount(of: id)
+        #expect(review.lines.first?.amount.value == 0)
+    }
+
+    @Test func aNewLineStartsAtZeroAndGoesIfLeftBlank() {
+        var review = review(dinner)
+        let id = review.addLine()
+        #expect(review.row(id)?.amount.value == 0)
+        review.settleName(of: id, before: review.row(id))
+        #expect(review.row(id) == nil)
+    }
+
+    @Test func aBlankNameWithAnAmountIsNumbered() {
+        var review = review(dinner)
+        let id = review.addLine()
+        let before = review.row(id)
+        review.press(.digit(7), on: id)
+        review.settleName(of: id, before: before)
+        #expect(review.row(id)?.name == "Item 3")
+    }
+
+    @Test func aNameClearedGetsItsOldNameBack() throws {
+        var review = review(dinner)
+        let row = try #require(review.lines.first)
+        review.setName("", of: row.id)
+        review.settleName(of: row.id, before: row)
+        #expect(review.row(row.id)?.name == row.name)
     }
 
     @Test func anUnknownCurrencyFallsBack() {

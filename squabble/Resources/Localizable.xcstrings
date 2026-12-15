@@ -899,6 +899,17 @@
         }
       }
     },
+    "Extra %lld" : {
+      "comment" : "Receipt review: the name an extra gets when it's left blank.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld. extra"
+          }
+        }
+      }
+    },
     "Extras" : {
       "comment" : "Receipt review: header above service charge, tip, discounts and rounding.",
       "localizations" : {
@@ -1049,6 +1060,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tétel"
+          }
+        }
+      }
+    },
+    "Item %lld" : {
+      "comment" : "Receipt review: the name a line gets when it's left blank.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld. tétel"
           }
         }
       }

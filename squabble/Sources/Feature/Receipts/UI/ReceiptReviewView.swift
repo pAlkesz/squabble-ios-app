@@ -11,6 +11,8 @@ struct ReceiptReviewView: View {
     @State private var editing: String?
     @FocusState private var focusedName: String?
     @State private var showsTranslation = true
+    /// The row being edited, as it was before: a name left blank goes back to it.
+    @State private var rowBeforeEditing: ReceiptReview.Row?
 
     private static let totalID = "total"
     private let appLanguage = AppLanguage.current
@@ -46,6 +48,7 @@ struct ReceiptReviewView: View {
         }
         .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
         .scrollDismissesKeyboard(.interactively)
+        .keepsEditedRowVisible(editing ?? focusedName)
         .foregroundStyle(.white)
         .navigationTitle(Text("Look right?", comment: "Receipt review: title of the page, asking the user to confirm what was read."))
         .navigationBarTitleDisplayMode(.inline)
@@ -54,13 +57,22 @@ struct ReceiptReviewView: View {
             if name != nil { withAnimation(.snappy) { editing = nil } }
         }
         .onChange(of: editing) { left, _ in
-            // Once the pad moves on, a sum is worked out and only its result stays.
-            guard let left else { return }
-            if left == Self.totalID {
-                if review.total.hasOperator { review.pressTotal(.equals) }
-            } else if (review.lines + review.extras).first(where: { $0.id == left })?.amount.hasOperator == true {
-                review.press(.equals, on: left)
+            // Once the pad moves on, a sum is worked out and only its result stays; a blank is 0.
+            if let left {
+                if left == Self.totalID {
+                    if review.total.hasOperator { review.pressTotal(.equals) }
+                } else {
+                    review.settleAmount(of: left)
+                }
             }
+        }
+        // A row is left once neither its name nor its amount is being edited: moving from a new
+        // line's name to its amount doesn't count.
+        .onChange(of: focusedName ?? editing) { left, now in
+            if let left, left != Self.totalID {
+                withAnimation(.snappy) { review.settleName(of: left, before: rowBeforeEditing) }
+            }
+            rowBeforeEditing = now.flatMap(review.row)
         }
     }
 
@@ -104,6 +116,7 @@ struct ReceiptReviewView: View {
         .padding(.leading, 12)
         .padding(.trailing, 16)
         .frame(minHeight: 52)
+        .editableRow(row.id)
         .contextMenu { deleteButton(row) }
     }
 
@@ -130,6 +143,7 @@ struct ReceiptReviewView: View {
         .padding(.leading, 12)
         .padding(.trailing, 16)
         .frame(minHeight: 52)
+        .editableRow(row.id)
         .contextMenu { deleteButton(row) }
     }
 
@@ -242,6 +256,7 @@ struct ReceiptReviewView: View {
         }
         .padding(.horizontal, 16)
         .frame(minHeight: 52)
+        .editableRow(Self.totalID)
     }
 
     /// What the bill comes to once the crossed-out lines are taken off the receipt's total.

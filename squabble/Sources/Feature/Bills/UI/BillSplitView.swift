@@ -32,6 +32,7 @@ struct BillSplitView: View {
         }
         // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it.
         .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
+        .keepsEditedRowVisible(editing)
         .foregroundStyle(.white)
         .navigationTitle(Text("Split bill", comment: "Bill form: title of the page that splits the bill."))
         .navigationBarTitleDisplayMode(.inline)
@@ -208,6 +209,7 @@ struct BillSplitView: View {
         }
         .padding(.horizontal, 16)
         .frame(minHeight: 72)
+        .editableRow(uid)
     }
 
     private func valueButton(_ uid: String) -> some View {
@@ -331,8 +333,12 @@ struct BillSplitView: View {
             }
             .padding(.horizontal, 24)
             if let editing {
-                CalculatorPad(showsSeparator: fractionDigits > 0) { key in
-                    // "=" with nothing to work out closes the pad, as Done would.
+                CalculatorPad(
+                    showsSeparator: fractionDigits > 0,
+                    closesWithEquals: true,
+                    hasPendingSum: draft.typed(editing)?.hasOperator == true
+                ) { key in
+                    // "=" with nothing to work out closes the pad, and shows as a hide-keyboard key.
                     if key == .equals, draft.typed(editing)?.hasOperator != true {
                         withAnimation(.snappy) { self.editing = nil }
                     } else {

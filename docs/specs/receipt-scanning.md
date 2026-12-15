@@ -89,9 +89,15 @@ cloud model the project pays for.
    stays in its long-press menu (Dec 15, 2026). Then the line's category icon (see "Categories")
    and its quantity as a chip ("2×", in the accent; a single one shows no chip beside an icon, so
    the name keeps its room), both opening the quantity menu, as the Items tab writes "2 × Beer". When
-   something's off (amounts it couldn't read, lines that don't add up to the total, nothing to
+   something's off (lines that don't add up to the total, nothing to
    split, too big for a bill), a line says so right above Done, the way the split page says what
    stops a bill; when it all adds up, nothing. The bar is pinned, so it's seen from the start. No re-read button and no "read by" note (Dec 15, 2026): to read it again, go back.
+   Editing a row scrolls it into view above the pad or keyboard and the bar, here and on the
+   split page (`keepsEditedRowVisible`). A new line starts at 0, and an amount left empty becomes
+   0, so there's no "no amount" state. Names can't stay empty (Dec 15, 2026, as Reminders does):
+   a new line left blank with nothing in it goes away, a renamed line left blank gets its old name
+   back, and a blank line with an amount is called "Item 3" (its place in the list; "Extra 1" for
+   an extra).
 5. **Done** fills the bill form: the total, a title (the shop's name if one was read; without
    one, what kind of place it is, in the reader's language, like "Greek restaurant"; the cloud
    reader drops notes like "(name not clearly legible)"), the
@@ -179,7 +185,7 @@ total? (text)
 - Amounts are text, like "1 490" or "12,50". The app parses them with the receipt's currency
   precision (`ReceiptAmount`): with decimals, the last mark is the decimal one unless three
   digits follow it ("1.490" is a thousand and more); forints have none. A line it can't parse
-  gets marked on the review page, not dropped.
+  is kept at 0, so the gap shows in the total check, not dropped.
 - A discount is taken off whether or not it's printed with a minus; a rounding goes the way its
   sign says. Each extra has a +/− the user can flip.
 
@@ -202,7 +208,6 @@ total? (text)
   says so, adding that swapped names add up too. If they don't, it says by how much ("I'm
   340 Ft off"). Pointing at the likely line was dropped: no rule was reliable enough.
 - **No total read:** the sum becomes the total, and the review page says so.
-- An amount that couldn't be read does block "Done" until it's fixed or the line removed.
 - Not adding up doesn't block anything: the user can fix it or go ahead anyway. The bill form's
   total is then the receipt's total, and **By item** spreads the difference like tax or tip
   ([Bills](bills.md#modes)).

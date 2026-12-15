@@ -54,6 +54,12 @@ nonisolated struct ReceiptReview: Equatable {
             guard let value = ReceiptAmount.parse(text, fractionDigits: digits) else { return AmountExpression(fractionDigits: digits) }
             return AmountExpression(value: abs(value), fractionDigits: digits)
         }
+        // A row's amount that couldn't be read is 0, never blank: the gap to the total says
+        // something's missing, and there's nothing to fill in before going on.
+        func rowAmount(_ text: String) -> AmountExpression {
+            let read = expression(text)
+            return read.isEmpty ? AmountExpression(value: 0, fractionDigits: digits) : read
+        }
         currencyCode = code
         language = scan.language
         title = [scan.merchant, scan.place?[appLanguage]]
@@ -65,7 +71,7 @@ nonisolated struct ReceiptReview: Equatable {
                 id: makeID(),
                 name: Self.cleaned(line.name),
                 quantity: min(max(line.quantity, 1), Self.maxQuantity),
-                amount: expression(line.amount),
+                amount: rowAmount(line.amount),
                 translations: Self.cleaned(line.translations),
                 category: line.category.map { ItemCategory(rawValue: $0) ?? .other }
             )
@@ -76,7 +82,7 @@ nonisolated struct ReceiptReview: Equatable {
                 id: makeID(),
                 name: Self.cleaned(extra.label),
                 quantity: 1,
-                amount: expression(extra.amount),
+                amount: rowAmount(extra.amount),
                 kind: extra.kind,
                 // A discount comes off whether or not it's printed with a minus.
                 isDeduction: (value.map { $0 < 0 } ?? false) || extra.kind == .discount,
@@ -122,6 +128,42 @@ nonisolated struct ReceiptReview: Equatable {
         total.press(key)
     }
 
+    /// The pad has moved on from a row: a sum is worked out, and anything that isn't an amount
+    /// (left blank, or a sum that can't be worked out) is 0.
+    mutating func settleAmount(of id: String) {
+        update(id) { row in
+            if row.amount.hasOperator { row.amount.press(.equals) }
+            if row.amount.value == nil { row.amount = AmountExpression(value: 0, fractionDigits: row.amount.fractionDigits) }
+        }
+    }
+
+    /// The name field has lost focus. A blank isn't a name: a line that was named gets its name
+    /// back (translations included), a new line with nothing on it goes, as in Reminders, and
+    /// one with an amount is "Item 3".
+    mutating func settleName(of id: String, before: Row?) {
+        guard let index = lines.firstIndex(where: { $0.id == id }) ?? extras.firstIndex(where: { $0.id == id }) else { return }
+        let isLine = lines.contains { $0.id == id }
+        let row = isLine ? lines[index] : extras[index]
+        guard row.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        if let before, !before.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            update(id) {
+                $0.name = before.name
+                $0.translations = before.translations
+            }
+        } else if (minorUnits(of: row) ?? 0) == 0 {
+            remove(id)
+        } else {
+            let name = isLine
+                ? String(localized: "Item \(index + 1)", comment: "Receipt review: the name a line gets when it's left blank.")
+                : String(localized: "Extra \(index + 1)", comment: "Receipt review: the name an extra gets when it's left blank.")
+            update(id) { $0.name = name }
+        }
+    }
+
+    func row(_ id: String) -> Row? {
+        (lines + extras).first { $0.id == id }
+    }
+
     mutating func toggleIncluded(of id: String) {
         update(id) { $0.isIncluded.toggle() }
     }
@@ -138,7 +180,7 @@ nonisolated struct ReceiptReview: Equatable {
     /// An empty item line at the end; returns its id.
     @discardableResult
     mutating func addLine(id: String = UUID().uuidString) -> String {
-        lines.append(Row(id: id, name: "", quantity: 1, amount: AmountExpression(fractionDigits: fractionDigits)))
+        lines.append(Row(id: id, name: "", quantity: 1, amount: AmountExpression(value: 0, fractionDigits: fractionDigits)))
         return id
     }
 
