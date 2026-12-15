@@ -48,6 +48,7 @@ struct ReceiptScanView: View {
     /// The review as last handed over: back on the lines and Done again without a change, the
     /// bill (who had what included) is left as it is.
     @State private var usedReview: ReceiptReview?
+    @State private var isConfirmingDiscard = false
     /// The photo as taken, before it's prepared for a reader: preparing it can be what fails.
     @State private var photos: [Data] = []
     /// Shown on the failure screen, so the user sees what the reader saw.
@@ -60,7 +61,7 @@ struct ReceiptScanView: View {
         readingCover(failureAlert(failureCover(choosePage), isActive: review == nil && !isShowingFailureScreen))
             .background { Color.backdropDeep.ignoresSafeArea() }
             .navigationDestination(item: reviewBinding) { _ in
-                readingCover(failureAlert(reviewPage, isActive: review != nil))
+                readingCover(failureAlert(reviewPage, isActive: review != nil), hasOwnBackButton: true)
                     .background { Color.backdropDeep.ignoresSafeArea() }
             }
             .fullScreenCover(isPresented: $isScanningWithCamera) {
@@ -101,6 +102,35 @@ struct ReceiptScanView: View {
                 else { use() }
             }
         )
+        // Back throws the reading away, and getting it back means reading the photo again (one of
+        // the day's cloud reads), so it asks first, unless the bill already has it. No swipe back,
+        // which couldn't ask.
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button {
+                    if review == usedReview { review = nil } else { isConfirmingDiscard = true }
+                } label: {
+                    Image(systemName: "chevron.left")
+                }
+                .accessibilityLabel(Text("Back", comment: "Receipt review: the back button, for VoiceOver."))
+            }
+        }
+        .confirmationDialog(
+            Text("Throw this reading away?", comment: "Receipt review: title of the prompt when going back would discard what was read."),
+            isPresented: $isConfirmingDiscard,
+            titleVisibility: .visible
+        ) {
+            Button(role: .destructive) {
+                review = nil
+            } label: {
+                Text("Throw it away", comment: "Receipt review: discards the reading and goes back to the scan page.")
+            }
+            Button(role: .cancel) {} label: {
+                Text("Keep checking", comment: "Receipt review: stays on the review page.")
+            }
+        } message: {
+            Text("Your fixes go with it, and the receipt would have to be read again.", comment: "Receipt review: what going back loses.")
+        }
         .navigationDestination(isPresented: $isShowingNext) { next() }
         .confirmationDialog(
             Text("Replace the items?", comment: "Bill form: title of the prompt when a new scan would replace items already on the bill."),
@@ -244,7 +274,7 @@ struct ReceiptScanView: View {
     }
 
     /// While a receipt is read, over whichever page started it, with no way back but Cancel.
-    private func readingCover(_ content: some View) -> some View {
+    private func readingCover(_ content: some View, hasOwnBackButton: Bool = false) -> some View {
         content
             .overlay {
                 // Fades in; leaves at once, so the failure screen or the review takes over without
@@ -257,7 +287,7 @@ struct ReceiptScanView: View {
                 }
                 .animation(.easeOut(duration: 0.3), value: reading != nil)
             }
-            .navigationBarBackButtonHidden(reading != nil)
+            .navigationBarBackButtonHidden(reading != nil || hasOwnBackButton)
     }
 
     /// On the page in front only: the review page's retry can fail too, and an alert from a page

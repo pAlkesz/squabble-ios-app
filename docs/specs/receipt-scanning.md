@@ -94,9 +94,14 @@ cloud model the project pays for.
    the name keeps its room), both opening the quantity menu, as the Items tab writes "2 × Beer". When
    something's off (nothing to split, too big for a bill), a line says so right above Done, the way the split page says what
    stops a bill; when it all adds up, nothing. The bar is pinned, so it's seen from the start. No re-read button and no "read by" note (Dec 15, 2026): to read it again, go back.
+   Back asks first ("Throw this reading away?"): going back drops the reading and the fixes, and
+   reading the photo again spends another of the day's cloud reads. It lands on the scan page,
+   to scan again; no swipe back, which couldn't ask. Once Done has put it in the bill, Back
+   doesn't ask.
    Editing a row scrolls it into view above the pad or keyboard and the bar, here and on the
    split page (`keepsEditedRowVisible`), once they've settled: going from a name to an amount,
-   the keyboard leaves as the pad arrives. A new line starts at 0, and an amount left empty becomes
+   the keyboard leaves as the pad arrives. The other way, the pad stays until the keyboard starts
+   coming up and goes with it, so Done doesn't drop and bounce back. A new line starts at 0, and an amount left empty becomes
    0, so there's no "no amount" state. Names can't stay empty (Dec 15, 2026, as Reminders does):
    a new line left blank with nothing in it goes away, a renamed line left blank gets its old name
    back, and a blank line with an amount is called "Item 3" (its place in the list; "Extra 1" for

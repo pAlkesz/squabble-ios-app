@@ -1046,6 +1046,17 @@
         }
       }
     },
+    "Keep checking" : {
+      "comment" : "Receipt review: stays on the review page.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inkább átnézem"
+          }
+        }
+      }
+    },
     "Keep the old ones" : {
       "comment" : "Bill form: keeps the items already on the bill.",
       "localizations" : {
@@ -1629,6 +1640,28 @@
         }
       }
     },
+    "Throw it away" : {
+      "comment" : "Receipt review: discards the reading and goes back to the scan page.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kidobom"
+          }
+        }
+      }
+    },
+    "Throw this reading away?" : {
+      "comment" : "Receipt review: title of the prompt when going back would discard what was read.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kidobod a beolvasást?"
+          }
+        }
+      }
+    },
     "To pay" : {
       "comment" : "Receipt review: label of the total, what the ticked lines come to.",
       "localizations" : {
@@ -1768,6 +1801,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Te és %@"
+          }
+        }
+      }
+    },
+    "Your fixes go with it, and the receipt would have to be read again." : {
+      "comment" : "Receipt review: what going back loses.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A javításaid is mennek vele, és a blokkot újra be kell olvasni."
           }
         }
       }
