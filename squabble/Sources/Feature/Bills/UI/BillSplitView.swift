@@ -14,17 +14,22 @@ struct BillSplitView: View {
     /// Whose items a tap claims on the Items tab; the user to begin with.
     @State private var pickedClaimer: String?
     @State private var isTabSwelling = false
+    /// Where the people strip starts in the content, and whether scrolling has stuck it under the bar.
+    @State private var stripTop: CGFloat = .infinity
+    @State private var isStripStuck = false
     @Namespace private var tabGlass
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 16) {
+            LazyVStack(spacing: 16, pinnedViews: .sectionHeaders) {
                 summary
                 tabs
                 if draft.mode == .items {
-                    BillClaimStrip(group: group, me: me, people: ordered, items: draft.items, selected: Binding(get: { claimer }, set: { pickedClaimer = $0 }))
-                        .padding(.horizontal, -16)
-                    BillItemsSplit(draft: $draft, group: group, me: me, people: ordered, selected: claimer)
+                    Section {
+                        BillItemsSplit(draft: $draft, group: group, me: me, people: ordered, selected: claimer)
+                    } header: {
+                        claimStrip
+                    }
                 } else {
                     people
                 }
@@ -33,6 +38,12 @@ struct BillSplitView: View {
             .padding(.bottom, 16)
             .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
+            .coordinateSpace(.named(Self.content))
+        }
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top > stripTop
+        } action: { _, stuck in
+            withAnimation(.easeOut(duration: 0.15)) { isStripStuck = stuck }
         }
         // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it.
         .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
@@ -76,6 +87,35 @@ struct BillSplitView: View {
         .onChange(of: editing) { left, _ in
             if let left, draft.typed(left)?.hasOperator == true { draft.press(.equals, for: left) }
         }
+    }
+
+    private static let content = "billSplitContent"
+
+    /// Sticks under the bar once scrolled past, so whose turn it is stays in reach on a long receipt.
+    private var claimStrip: some View {
+        BillClaimStrip(group: group, me: me, people: ordered, items: draft.items, selected: Binding(get: { claimer }, set: { pickedClaimer = $0 }))
+            .padding(.horizontal, -16)
+            .padding(.bottom, 4)
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.frame(in: .named(Self.content)).minY
+            } action: { top in
+                // Measured while it sits in place: once stuck, its frame follows the scroll.
+                if !isStripStuck { stripTop = top }
+            }
+            .background {
+                // Only while stuck, reaching up under the bar: the items scroll beneath it.
+                if isStripStuck {
+                    VStack(spacing: 0) {
+                        Color.backdropDeep
+                        LinearGradient(colors: [.backdropDeep, .backdropDeep.opacity(0)], startPoint: .top, endPoint: .bottom)
+                            .frame(height: 16)
+                    }
+                    .padding(.horizontal, -16)
+                    .padding(.top, -200)
+                    .padding(.bottom, -16)
+                    .transition(.opacity)
+                }
+            }
     }
 
     private var claimer: String {
