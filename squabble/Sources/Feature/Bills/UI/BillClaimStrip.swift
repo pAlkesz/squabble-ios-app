@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The Items tab's people, pinned under the bar: pick someone, then tap what they had
+/// The Items tab's people, right under the tabs: pick someone, then tap what they had
 /// (docs/specs/receipt-scanning.md, "Who had what"). Name under every avatar, so look-alike
 /// pictures can't be mixed up, and a count of what each has claimed so far.
 struct BillClaimStrip: View {
@@ -19,22 +19,12 @@ struct BillClaimStrip: View {
                     }
                 }
                 .padding(.horizontal, 12)
-                .padding(.vertical, 6)
+                .padding(.vertical, 2)
             }
             .scrollIndicators(.hidden)
             .onChange(of: selected) { _, uid in
                 withAnimation(.snappy) { proxy.scrollTo(uid, anchor: .center) }
             }
-        }
-        // The items scroll under it: the bar's soft edge alone left them showing through the names.
-        .background {
-            VStack(spacing: 0) {
-                Color.backdropDeep
-                LinearGradient(colors: [.backdropDeep, .backdropDeep.opacity(0)], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 16)
-            }
-            .padding(.bottom, -16)
-            .ignoresSafeArea(edges: .top)
         }
         .sensoryFeedback(.selection, trigger: selected)
     }

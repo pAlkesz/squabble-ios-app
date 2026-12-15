@@ -22,6 +22,8 @@ struct BillSplitView: View {
                 summary
                 tabs
                 if draft.mode == .items {
+                    BillClaimStrip(group: group, me: me, people: ordered, items: draft.items, selected: Binding(get: { claimer }, set: { pickedClaimer = $0 }))
+                        .padding(.horizontal, -16)
                     BillItemsSplit(draft: $draft, group: group, me: me, people: ordered, selected: claimer)
                 } else {
                     people
@@ -50,11 +52,6 @@ struct BillSplitView: View {
                         Text("Reset", comment: "Bill split: button that goes back to splitting equally among everyone.")
                     }
                 }
-            }
-        }
-        .safeAreaBar(edge: .top) {
-            if draft.mode == .items {
-                BillClaimStrip(group: group, me: me, people: ordered, items: draft.items, selected: Binding(get: { claimer }, set: { pickedClaimer = $0 }))
             }
         }
         .safeAreaBar(edge: .bottom) { bottomBar }

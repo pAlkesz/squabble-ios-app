@@ -205,7 +205,7 @@ total? (text)
 The split page's Items tab is person first (Dec 15, 2026, over ticking avatars under every
 item, which looked alike and didn't scale to a 15-person squabble):
 
-- **The people strip** is pinned under the bar (`BillClaimStrip`): every member with avatar and
+- **The people strip** sits right under the tabs, only on Items (`BillClaimStrip`; pinned under the bar at first, Dec 15, but it read as part of the whole page): every member with avatar and
   full name (up to two lines; a first word would be the family name in Hungarian), and a count
   of the items each has. The user is picked to begin with. A line above the items says whose
   turn it is ("Tap what Anna had.").
