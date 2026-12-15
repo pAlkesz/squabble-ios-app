@@ -358,7 +358,11 @@ struct ReceiptReviewView: View {
             .disabled(review.problem != nil)
             .padding(.horizontal, 24)
             if let editing {
-                CalculatorPad(showsSeparator: CurrencyPrecision.fractionDigits(for: review.currencyCode) > 0) { key in
+                CalculatorPad(
+                    showsSeparator: CurrencyPrecision.fractionDigits(for: review.currencyCode) > 0,
+                    closesWithEquals: true,
+                    hasPendingSum: expression(of: editing)?.hasOperator == true
+                ) { key in
                     press(key, on: editing)
                 }
                 .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -370,10 +374,13 @@ struct ReceiptReviewView: View {
         .animation(.snappy, value: hint)
     }
 
+    private func expression(of id: String) -> AmountExpression? {
+        id == Self.totalID ? review.total : (review.lines + review.extras).first { $0.id == id }?.amount
+    }
+
     private func press(_ key: AmountExpression.Key, on id: String) {
-        let expression = id == Self.totalID ? review.total : (review.lines + review.extras).first { $0.id == id }?.amount
-        // "=" with nothing to work out closes the pad, as Done would.
-        if key == .equals, expression?.hasOperator != true {
+        // "=" with nothing to work out closes the pad, and shows as a hide-keyboard key.
+        if key == .equals, expression(of: id)?.hasOperator != true {
             withAnimation(.snappy) { editing = nil }
         } else if id == Self.totalID {
             review.pressTotal(key)

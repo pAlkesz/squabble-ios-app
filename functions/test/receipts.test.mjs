@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { test } from "node:test";
 
 const require = createRequire(import.meta.url);
-const { cleanScan, nextCount, parseRequest, utcDay } = require("../lib/receipts.js");
+const { cleanScan, merchantName, nextCount, parseRequest, utcDay } = require("../lib/receipts.js");
 
 test("ten scans a day, counted from zero each UTC day", () => {
   assert.equal(nextCount(undefined, "2026-12-11"), 1);
@@ -32,6 +32,7 @@ test("a model's answer is kept to the expected shape", () => {
   });
   assert.deepEqual(scan, {
     merchant: null,
+    place: {},
     currency: "HUF",
     language: null,
     lines: [{ name: "Sör", quantity: 3, amount: "4 470", category: "other", translations: {} }, { name: "Sajt", quantity: 1, amount: "1 200", category: "other", translations: {} }],
@@ -68,4 +69,17 @@ test("a line's category is one of the list, else other", () => {
     extras: [],
   });
   assert.deepEqual(scan.lines.map((line) => line.category), ["alcohol", "other"]);
+});
+
+test("a note about the merchant's name is dropped, and a name that's only a note is none", () => {
+  assert.equal(merchantName("Taverna Ela (name not clearly legible)"), "Taverna Ela");
+  assert.equal(merchantName("Bistro [partially readable]"), "Bistro");
+  assert.equal(merchantName("(Name not legible)"), null);
+  assert.equal(merchantName("Unknown"), null);
+  assert.equal(merchantName("Café (Budapest)"), "Café (Budapest)");
+});
+
+test("the place comes in each app language", () => {
+  const scan = cleanScan({ merchant: null, place: { en: "Greek restaurant", hu: "Görög étterem", de: "x" }, lines: [], extras: [] });
+  assert.deepEqual(scan.place, { en: "Greek restaurant", hu: "Görög étterem" });
 });

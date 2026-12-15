@@ -47,7 +47,7 @@ nonisolated struct ReceiptReview: Equatable {
     private let original: [Row]
 
     /// `currencies` are those a bill may be in; a receipt in any other is read as `fallbackCurrency`.
-    init(scan: ReceiptScan, fallbackCurrency: String, currencies: Set<String>, makeID: () -> String = { UUID().uuidString }) {
+    init(scan: ReceiptScan, fallbackCurrency: String, currencies: Set<String>, appLanguage: String = AppLanguage.current, makeID: () -> String = { UUID().uuidString }) {
         let code = scan.currency.map { $0.uppercased() }.flatMap { currencies.contains($0) ? $0 : nil } ?? fallbackCurrency
         let digits = CurrencyPrecision.fractionDigits(for: code)
         func expression(_ text: String) -> AmountExpression {
@@ -56,7 +56,10 @@ nonisolated struct ReceiptReview: Equatable {
         }
         currencyCode = code
         language = scan.language
-        title = scan.merchant.map(Self.cleaned).flatMap { $0.isEmpty ? nil : String($0.prefix(Bill.maxTitleLength)) }
+        title = [scan.merchant, scan.place?[appLanguage]]
+            .compactMap { $0.map(Self.cleaned) }
+            .first { !$0.isEmpty }
+            .map { String($0.prefix(Bill.maxTitleLength)) }
         lines = scan.lines.map { line in
             Row(
                 id: makeID(),

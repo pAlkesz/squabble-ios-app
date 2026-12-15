@@ -58,13 +58,20 @@ struct BillFormView: View {
         draft != original || (draft.isNew && !draft.items.isEmpty)
     }
 
-    /// Takes the scan pages off the stack and, when the receipt is enough to go on, puts the
-    /// split page in their place in the same move, straight on to who had what.
-    private func use(_ receipt: ScannedReceipt) {
+    /// When the receipt is enough to go on, the review page pushes the split page, straight on
+    /// to who had what, and back from it is the review again; otherwise the scan pages come off
+    /// the stack, back to the amount.
+    private func use(_ receipt: ScannedReceipt) -> Bool {
         draft.apply(receipt)
         isTitleFocused = false
+        if draft.canContinue { return true }
         isScanning = false
-        if draft.canContinue { isSplitting = true }
+        return false
+    }
+
+    private var splitPage: some View {
+        BillSplitView(draft: $draft, group: group, me: uid, onSave: save)
+            .background { Color.backdropDeep.ignoresSafeArea() }
     }
 
     private var pages: some View {
@@ -83,12 +90,12 @@ struct BillFormView: View {
                     currencies: currencies,
                     replacesItems: !draft.items.isEmpty,
                     onUse: use
-                )
+                ) {
+                    AnyView(splitPage)
+                }
             }
-            .navigationDestination(isPresented: $isSplitting) {
-                BillSplitView(draft: $draft, group: group, me: uid, onSave: save)
-                    .background { Color.backdropDeep.ignoresSafeArea() }
-            }
+            .navigationDestination(isPresented: $isSplitting) { splitPage }
+            .task { await ReceiptScanWarmUp.run() }
             // Once the pad goes, a sum is worked out and only its result stays.
             .onChange(of: isTypingAmount) { _, isTyping in
                 if !isTyping, draft.amount.hasOperator { draft.pressAmount(.equals) }

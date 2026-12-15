@@ -42,6 +42,8 @@ export interface ReceiptRequest {
 
 export interface ReceiptScan {
   merchant: string | null;
+  /** What the place is ("Greek restaurant") in each app language, for a title when there's no name. */
+  place: Translations;
   currency: string | null;
   /** The receipt's language, ISO 639-1. */
   language: string | null;
@@ -84,9 +86,10 @@ const translationsSchema = {
 export const receiptSchema = {
   type: "object",
   additionalProperties: false,
-  required: ["merchant", "currency", "language", "lines", "extras", "total"],
+  required: ["merchant", "place", "currency", "language", "lines", "extras", "total"],
   properties: {
     merchant: nullableString,
+    place: translationsSchema,
     currency: nullableString,
     language: nullableString,
     lines: {
@@ -125,7 +128,8 @@ export const receiptSchema = {
 const instructions = `You read photographed shop and restaurant receipts, often Hungarian, for a bill-splitting app.
 The text recognised on the phone is given too: use it to read small print, but trust the photo for which price belongs to which item.
 Copy every amount exactly as printed, digits and separators included. Never calculate, convert or round anything.
-- merchant: the shop or restaurant's name, or null.
+- merchant: the shop or restaurant's name as printed, or null if there's none or you can't read it. Only the name: never a note about it.
+- place: what kind of place it is, short, in English (en) and Hungarian (hu): "Greek restaurant" / "Görög étterem", "Supermarket" / "Szupermarket".
 - currency: the ISO 4217 code (HUF for Ft, EUR for €), or null if you can't tell.
 - language: the receipt's language as a two-letter ISO 639-1 code (hu, en, it, de), or null.
 - lines: everything bought, in order. For "2 db x 1 490" or "3 x Beer", quantity is the count and amount is the whole line's price. A weighed or measured item (1,25 kg) has quantity 1. A discount printed right under an item is taken off that item: give the item's price after it.
@@ -135,6 +139,16 @@ Copy every amount exactly as printed, digits and separators included. Never calc
 Leave out VAT summaries (ÁFA), payment and card lines, cash given and change, and the VAT letters printed after prices (A, B, C, 5%, 27%).
 Copy names and labels as printed. Then give each line and extra its translations: what it is in English (en) and in Hungarian (hu), the way a menu would say it, short, with abbreviations spelled out ("CSIRKEMELL FIL." is "Chicken breast fillet"). Keep brand names as they are. Null for the receipt's own language.
 If the photo isn't a receipt, return no lines.`;
+
+/** The name without a note the model may add about it, like "(name not clearly legible)". */
+export function merchantName(value: unknown): string | null {
+  if (typeof value !== "string" || value.trim() === "") return null;
+  const name = value.slice(0, 120);
+  const note = /\s*[([][^)\]]*\b(legib|illegib|unclear|unreadable|readable|partial|uncertain|unknown|not clear)[^)\]]*[)\]]\s*/gi;
+  const cleaned = name.replace(note, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+  if (cleaned === "" || /^(unknown|illegible|unreadable|n\/a)$/i.test(cleaned)) return null;
+  return cleaned;
+}
 
 /** Keeps a model's answer to the shape and sizes the app expects. */
 export function cleanScan(value: unknown): ReceiptScan | null {
@@ -173,7 +187,8 @@ export function cleanScan(value: unknown): ReceiptScan | null {
   const currency = nullable(raw.currency, 3);
   const language = nullable(raw.language, 10);
   return {
-    merchant: nullable(raw.merchant, 80),
+    merchant: merchantName(raw.merchant),
+    place: translations(raw.place, ""),
     currency: currency && /^[A-Za-z]{3}$/.test(currency) ? currency.toUpperCase() : null,
     language: language && /^[A-Za-z]{2}$/.test(language) ? language.toLowerCase() : null,
     lines,

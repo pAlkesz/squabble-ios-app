@@ -92,11 +92,17 @@ cloud model the project pays for.
    something's off (amounts it couldn't read, lines that don't add up to the total, nothing to
    split, too big for a bill), a line says so right above Done, the way the split page says what
    stops a bill; when it all adds up, nothing. The bar is pinned, so it's seen from the start. No re-read button and no "read by" note (Dec 15, 2026): to read it again, go back.
-5. **Done** fills the bill form: the total, a title (the shop's name if one was read), the
+5. **Done** fills the bill form: the total, a title (the shop's name if one was read; without
+   one, what kind of place it is, in the reader's language, like "Greek restaurant"; the cloud
+   reader drops notes like "(name not clearly legible)"), the
    currency if one was recognised and bills may be in it (otherwise the squabble's), and the
-   items. The scan pages leave the stack and, when there's a title, the split page takes their
-   place in the same move, on its **Items** tab (Back goes to the amount page); without one, it's
-   back to the amount page for it. When the photo was the problem (not a receipt, too long for
+   items. When there's a title, the split page is pushed on top of the review, on its **Items**
+   tab, so Back goes to "Look right?" to fix a line (Dec 15, 2026: it used to replace the scan
+   pages, and Back went to the amount page). Done again with nothing changed keeps who had what;
+   with a change, it asks before replacing the items. Without a title, the scan pages leave the
+   stack, back to the amount page for it. While an amount is being typed on the review page, the
+   pad's = key shows as "hide keyboard" whenever there's no sum to work out, so closing the pad
+   has its own key and Done only ever moves on. When the photo was the problem (not a receipt, too long for
    the phone's reader, reading failed), a **failure screen** takes over in place, like the
    reading cover, which it replaces with no flash in between (only its content fades in; Dec 14, 2026): the photo as taken (so the user sees what the reader saw, sized
    to its own proportions) with a red "!" badge half off its corner, "Couldn't read that" and why, then
@@ -162,7 +168,7 @@ cloud model the project pays for.
 The same for both readers (`ReceiptScan`):
 
 ```
-merchant?, currency? (ISO code, if printed or obvious),
+merchant?, place? (what kind of place, per app language; cloud only), currency? (ISO code, if printed or obvious),
 lines: [ { name, quantity (whole, 1–99), amount (text, the whole line) } ],
 extras: [ { kind: serviceCharge | tip | discount | rounding | other, label, amount (text) } ],
 total? (text)

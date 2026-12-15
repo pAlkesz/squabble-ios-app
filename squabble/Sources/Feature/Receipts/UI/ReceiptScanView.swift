@@ -5,7 +5,8 @@ import SwiftUI
 /// Photograph a receipt and have it read (docs/specs/receipt-scanning.md, "The flow"): the cloud
 /// unless the user picks the phone's own reader as a backup, a photo taken or chosen, then the
 /// lines checked on the review page. Pushed inside the bill form's sheet; hands the checked
-/// receipt back, and the form takes both pages off its stack. Nothing is saved here.
+/// receipt back, and `next` (the split page) is pushed on top of the review, so going back from
+/// it lands on the lines again. Nothing is saved here.
 struct ReceiptScanView: View {
     /// A receipt in a currency the reader doesn't recognise, or one bills can't be in, is read
     /// in this one.
@@ -14,7 +15,9 @@ struct ReceiptScanView: View {
     let currencies: Set<String>
     /// The bill already has items, so using the scan asks first.
     var replacesItems = false
-    let onUse: (ScannedReceipt) -> Void
+    /// Whether to go on to `next`; if not, the form takes the scan pages off itself.
+    let onUse: (ScannedReceipt) -> Bool
+    let next: () -> AnyView
 
     @Injected(\.connectivityMonitor) private var connectivity
     @Injected(\.onDeviceReceiptReader) private var onDeviceReader
@@ -41,6 +44,10 @@ struct ReceiptScanView: View {
     /// Which reader the failure came from.
     @State private var failedReader: ReceiptReaderKind = .cloud
     @State private var isConfirmingReplace = false
+    @State private var isShowingNext = false
+    /// The review as last handed over: back on the lines and Done again without a change, the
+    /// bill (who had what included) is left as it is.
+    @State private var usedReview: ReceiptReview?
     /// The photo as taken, before it's prepared for a reader: preparing it can be what fails.
     @State private var photos: [Data] = []
     /// Shown on the failure screen, so the user sees what the reader saw.
@@ -88,8 +95,13 @@ struct ReceiptScanView: View {
     private var reviewPage: some View {
         ReceiptReviewView(
             review: Binding(get: { review ?? placeholderReview }, set: { review = $0 }),
-            onUse: { if replacesItems { isConfirmingReplace = true } else { use() } }
+            onUse: {
+                if review == usedReview { isShowingNext = true }
+                else if replacesItems { isConfirmingReplace = true }
+                else { use() }
+            }
         )
+        .navigationDestination(isPresented: $isShowingNext) { next() }
         .confirmationDialog(
             Text("Replace the items?", comment: "Bill form: title of the prompt when a new scan would replace items already on the bill."),
             isPresented: $isConfirmingReplace,
@@ -660,7 +672,10 @@ struct ReceiptScanView: View {
             "edited_rows": review.editedRowCount,
             "tried_other": triedOther,
         ])
-        onUse(receipt)
+        if onUse(receipt) {
+            usedReview = review
+            isShowingNext = true
+        }
     }
 
     private var reviewBinding: Binding<String?> {

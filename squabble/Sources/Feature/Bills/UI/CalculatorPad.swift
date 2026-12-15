@@ -5,6 +5,10 @@ import SwiftUI
 struct CalculatorPad: View {
     /// Off for amounts with no decimals, like forints or shares.
     let showsSeparator: Bool
+    /// With no sum to work out, the = key closes the pad and says so: on pages whose big
+    /// button moves on, so closing the pad has a key of its own.
+    var closesWithEquals = false
+    var hasPendingSum = false
     let onKey: (AmountExpression.Key) -> Void
 
     @State private var presses = 0
@@ -15,7 +19,11 @@ struct CalculatorPad: View {
                 ForEach(AmountExpression.Operator.allCases, id: \.self) { operation in
                     operatorKey(Text(verbatim: String(operation.rawValue)), label: operation.label, key: .operation(operation))
                 }
-                operatorKey(Text(verbatim: "="), label: Text("Equals", comment: "Calculator pad: the = key, for VoiceOver."), key: .equals)
+                if closesWithEquals, !hasPendingSum {
+                    operatorKey(Text(Image(systemName: "keyboard.chevron.compact.down")), label: Text("Hide keyboard", comment: "Calculator pad: the key that closes the pad, for VoiceOver."), key: .equals)
+                } else {
+                    operatorKey(Text(verbatim: "="), label: Text("Equals", comment: "Calculator pad: the = key, for VoiceOver."), key: .equals)
+                }
             }
             Grid(horizontalSpacing: 0, verticalSpacing: 0) {
                 ForEach(0..<3) { row in

@@ -32,6 +32,9 @@ nonisolated struct ReceiptScan: Codable, Equatable, Sendable {
     }
 
     var merchant: String?
+    /// What kind of place it is ("Greek restaurant"), by `AppLanguage` code; only the cloud
+    /// reader tells. The title when there's no name.
+    var place: [String: String]? = nil
     /// An ISO code, when printed or obvious.
     var currency: String?
     /// The receipt's language, ISO 639-1; only the cloud reader tells.

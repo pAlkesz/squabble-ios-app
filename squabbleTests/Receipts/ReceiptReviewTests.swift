@@ -171,4 +171,13 @@ struct ReceiptReviewTests {
         #expect(receipt.items.last?.category == .other)
         #expect(review(dinner).lines.allSatisfy { $0.category == nil })
     }
+
+    @Test func withoutANameTheTitleSaysWhatThePlaceIs() {
+        var scan = dinner
+        scan.merchant = nil
+        scan.place = ["en": "Greek restaurant", "hu": "Görög étterem"]
+        #expect(ReceiptReview(scan: scan, fallbackCurrency: "HUF", currencies: ["HUF"], appLanguage: "hu").title == "Görög étterem")
+        scan.merchant = "Taverna Ela"
+        #expect(ReceiptReview(scan: scan, fallbackCurrency: "HUF", currencies: ["HUF"], appLanguage: "hu").title == "Taverna Ela")
+    }
 }

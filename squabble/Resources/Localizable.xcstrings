@@ -987,6 +987,17 @@
         }
       }
     },
+    "Hide keyboard" : {
+      "comment" : "Calculator pad: the key that closes the pad, for VoiceOver.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Billentyűzet eltüntetése"
+          }
+        }
+      }
+    },
     "History" : {
       "comment" : "Person page: header over the payments and reminders between the user and the person.",
       "localizations" : {
