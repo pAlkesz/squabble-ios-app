@@ -1,20 +1,20 @@
 import SwiftUI
 
-/// What the reader made of the receipt, to check before it goes anywhere: every line, the
-/// extras and the total can be fixed, and the page says whether it all adds up
+/// What the reader made of the receipt, to check before it goes anywhere: every line and extra
+/// can be fixed, the total is what the ticked ones come to, and the receipt's own total shows
+/// only when the lines don't match it
 /// (docs/specs/receipt-scanning.md, "The flow", "Adding up").
 struct ReceiptReviewView: View {
     @Binding var review: ReceiptReview
     let onUse: () -> Void
 
-    /// Which amount has the pad: a row's id, or `totalID`.
+    /// Which row's amount has the pad.
     @State private var editing: String?
     @FocusState private var focusedName: String?
     @State private var showsTranslation = true
     /// The row being edited, as it was before: a name left blank goes back to it.
     @State private var rowBeforeEditing: ReceiptReview.Row?
 
-    private static let totalID = "total"
     private let appLanguage = AppLanguage.current
 
     var body: some View {
@@ -39,7 +39,7 @@ struct ReceiptReviewView: View {
                 }
                 section(Text("Total", comment: "Receipt review: header above the receipt's total.")) {
                     totalRow
-                    leftOutRow
+                    printedTotalRow
                 }
             }
             .padding(16)
@@ -58,18 +58,12 @@ struct ReceiptReviewView: View {
         }
         .onChange(of: editing) { left, _ in
             // Once the pad moves on, a sum is worked out and only its result stays; a blank is 0.
-            if let left {
-                if left == Self.totalID {
-                    if review.total.hasOperator { review.pressTotal(.equals) }
-                } else {
-                    review.settleAmount(of: left)
-                }
-            }
+            if let left { review.settleAmount(of: left) }
         }
         // A row is left once neither its name nor its amount is being edited: moving from a new
         // line's name to its amount doesn't count.
         .onChange(of: focusedName ?? editing) { left, now in
-            if let left, left != Self.totalID {
+            if let left {
                 withAnimation(.snappy) { review.settleName(of: left, before: rowBeforeEditing) }
             }
             rowBeforeEditing = now.flatMap(review.row)
@@ -82,12 +76,7 @@ struct ReceiptReviewView: View {
     /// it all adds up.
     private var hint: String? {
         if let problem = review.problem, let text = Self.text(for: problem) { return text }
-        if review.unreadableCount > 0 {
-            return String(localized: "\(review.unreadableCount) amounts I couldn't read. Tap them to fix.", comment: "Receipt review: how many amounts couldn't be read.")
-        }
-        guard let difference = review.difference, difference.minorUnits != 0 else { return nil }
-        let gap = Money(minorUnits: abs(difference.minorUnits), currencyCode: difference.currencyCode).formatted()
-        return String(localized: "I'm \(gap) off. Check the lines, or go ahead anyway: the difference is spread like a tip.", comment: "Receipt review: the lines don't add up to the total; by how much.")
+        return nil
     }
 
 
@@ -245,32 +234,36 @@ struct ReceiptReviewView: View {
         }
     }
 
+    /// What the ticked lines come to: the bill's total, never typed.
     private var totalRow: some View {
         HStack {
-            (review.readTotal == nil
-                ? Text("Not on the receipt", comment: "Receipt review: in place of the total when none was read.")
-                : Text("To pay", comment: "Receipt review: label of the total."))
+            Text("To pay", comment: "Receipt review: label of the total, what the ticked lines come to.")
                 .foregroundStyle(.white.opacity(0.7))
             Spacer(minLength: 8)
-            amountLabel(id: Self.totalID, expression: review.total, prefix: "", isUnreadable: false)
+            Text(verbatim: review.billTotal?.formatted() ?? "–")
+                .font(.body.weight(.semibold))
+                .monospacedDigit()
+                .contentTransition(.numericText())
+                .animation(.snappy, value: review.billTotal)
         }
         .padding(.horizontal, 16)
         .frame(minHeight: 52)
-        .editableRow(Self.totalID)
     }
 
-    /// What the bill comes to once the crossed-out lines are taken off the receipt's total.
+    /// The receipt's printed total, only when every line, ticked or not, doesn't come to it:
+    /// a line misread or missed shows here, without stopping anything.
     @ViewBuilder
-    private var leftOutRow: some View {
-        if review.leftOutCount > 0, let total = review.billTotal {
+    private var printedTotalRow: some View {
+        if let printed = review.printedTotal, let difference = review.difference, difference.minorUnits != 0 {
             Divider().overlay(.white.opacity(0.08)).padding(.leading, 16)
             HStack {
-                Text("Without the crossed-out lines", comment: "Receipt review: label of the bill's total once unticked lines are taken off.")
+                Text("The receipt says", comment: "Receipt review: label of the total printed on the receipt, shown when the lines don't come to it.")
                     .foregroundStyle(.white.opacity(0.7))
                 Spacer(minLength: 8)
-                Text(verbatim: total.formatted())
+                Text(verbatim: printed.formatted())
                     .font(.body.weight(.semibold))
                     .monospacedDigit()
+                    .foregroundStyle(Color.nudge)
             }
             .padding(.horizontal, 16)
             .frame(minHeight: 52)
@@ -390,15 +383,13 @@ struct ReceiptReviewView: View {
     }
 
     private func expression(of id: String) -> AmountExpression? {
-        id == Self.totalID ? review.total : (review.lines + review.extras).first { $0.id == id }?.amount
+        review.row(id)?.amount
     }
 
     private func press(_ key: AmountExpression.Key, on id: String) {
         // "=" with nothing to work out closes the pad, and shows as a hide-keyboard key.
         if key == .equals, expression(of: id)?.hasOperator != true {
             withAnimation(.snappy) { editing = nil }
-        } else if id == Self.totalID {
-            review.pressTotal(key)
         } else {
             review.press(key, on: id)
         }

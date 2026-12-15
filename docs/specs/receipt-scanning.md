@@ -84,16 +84,19 @@ cloud model the project pays for.
    quantity, amount. Then the extras (service charge, tip, discount, rounding) and the total.
    Every row can be edited or added. Each row starts with a tick, on by default: untick it and the
    row is crossed out and left off the bill (bought on the same receipt, not for sharing, like a
-   bottle taken home), and the total section adds "Without the crossed-out lines". The reading is
-   still checked against the printed total with every row, ticked or not. Deleting a row outright
+   bottle taken home). The total ("To pay") is read-only: what the ticked lines and extras come
+   to, and that is the bill's total (Dec 15, 2026: it was the printed total, editable, with a
+   "Without the crossed-out lines" row under it). A tip that isn't on the receipt is another line.
+   The printed total only checks the reading: when every row, ticked or not, doesn't come to it,
+   "The receipt says" shows it under To pay, in amber, and nothing is blocked or spread. Deleting a row outright
    stays in its long-press menu (Dec 15, 2026). Then the line's category icon (see "Categories")
    and its quantity as a chip ("2×", in the accent; a single one shows no chip beside an icon, so
    the name keeps its room), both opening the quantity menu, as the Items tab writes "2 × Beer". When
-   something's off (lines that don't add up to the total, nothing to
-   split, too big for a bill), a line says so right above Done, the way the split page says what
+   something's off (nothing to split, too big for a bill), a line says so right above Done, the way the split page says what
    stops a bill; when it all adds up, nothing. The bar is pinned, so it's seen from the start. No re-read button and no "read by" note (Dec 15, 2026): to read it again, go back.
    Editing a row scrolls it into view above the pad or keyboard and the bar, here and on the
-   split page (`keepsEditedRowVisible`). A new line starts at 0, and an amount left empty becomes
+   split page (`keepsEditedRowVisible`), once they've settled: going from a name to an amount,
+   the keyboard leaves as the pad arrives. A new line starts at 0, and an amount left empty becomes
    0, so there's no "no amount" state. Names can't stay empty (Dec 15, 2026, as Reminders does):
    a new line left blank with nothing in it goes away, a renamed line left blank gets its old name
    back, and a blank line with an amount is called "Item 3" (its place in the list; "Extra 1" for
@@ -204,13 +207,13 @@ total? (text)
 
 ## Adding up
 
-- The lines and extras must add up to the total, in minor units. If they do, the review page
-  says so, adding that swapped names add up too. If they don't, it says by how much ("I'm
-  340 Ft off"). Pointing at the likely line was dropped: no rule was reliable enough.
-- **No total read:** the sum becomes the total, and the review page says so.
-- Not adding up doesn't block anything: the user can fix it or go ahead anyway. The bill form's
-  total is then the receipt's total, and **By item** spreads the difference like tax or tip
-  ([Bills](bills.md#modes)).
+- The lines and extras are checked against the printed total, in minor units. If they don't
+  match, the review page shows the printed total under To pay ("The receipt says"); nothing
+  more. Pointing at the likely line was dropped: no rule was reliable enough.
+- **The bill's total is always the ticked rows' sum**, whether or not a total was read.
+- Not adding up doesn't block anything: the user can fix it or go ahead anyway, and the bill is
+  what the lines say. Extras (service charge, discounts) aren't items: **By item** spreads them
+  like tax or tip ([Bills](bills.md#modes)).
 - Adding up correctly doesn't make the scan right: names swapped between lines still add up.
   That's why the review page is never skipped.
 

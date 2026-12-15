@@ -555,35 +555,6 @@
         }
       }
     },
-    "%lld amounts I couldn't read. Tap them to fix." : {
-      "comment" : "Receipt review: how many amounts couldn't be read.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld összeget nem tudtam elolvasni. Koppints rájuk, és javítsd ki."
-          }
-        },
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld amount I couldn't read. Tap it to fix."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld amounts I couldn't read. Tap them to fix."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld items still need an owner. Somebody ate them." : {
       "comment" : "Bill split, items: how many items nobody has claimed yet.",
       "localizations" : {
@@ -1042,17 +1013,6 @@
         }
       }
     },
-    "I'm %@ off. Check the lines, or go ahead anyway: the difference is spread like a tip." : {
-      "comment" : "Receipt review: the lines don't add up to the total; by how much.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eltérés: %@. Nézd át a sorokat, vagy menj tovább: a különbözet úgy oszlik el, mint a borravaló."
-          }
-        }
-      }
-    },
     "Item" : {
       "comment" : "Receipt review: placeholder in an item line's name.",
       "localizations" : {
@@ -1214,17 +1174,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nincs ilyen nevű ismerősöd"
-          }
-        }
-      }
-    },
-    "Not on the receipt" : {
-      "comment" : "Receipt review: in place of the total when none was read.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nincs a blokkon"
           }
         }
       }
@@ -1614,6 +1563,17 @@
         }
       }
     },
+    "The receipt says" : {
+      "comment" : "Receipt review: label of the total printed on the receipt, shown when the lines don't come to it.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A blokk szerint"
+          }
+        }
+      }
+    },
     "Their payment details" : {
       "comment" : "Person page: header over the person's bank accounts and payment links.",
       "localizations" : {
@@ -1670,7 +1630,7 @@
       }
     },
     "To pay" : {
-      "comment" : "Receipt review: label of the total.",
+      "comment" : "Receipt review: label of the total, what the ticked lines come to.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
@@ -1797,17 +1757,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ki volt a tettes?"
-          }
-        }
-      }
-    },
-    "Without the crossed-out lines" : {
-      "comment" : "Receipt review: label of the bill's total once unticked lines are taken off.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Az áthúzott sorok nélkül"
           }
         }
       }

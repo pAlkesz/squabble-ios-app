@@ -44,8 +44,12 @@ private struct KeepsEditedRowVisible: ViewModifier {
             .scrollPosition($position)
             .onScrollGeometryChange(for: ScrollGeometry.self, of: { $0 }) { old, new in
                 tracker.geometry = new
-                // The pad or the keyboard is coming up (or growing).
-                if new.contentInsets.bottom > old.contentInsets.bottom + 1 { scheduleReveal() }
+                // The pad or the keyboard is coming up (or growing). Going from the keyboard to
+                // the pad, the inset swells past both while one slides out and the other in, then
+                // shrinks back: a reveal waits for it to settle, or it scrolls up for the swell
+                // and drops back down after.
+                let change = new.contentInsets.bottom - old.contentInsets.bottom
+                if change > 1 || (abs(change) > 0.5 && pendingReveal != nil) { scheduleReveal() }
             }
             .onChange(of: activeID) { scheduleReveal() }
             // The system scrolls a focused text field into view itself as the keyboard comes up,
@@ -60,8 +64,9 @@ private struct KeepsEditedRowVisible: ViewModifier {
     private func scheduleReveal() {
         pendingReveal?.cancel()
         pendingReveal = Task {
-            try? await Task.sleep(for: .milliseconds(60))
+            try? await Task.sleep(for: .milliseconds(80))
             guard !Task.isCancelled else { return }
+            pendingReveal = nil
             reveal()
         }
     }

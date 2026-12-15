@@ -42,8 +42,9 @@ nonisolated struct ReceiptReview: Equatable {
     let language: String?
     private(set) var lines: [Row]
     private(set) var extras: [Row]
-    /// Empty when no total was read: the rows' sum stands in.
-    private(set) var total: AmountExpression
+    /// The total printed on the receipt, nil when none was read. Not the bill's total, which is
+    /// the ticked rows' sum: it only checks the reading.
+    let printedTotal: Money?
     private let original: [Row]
 
     /// `currencies` are those a bill may be in; a receipt in any other is read as `fallbackCurrency`.
@@ -89,7 +90,9 @@ nonisolated struct ReceiptReview: Equatable {
                 translations: Self.cleaned(extra.translations)
             )
         }
-        total = scan.total.map(expression) ?? AmountExpression(fractionDigits: digits)
+        printedTotal = scan.total
+            .flatMap { ReceiptAmount.parse($0, fractionDigits: digits) }
+            .flatMap { Money(rounding: abs($0), currencyCode: code) }
         original = lines + extras
     }
 
@@ -122,10 +125,6 @@ nonisolated struct ReceiptReview: Equatable {
 
     mutating func press(_ key: AmountExpression.Key, on id: String) {
         update(id) { $0.amount.press(key) }
-    }
-
-    mutating func pressTotal(_ key: AmountExpression.Key) {
-        total.press(key)
     }
 
     /// The pad has moved on from a row: a sum is worked out, and anything that isn't an amount
@@ -212,13 +211,6 @@ nonisolated struct ReceiptReview: Equatable {
         Self.sum(of: rows, in: currencyCode, minorUnits: minorUnits)
     }
 
-    /// The unticked rows added up, zero with none.
-    private var leftOutSum: Money? {
-        Self.sum(of: rows.filter { !$0.isIncluded }, in: currencyCode, minorUnits: minorUnits)
-    }
-
-    var leftOutCount: Int { rows.count { !$0.isIncluded } }
-
     private static func sum(of rows: [Row], in currencyCode: String, minorUnits: (Row) -> Int64?) -> Money? {
         var minor: Int64 = 0
         for row in rows {
@@ -230,23 +222,16 @@ nonisolated struct ReceiptReview: Equatable {
         return Money(minorUnits: minor, currencyCode: currencyCode)
     }
 
-    /// The total as read or typed; nil when there isn't one.
-    var readTotal: Money? {
-        total.value.flatMap { Money(rounding: $0, currencyCode: currencyCode) }
-    }
-
-    /// The bill's total: the receipt's, or the rows' sum without one, less the unticked rows.
+    /// The bill's total: the ticked rows added up.
     var billTotal: Money? {
-        guard let whole = readTotal ?? sum, let leftOut = leftOutSum else { return nil }
-        let (minor, overflow) = whole.minorUnits.subtractingReportingOverflow(leftOut.minorUnits)
-        return overflow ? nil : Money(minorUnits: minor, currencyCode: currencyCode)
+        Self.sum(of: rows.filter(\.isIncluded), in: currencyCode, minorUnits: minorUnits)
     }
 
-    /// The total minus the rows: positive means the rows come to less. Nil without a read
-    /// total or while a row can't be read.
+    /// The printed total minus every row, ticked or not: positive means the rows come to less.
+    /// Nil without a printed total or while a row can't be read.
     var difference: Money? {
-        guard let readTotal, let sum else { return nil }
-        return Money(minorUnits: readTotal.minorUnits - sum.minorUnits, currencyCode: currencyCode)
+        guard let printedTotal, let sum else { return nil }
+        return Money(minorUnits: printedTotal.minorUnits - sum.minorUnits, currencyCode: currencyCode)
     }
 
     var addsUp: Bool { difference?.minorUnits == 0 }

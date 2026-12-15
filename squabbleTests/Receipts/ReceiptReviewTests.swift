@@ -51,6 +51,8 @@ struct ReceiptReviewTests {
         #expect(review.difference == Money(minorUnits: 100, currencyCode: "HUF"))
         #expect(!review.addsUp)
         #expect(review.problem == nil)
+        // The bill is what the lines come to, never the printed total.
+        #expect(review.billTotal == Money(minorUnits: 4510, currencyCode: "HUF"))
     }
 
     @Test func discountsComeOffWithOrWithoutAMinus() {
@@ -59,7 +61,7 @@ struct ReceiptReviewTests {
         scan.total = nil
         let review = review(scan)
         #expect(review.sum == Money(minorUnits: 3990 - 302, currencyCode: "HUF"))
-        #expect(review.readTotal == nil)
+        #expect(review.printedTotal == nil)
         #expect(review.billTotal == review.sum)
     }
 
@@ -180,7 +182,6 @@ struct ReceiptReviewTests {
         review.toggleIncluded(of: goulash)
         // The reading still adds up against the printed total.
         #expect(review.addsUp)
-        #expect(review.leftOutCount == 1)
         #expect(review.billTotal == Money(minorUnits: 1520, currencyCode: "HUF"))
         let receipt = try #require(review.makeReceipt { UUID().uuidString })
         #expect(receipt.total == Money(minorUnits: 1520, currencyCode: "HUF"))
