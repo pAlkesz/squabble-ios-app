@@ -132,4 +132,43 @@ struct ReceiptReviewTests {
         let receipt = try #require(review.makeReceipt { UUID().uuidString })
         #expect(receipt.items.allSatisfy { $0.translations.isEmpty && $0.language == nil })
     }
+
+    // MARK: - Ticks and categories
+
+    @Test func anUntickedLineIsLeftOffTheBillButStillChecksTheReading() throws {
+        var review = review(dinner)
+        let goulash = review.lines[0].id
+        review.toggleIncluded(of: goulash)
+        // The reading still adds up against the printed total.
+        #expect(review.addsUp)
+        #expect(review.leftOutCount == 1)
+        #expect(review.billTotal == Money(minorUnits: 1520, currencyCode: "HUF"))
+        let receipt = try #require(review.makeReceipt { UUID().uuidString })
+        #expect(receipt.total == Money(minorUnits: 1520, currencyCode: "HUF"))
+        #expect(receipt.items.allSatisfy { $0.name == "Sör" })
+        review.toggleIncluded(of: goulash)
+        #expect(review.billTotal == Money(minorUnits: 4510, currencyCode: "HUF"))
+    }
+
+    @Test func anUntickedExtraComesOffToo() {
+        var review = review(dinner)
+        review.toggleIncluded(of: review.extras[0].id)
+        #expect(review.billTotal == Money(minorUnits: 3990, currencyCode: "HUF"))
+    }
+
+    @Test func nothingTickedIsNothingToSplit() {
+        var review = review(dinner)
+        for line in review.lines { review.toggleIncluded(of: line.id) }
+        #expect(review.problem == .nothingToSplit)
+    }
+
+    @Test func categoriesGoOnTheItemsAndUnknownOnesReadAsOther() throws {
+        var scan = dinner
+        scan.lines[0].category = "food"
+        scan.lines[1].category = "spaceship"
+        let receipt = try #require(review(scan).makeReceipt { UUID().uuidString })
+        #expect(receipt.items.first?.category == .food)
+        #expect(receipt.items.last?.category == .other)
+        #expect(review(dinner).lines.allSatisfy { $0.category == nil })
+    }
 }

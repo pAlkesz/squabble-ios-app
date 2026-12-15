@@ -10,6 +10,9 @@ nonisolated struct ReceiptScan: Codable, Equatable, Sendable {
         var amount: String
         /// Its name in each app language that isn't the receipt's own, keyed by `AppLanguage` code.
         var translations: [String: String]? = nil
+        /// An `ItemCategory` raw value; only the cloud reader tells. Kept as text so a category
+        /// this version doesn't know reads as other rather than failing the scan.
+        var category: String? = nil
     }
 
     struct Extra: Codable, Equatable, Sendable {

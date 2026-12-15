@@ -12,6 +12,8 @@ nonisolated struct BillItem: Identifiable, Equatable, Sendable {
     var translations: [String: String] = [:]
     /// The receipt's language, when it was translated.
     var language: String?
+    /// What it is, for its icon; nil on items not read by the cloud reader.
+    var category: ItemCategory?
 
     /// The name to show a reader of `language`, translated where there's one.
     func name(in language: String, translated: Bool) -> String {

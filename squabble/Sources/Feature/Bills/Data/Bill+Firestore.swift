@@ -73,7 +73,8 @@ nonisolated extension Bill {
                 sharedBy: Set(sharedBy),
                 line: item["line"] as? String,
                 translations: (item["translations"] as? [String: Any] ?? [:]).compactMapValues { $0 as? String },
-                language: item["language"] as? String
+                language: item["language"] as? String,
+                category: (item["category"] as? String).flatMap(ItemCategory.init(rawValue:))
             )
         }
     }
@@ -112,6 +113,7 @@ nonisolated extension Bill {
                 if let line = item.line { entry["line"] = line }
                 if !item.translations.isEmpty { entry["translations"] = item.translations }
                 if let language = item.language { entry["language"] = language }
+                if let category = item.category { entry["category"] = category.rawValue }
                 return entry
             }
         }

@@ -22,6 +22,11 @@ const maxImageLength = 2_000_000;
 const maxTextLength = 20_000;
 const maxLines = 200;
 const extraKinds = ["serviceCharge", "tip", "discount", "rounding", "other"] as const;
+/** What a line is, for its icon. Mirrored in the app's BillItem.Category; raw values are stored. */
+export const lineCategories = [
+  "food", "drinks", "alcohol", "coffee", "sweets", "groceries", "household",
+  "clothing", "transport", "stay", "entertainment", "health", "other",
+] as const;
 /**
  * The app's languages: every line comes back translated into each, from the same call, so every
  * member reads the bill in their own. With more languages than a scan can quickly write, only the
@@ -40,7 +45,7 @@ export interface ReceiptScan {
   currency: string | null;
   /** The receipt's language, ISO 639-1. */
   language: string | null;
-  lines: { name: string; quantity: number; amount: string; translations: Translations }[];
+  lines: { name: string; quantity: number; amount: string; category: (typeof lineCategories)[number]; translations: Translations }[];
   extras: { kind: (typeof extraKinds)[number]; label: string; amount: string; translations: Translations }[];
   total: string | null;
 }
@@ -89,11 +94,12 @@ export const receiptSchema = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["name", "quantity", "amount", "translations"],
+        required: ["name", "quantity", "amount", "category", "translations"],
         properties: {
           name: { type: "string" },
           quantity: { type: "integer" },
           amount: { type: "string" },
+          category: { type: "string", enum: [...lineCategories] },
           translations: translationsSchema,
         },
       },
@@ -123,6 +129,7 @@ Copy every amount exactly as printed, digits and separators included. Never calc
 - currency: the ISO 4217 code (HUF for Ft, EUR for €), or null if you can't tell.
 - language: the receipt's language as a two-letter ISO 639-1 code (hu, en, it, de), or null.
 - lines: everything bought, in order. For "2 db x 1 490" or "3 x Beer", quantity is the count and amount is the whole line's price. A weighed or measured item (1,25 kg) has quantity 1. A discount printed right under an item is taken off that item: give the item's price after it.
+  Each line also gets a category: food (meals, starters, snacks), drinks (soft drinks, water, juice), alcohol, coffee (and tea), sweets (desserts, cakes, ice cream), groceries (shop food to take home), household, clothing, transport (fuel, tickets, parking), stay (rooms, accommodation), entertainment (tickets, games, events), health (pharmacy), or other.
 - extras: service charge (szervizdíj), tip (borravaló), a discount on the whole bill, rounding (kerekítés), and anything else added to or taken off the total, each with its printed amount; a discount or a rounding down starts with "-".
 - total: the amount to pay (összesen, fizetendő, végösszeg, total), or null.
 Leave out VAT summaries (ÁFA), payment and card lines, cash given and change, and the VAT letters printed after prices (A, B, C, 5%, 27%).
@@ -152,6 +159,7 @@ export function cleanScan(value: unknown): ReceiptScan | null {
       name: text(line.name, 80),
       quantity: Number.isInteger(line.quantity) ? Math.min(Math.max(line.quantity as number, 1), 99) : 1,
       amount: text(line.amount, 40),
+      category: lineCategories.includes(line.category as (typeof lineCategories)[number]) ? (line.category as (typeof lineCategories)[number]) : "other",
       translations: translations(line.translations, text(line.name, 80)),
     }));
   const extras = list(raw.extras)

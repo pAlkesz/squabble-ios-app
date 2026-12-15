@@ -37,6 +37,7 @@ struct ReceiptReviewView: View {
                 }
                 section(Text("Total", comment: "Receipt review: header above the receipt's total.")) {
                     totalRow
+                    leftOutRow
                 }
             }
             .padding(16)
@@ -93,17 +94,22 @@ struct ReceiptReviewView: View {
 
     private func lineRow(_ row: ReceiptReview.Row) -> some View {
         HStack(spacing: 10) {
+            checkbox(row)
             quantityMenu(row)
+                .opacity(row.isIncluded ? 1 : 0.35)
+                .disabled(!row.isIncluded)
             nameField(row, placeholder: Text("Item", comment: "Receipt review: placeholder in an item line's name."))
             amountButton(row)
         }
-        .padding(.horizontal, 16)
+        .padding(.leading, 12)
+        .padding(.trailing, 16)
         .frame(minHeight: 52)
         .contextMenu { deleteButton(row) }
     }
 
     private func extraRow(_ row: ReceiptReview.Row) -> some View {
         HStack(spacing: 10) {
+            checkbox(row)
             nameField(row, placeholder: Text("Extra", comment: "Receipt review: placeholder in an extra's label."))
             Button {
                 review.toggleDeduction(of: row.id)
@@ -117,17 +123,54 @@ struct ReceiptReviewView: View {
             .accessibilityLabel(row.isDeduction
                 ? Text("Comes off the total", comment: "Receipt review: an extra that's taken off, like a discount, for VoiceOver.")
                 : Text("Adds to the total", comment: "Receipt review: an extra that's added, like a service charge, for VoiceOver."))
+            .opacity(row.isIncluded ? 1 : 0.35)
+            .disabled(!row.isIncluded)
             amountButton(row)
         }
-        .padding(.horizontal, 16)
+        .padding(.leading, 12)
+        .padding(.trailing, 16)
         .frame(minHeight: 52)
         .contextMenu { deleteButton(row) }
     }
 
+    /// Ticked by default; unticked, the line is crossed out and left off the bill.
+    private func checkbox(_ row: ReceiptReview.Row) -> some View {
+        Button {
+            withAnimation(.snappy(duration: 0.2)) {
+                if editing == row.id { editing = nil }
+                if focusedName == row.id { focusedName = nil }
+                review.toggleIncluded(of: row.id)
+            }
+        } label: {
+            Image(systemName: row.isIncluded ? "checkmark.circle.fill" : "circle")
+                .font(.title3)
+                .foregroundStyle(row.isIncluded ? AnyShapeStyle(Color.accent) : AnyShapeStyle(.white.opacity(0.35)))
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: 28, height: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("On the bill", comment: "Receipt review: the tick that keeps a line on the bill, for VoiceOver."))
+        .accessibilityAddTraits(row.isIncluded ? .isSelected : [])
+    }
+
+    @ViewBuilder
     private func nameField(_ row: ReceiptReview.Row, placeholder: Text) -> some View {
         let shown = review.shownName(of: row, in: appLanguage, translated: showsTranslation)
+        if row.isIncluded {
+            editableName(row, shown: shown, placeholder: placeholder)
+        } else {
+            Text(verbatim: shown)
+                .strikethrough()
+                .foregroundStyle(.white.opacity(0.4))
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func editableName(_ row: ReceiptReview.Row, shown: String, placeholder: Text) -> some View {
         // Only a real edit renames: that drops the translations, as the user's words become the name.
-        return TextField(text: Binding(get: { shown }, set: { if $0 != shown { review.setName($0, of: row.id) } }), prompt: placeholder.foregroundStyle(.white.opacity(0.4))) {
+        TextField(text: Binding(get: { shown }, set: { if $0 != shown { review.setName($0, of: row.id) } }), prompt: placeholder.foregroundStyle(.white.opacity(0.4))) {
             placeholder
         }
         .focused($focusedName, equals: row.id)
@@ -145,26 +188,47 @@ struct ReceiptReviewView: View {
                 Text("How many", comment: "Receipt review: the menu that sets how many of an item there were.")
             }
         } label: {
-            // Quantity first, as on the Items tab ("2 × Beer"). A count above one stands out in the
-            // accent; a single one stays faint.
-            Text(verbatim: "\(row.quantity)×")
-                .font(.subheadline.weight(.semibold))
-                .monospacedDigit()
-                .foregroundStyle(row.quantity > 1 ? Color.white : Color.white.opacity(0.45))
-                .padding(.horizontal, 8)
-                .frame(minWidth: 40, minHeight: 30)
-                .background(row.quantity > 1 ? Color.accent.opacity(0.45) : Color.white.opacity(0.08), in: .capsule)
+            // The category icon, then the quantity ("2 × Beer", as on the Items tab), both opening
+            // the menu. A single one goes without a chip when there's an icon, so the name keeps
+            // its room; without an icon a faint 1× keeps the menu in reach.
+            HStack(spacing: 6) {
+                if let category = row.category {
+                    ItemCategoryIcon(category: category, size: 28)
+                }
+                if row.quantity > 1 || row.category == nil {
+                    Text(verbatim: "\(row.quantity)×")
+                        .font(.subheadline.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(row.quantity > 1 ? Color.white : Color.white.opacity(0.45))
+                        .padding(.horizontal, 8)
+                        .frame(minWidth: 36, minHeight: 28)
+                        .background(row.quantity > 1 ? Color.accent.opacity(0.45) : Color.white.opacity(0.08), in: .capsule)
+                }
+            }
+            .contentShape(.rect)
         }
         .accessibilityLabel(Text("Quantity \(row.quantity)", comment: "Receipt review: how many of an item, for VoiceOver."))
     }
 
+    @ViewBuilder
     private func amountButton(_ row: ReceiptReview.Row) -> some View {
-        amountLabel(
+        if !row.isIncluded {
+            // The same text the readout shows, struck through.
+            let amount = row.amount.isEmpty ? "–" : row.amount.display() + CurrencySymbol.suffix(for: review.currencyCode)
+            Text(verbatim: (row.isDeduction ? "−" : "") + amount)
+                .font(.body.weight(.semibold))
+                .monospacedDigit()
+                .strikethrough()
+                .foregroundStyle(.white.opacity(0.4))
+                .fixedSize()
+        } else {
+            amountLabel(
             id: row.id,
             expression: row.amount,
             prefix: row.isDeduction ? "−" : "",
             isUnreadable: review.minorUnits(of: row) == nil
         )
+        }
     }
 
     private var totalRow: some View {
@@ -178,6 +242,25 @@ struct ReceiptReviewView: View {
         }
         .padding(.horizontal, 16)
         .frame(minHeight: 52)
+    }
+
+    /// What the bill comes to once the crossed-out lines are taken off the receipt's total.
+    @ViewBuilder
+    private var leftOutRow: some View {
+        if review.leftOutCount > 0, let total = review.billTotal {
+            Divider().overlay(.white.opacity(0.08)).padding(.leading, 16)
+            HStack {
+                Text("Without the crossed-out lines", comment: "Receipt review: label of the bill's total once unticked lines are taken off.")
+                    .foregroundStyle(.white.opacity(0.7))
+                Spacer(minLength: 8)
+                Text(verbatim: total.formatted())
+                    .font(.body.weight(.semibold))
+                    .monospacedDigit()
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 52)
+            .transition(.opacity)
+        }
     }
 
     private func amountLabel(id: String, expression: AmountExpression, prefix: String, isUnreadable: Bool) -> some View {

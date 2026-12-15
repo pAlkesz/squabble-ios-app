@@ -577,7 +577,8 @@ stutters on a device even when the simulator looks smooth.
   `ReceiptReviewView` to check the lines, and the bill form opens on the split page's Items tab
   (`BillItemsSplit`, split `byItem`). The model only reads; amounts are parsed and summed in Swift.
   Foreign receipts (Dec 15): items keep their printed names plus `translations` into each app
-  language (`AppLanguage`), shown translated with a `TranslationSwitch` to the original.
+  language (`AppLanguage`), shown translated with a `TranslationSwitch` to the original. Each line gets an `ItemCategory` icon from the cloud
+  reader, and a tick: unticked lines are crossed out and left off the bill.
 
 ### Screen conventions worth knowing
 

@@ -16,6 +16,11 @@ nonisolated struct ReceiptReview: Equatable {
         /// The reader's translations of the printed name; gone once the user renames it, since
         /// their words are then the name for everyone.
         var translations: [String: String] = [:]
+        /// Nil on an extra, and on a line the phone's reader read.
+        var category: ItemCategory?
+        /// Unticked, it's crossed out and left off the bill: bought on the same receipt, but not
+        /// for sharing.
+        var isIncluded = true
 
         var isExtra: Bool { kind != nil }
     }
@@ -58,7 +63,8 @@ nonisolated struct ReceiptReview: Equatable {
                 name: Self.cleaned(line.name),
                 quantity: min(max(line.quantity, 1), Self.maxQuantity),
                 amount: expression(line.amount),
-                translations: Self.cleaned(line.translations)
+                translations: Self.cleaned(line.translations),
+                category: line.category.map { ItemCategory(rawValue: $0) ?? .other }
             )
         }
         extras = scan.extras.map { extra in
@@ -113,6 +119,10 @@ nonisolated struct ReceiptReview: Equatable {
         total.press(key)
     }
 
+    mutating func toggleIncluded(of id: String) {
+        update(id) { $0.isIncluded.toggle() }
+    }
+
     mutating func toggleDeduction(of id: String) {
         update(id) { $0.isDeduction.toggle() }
     }
@@ -151,11 +161,23 @@ nonisolated struct ReceiptReview: Equatable {
         rows.count { minorUnits(of: $0) == nil }
     }
 
-    /// The rows added up, or nil while one can't be read.
+    /// Every row added up, ticked or not, to check the reading against the printed total; nil
+    /// while one can't be read.
     var sum: Money? {
+        Self.sum(of: rows, in: currencyCode, minorUnits: minorUnits)
+    }
+
+    /// The unticked rows added up, zero with none.
+    private var leftOutSum: Money? {
+        Self.sum(of: rows.filter { !$0.isIncluded }, in: currencyCode, minorUnits: minorUnits)
+    }
+
+    var leftOutCount: Int { rows.count { !$0.isIncluded } }
+
+    private static func sum(of rows: [Row], in currencyCode: String, minorUnits: (Row) -> Int64?) -> Money? {
         var minor: Int64 = 0
         for row in rows {
-            guard let units = minorUnits(of: row) else { return nil }
+            guard let units = minorUnits(row) else { return nil }
             let (added, overflow) = minor.addingReportingOverflow(units)
             guard !overflow else { return nil }
             minor = added
@@ -168,9 +190,11 @@ nonisolated struct ReceiptReview: Equatable {
         total.value.flatMap { Money(rounding: $0, currencyCode: currencyCode) }
     }
 
-    /// The bill's total: the receipt's, or the rows' sum without one.
+    /// The bill's total: the receipt's, or the rows' sum without one, less the unticked rows.
     var billTotal: Money? {
-        readTotal ?? sum
+        guard let whole = readTotal ?? sum, let leftOut = leftOutSum else { return nil }
+        let (minor, overflow) = whole.minorUnits.subtractingReportingOverflow(leftOut.minorUnits)
+        return overflow ? nil : Money(minorUnits: minor, currencyCode: currencyCode)
     }
 
     /// The total minus the rows: positive means the rows come to less. Nil without a read
@@ -184,13 +208,13 @@ nonisolated struct ReceiptReview: Equatable {
 
     var problem: Problem? {
         if unreadableCount > 0 { return .unreadable(unreadableCount) }
-        guard !lines.isEmpty else { return .nothingToSplit }
+        guard lines.contains(where: \.isIncluded) else { return .nothingToSplit }
         guard let total = billTotal, total.minorUnits > 0 else { return .nothingToSplit }
         guard total.minorUnits <= Bill.maxTotalMinor, unitCount <= BillItem.maxCount else { return .tooLarge }
         return nil
     }
 
-    private var unitCount: Int { lines.reduce(0) { $0 + $1.quantity } }
+    private var unitCount: Int { lines.filter(\.isIncluded).reduce(0) { $0 + $1.quantity } }
 
     /// Rows the user changed, added or removed since the reader's version, for the testing
     /// phase's numbers.
@@ -210,17 +234,17 @@ nonisolated struct ReceiptReview: Equatable {
     func makeReceipt(makeID: () -> String = { UUID().uuidString }) -> ScannedReceipt? {
         guard problem == nil, let total = billTotal else { return nil }
         var items: [BillItem] = []
-        for line in lines {
+        for line in lines where line.isIncluded {
             guard let units = minorUnits(of: line) else { return nil }
             let name = Self.cleaned(line.name).isEmpty ? String(localized: "Mystery item", comment: "Receipt review: the name of a line left without one.") : Self.cleaned(line.name)
             guard line.quantity > 1 else {
-                items.append(BillItem(id: makeID(), name: name, amountMinor: units, sharedBy: [], translations: line.translations, language: language(of: line)))
+                items.append(BillItem(id: makeID(), name: name, amountMinor: units, sharedBy: [], translations: line.translations, language: language(of: line), category: line.category))
                 continue
             }
             let ids = (0..<line.quantity).map { _ in makeID() }
             guard let amounts = try? BillSplit.equally(units, among: ids) else { return nil }
             items += ids.map {
-                BillItem(id: $0, name: name, amountMinor: amounts[$0] ?? 0, sharedBy: [], line: line.id, translations: line.translations, language: language(of: line))
+                BillItem(id: $0, name: name, amountMinor: amounts[$0] ?? 0, sharedBy: [], line: line.id, translations: line.translations, language: language(of: line), category: line.category)
             }
         }
         return ScannedReceipt(title: title, total: total, items: items)

@@ -14,7 +14,7 @@ struct BillItemSplitTests {
         total: Money(minorUnits: 4400, currencyCode: "EUR"),
         items: [
             BillItem(id: "pizza", name: "Pizza", amountMinor: 3000, sharedBy: []),
-            BillItem(id: "beer", name: "BIRRA", amountMinor: 1000, sharedBy: [], translations: ["en": "Beer", "hu": "Sör"], language: "it"),
+            BillItem(id: "beer", name: "BIRRA", amountMinor: 1000, sharedBy: [], translations: ["en": "Beer", "hu": "Sör"], language: "it", category: .alcohol),
         ]
     )
 

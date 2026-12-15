@@ -34,7 +34,7 @@ test("a model's answer is kept to the expected shape", () => {
     merchant: null,
     currency: "HUF",
     language: null,
-    lines: [{ name: "Sör", quantity: 3, amount: "4 470", translations: {} }, { name: "Sajt", quantity: 1, amount: "1 200", translations: {} }],
+    lines: [{ name: "Sör", quantity: 3, amount: "4 470", category: "other", translations: {} }, { name: "Sajt", quantity: 1, amount: "1 200", category: "other", translations: {} }],
     extras: [{ kind: "tip", label: "Borravaló", amount: "500", translations: {} }, { kind: "other", label: "?", amount: "1", translations: {} }],
     total: "6 170",
   });
@@ -57,4 +57,15 @@ test("translations keep only real ones, in the app's languages", () => {
   assert.deepEqual(scan.lines.map((line) => line.translations), [{ en: "Medium beer", hu: "Közepes sör" }, {}]);
   assert.deepEqual(scan.extras[0].translations, { en: "Cover charge" });
   assert.equal(cleanScan({ language: "ita", lines: [], extras: [] }).language, null);
+});
+
+test("a line's category is one of the list, else other", () => {
+  const scan = cleanScan({
+    lines: [
+      { name: "Sör", quantity: 1, amount: "990", category: "alcohol" },
+      { name: "Lángos", quantity: 1, amount: "1 490", category: "street food" },
+    ],
+    extras: [],
+  });
+  assert.deepEqual(scan.lines.map((line) => line.category), ["alcohol", "other"]);
 });

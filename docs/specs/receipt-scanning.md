@@ -82,8 +82,13 @@ cloud model the project pays for.
    "Decoding the abbreviations…", ~25 s "Nearly there. Probably."
 4. **Review**, titled "Look right?" (the page is a confirmation). One row for each line: name,
    quantity, amount. Then the extras (service charge, tip, discount, rounding) and the total.
-   Every row can be edited, deleted or added. Each line starts with its quantity as a chip ("2×", in the
-   accent above one, faint at one; a menu sets it), as the Items tab writes "2 × Beer". When
+   Every row can be edited or added. Each row starts with a tick, on by default: untick it and the
+   row is crossed out and left off the bill (bought on the same receipt, not for sharing, like a
+   bottle taken home), and the total section adds "Without the crossed-out lines". The reading is
+   still checked against the printed total with every row, ticked or not. Deleting a row outright
+   stays in its long-press menu (Dec 15, 2026). Then the line's category icon (see "Categories")
+   and its quantity as a chip ("2×", in the accent; a single one shows no chip beside an icon, so
+   the name keeps its room), both opening the quantity menu, as the Items tab writes "2 × Beer". When
    something's off (amounts it couldn't read, lines that don't add up to the total, nothing to
    split, too big for a bill), a line says so right above Done, the way the split page says what
    stops a bill; when it all adds up, nothing. The bar is pinned, so it's seen from the start. No re-read button and no "read by" note (Dec 15, 2026): to read it again, go back.
@@ -235,6 +240,16 @@ Results come from two places:
 
 Then pick: one reader, or one first and the other as the fallback. Record the decision here
 with the numbers, and remove the choice (or keep it, if both earned their place).
+
+## Categories
+
+*Built Dec 15, 2026.* The cloud reader gives each line a category, in the same call, from a fixed
+list: food, drinks, alcohol, coffee (and tea), sweets, groceries, household, clothing, transport,
+stay, entertainment, health, other. Anything else it says reads as other. Each shows as an SF
+Symbol on a coloured disc (`ItemCategoryIcon`, the avatar palette) on the review page and the
+split page's Items tab, and is stored on the bill's item (`category`, the raw value: never rename
+one) so every member sees it. The on-device reader doesn't categorise: its lines, and lines added
+by hand, have no icon. Not editable for now.
 
 ## Translating foreign receipts
 

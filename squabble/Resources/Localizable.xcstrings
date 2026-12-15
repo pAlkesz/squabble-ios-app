@@ -657,6 +657,17 @@
         }
       }
     },
+    "Accommodation" : {
+      "comment" : "Item category, for VoiceOver.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szállás"
+          }
+        }
+      }
+    },
     "Add a line" : {
       "comment" : "Receipt review: adds an empty item line.",
       "localizations" : {
@@ -675,6 +686,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hozzáadódik a végösszeghez"
+          }
+        }
+      }
+    },
+    "Alcohol" : {
+      "comment" : "Item category, for VoiceOver.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alkohol"
           }
         }
       }
@@ -756,6 +778,17 @@
         }
       }
     },
+    "Clothing" : {
+      "comment" : "Item category, for VoiceOver.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruha"
+          }
+        }
+      }
+    },
     "Cloud" : {
       "comment" : "Receipt scan: the cloud reader's name. Deliberately doesn't name the AI provider.",
       "localizations" : {
@@ -774,6 +807,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A felhős beolvasás nekünk valódi pénzbe kerül, úgyhogy napi %lld jár mindenkinek."
+          }
+        }
+      }
+    },
+    "Coffee and tea" : {
+      "comment" : "Item category, for VoiceOver.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kávé és tea"
           }
         }
       }
@@ -807,6 +851,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fejtjük a rövidítéseket…"
+          }
+        }
+      }
+    },
+    "Drinks" : {
+      "comment" : "Item category, for VoiceOver.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üdítő"
+          }
+        }
+      }
+    },
+    "Entertainment" : {
+      "comment" : "Item category, for VoiceOver.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szórakozás"
           }
         }
       }
@@ -866,6 +932,17 @@
         }
       }
     },
+    "Food" : {
+      "comment" : "Item category, for VoiceOver.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Étel"
+          }
+        }
+      }
+    },
     "For when there's no signal. Free and private, but it makes more mistakes." : {
       "comment" : "Receipt scan: what the on-device backup reader is like.",
       "localizations" : {
@@ -888,6 +965,28 @@
         }
       }
     },
+    "Groceries" : {
+      "comment" : "Item category, for VoiceOver.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bevásárlás"
+          }
+        }
+      }
+    },
+    "Health" : {
+      "comment" : "Item category, for VoiceOver.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egészség"
+          }
+        }
+      }
+    },
     "History" : {
       "comment" : "Person page: header over the payments and reminders between the user and the person.",
       "localizations" : {
@@ -895,6 +994,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Előzmények"
+          }
+        }
+      }
+    },
+    "Household" : {
+      "comment" : "Item category, for VoiceOver.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Háztartás"
           }
         }
       }
@@ -1141,6 +1251,17 @@
         }
       }
     },
+    "On the bill" : {
+      "comment" : "Receipt review: the tick that keeps a line on the bill, for VoiceOver.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rajta van a számlán"
+          }
+        }
+      }
+    },
     "On this phone" : {
       "comment" : "Receipt scan: the on-device reader's name.",
       "localizations" : {
@@ -1148,6 +1269,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ezen a telefonon"
+          }
+        }
+      }
+    },
+    "Other" : {
+      "comment" : "Item category, for VoiceOver.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egyéb"
           }
         }
       }
@@ -1394,6 +1526,17 @@
         }
       }
     },
+    "Sweets" : {
+      "comment" : "Item category, for VoiceOver.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desszert"
+          }
+        }
+      }
+    },
     "That doesn't look like a receipt. Try a sharper photo with the whole thing in it." : {
       "comment" : "Receipt scan: nothing readable was found.",
       "localizations" : {
@@ -1548,6 +1691,17 @@
         }
       }
     },
+    "Transport" : {
+      "comment" : "Item category, for VoiceOver.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Közlekedés"
+          }
+        }
+      }
+    },
     "Try another photo" : {
       "comment" : "Receipt scan: on the failure screen, back to the scan page to take or choose another photo.",
       "localizations" : {
@@ -1610,6 +1764,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ki volt a tettes?"
+          }
+        }
+      }
+    },
+    "Without the crossed-out lines" : {
+      "comment" : "Receipt review: label of the bill's total once unticked lines are taken off.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az áthúzott sorok nélkül"
           }
         }
       }

@@ -60,7 +60,10 @@ struct BillItemsSplit: View {
 
     private func lineView(_ line: ItemLine) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+            HStack(spacing: 10) {
+                if let category = line.items.first?.category {
+                    ItemCategoryIcon(category: category, size: 28)
+                }
                 let name = line.items.first?.name(in: appLanguage, translated: showsTranslation) ?? ""
                 Text(verbatim: line.items.count > 1 ? "\(line.items.count) × \(name)" : name)
                     .font(.body.weight(.semibold))
