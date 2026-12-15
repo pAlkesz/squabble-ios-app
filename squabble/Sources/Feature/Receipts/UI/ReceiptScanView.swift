@@ -235,7 +235,15 @@ struct ReceiptScanView: View {
     private func readingCover(_ content: some View) -> some View {
         content
             .overlay {
-                if reading != nil { readingOverlay }
+                // Fades in; leaves at once, so the failure screen or the review takes over without
+                // the scan page showing through in between.
+                ZStack {
+                    if reading != nil {
+                        readingOverlay
+                            .transition(.asymmetric(insertion: .opacity, removal: .identity))
+                    }
+                }
+                .animation(.easeOut(duration: 0.3), value: reading != nil)
             }
             .navigationBarBackButtonHidden(reading != nil)
     }

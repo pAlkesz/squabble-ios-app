@@ -65,47 +65,18 @@ struct ReceiptReviewView: View {
 
     // MARK: - Status
 
-    /// The verdict right above Done, the button it's about; the bar is pinned, so it's seen from
-    /// the start too.
-    private var status: some View {
-        let (icon, color, text) = statusLine
-        return HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: icon)
-                .foregroundStyle(color)
-            Text(verbatim: text)
-                .foregroundStyle(.white.opacity(0.85))
-                .frame(maxWidth: .infinity, alignment: .leading)
+    /// What's off, right above Done, the way the split page says what stops a bill; nothing when
+    /// it all adds up.
+    private var hint: String? {
+        if let problem = review.problem, let text = Self.text(for: problem) { return text }
+        if review.unreadableCount > 0 {
+            return String(localized: "\(review.unreadableCount) amounts I couldn't read. Tap them to fix.", comment: "Receipt review: how many amounts couldn't be read.")
         }
-        .font(.subheadline)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        // Solid, so the rows scrolling under the bar don't run through the text.
-        .background {
-            RoundedRectangle(cornerRadius: SquabbleMetrics.cornerRadius)
-                .fill(Color.backdropDeep)
-                .overlay { RoundedRectangle(cornerRadius: SquabbleMetrics.cornerRadius).fill(.white.opacity(0.1)) }
-        }
-        .padding(.horizontal, 24)
-        .contentTransition(.opacity)
-        .animation(.snappy, value: text)
+        guard let difference = review.difference, difference.minorUnits != 0 else { return nil }
+        let gap = Money(minorUnits: abs(difference.minorUnits), currencyCode: difference.currencyCode).formatted()
+        return String(localized: "I'm \(gap) off. Check the lines, or go ahead anyway: the difference is spread like a tip.", comment: "Receipt review: the lines don't add up to the total; by how much.")
     }
 
-    private var statusLine: (String, Color, String) {
-        if let problem = review.problem, let text = Self.text(for: problem) {
-            return ("exclamationmark.triangle.fill", Color.nudge, text)
-        }
-        if review.unreadableCount > 0 {
-            return ("exclamationmark.triangle.fill", Color.nudge, String(localized: "\(review.unreadableCount) amounts I couldn't read. Tap them to fix.", comment: "Receipt review: how many amounts couldn't be read."))
-        }
-        guard let difference = review.difference else {
-            return ("questionmark.circle.fill", .white.opacity(0.7), String(localized: "No total on it, so the lines' sum is the total.", comment: "Receipt review: the receipt had no total."))
-        }
-        guard difference.minorUnits != 0 else {
-            return ("checkmark.circle.fill", Color.accent, String(localized: "It all adds up. Still, check the names: swapped lines add up too.", comment: "Receipt review: the lines add up to the total."))
-        }
-        let gap = Money(minorUnits: abs(difference.minorUnits), currencyCode: difference.currencyCode).formatted()
-        return ("exclamationmark.triangle.fill", Color.nudge, String(localized: "I'm \(gap) off. Check the lines, or go ahead anyway: the difference is spread like a tip.", comment: "Receipt review: the lines don't add up to the total; by how much."))
-    }
 
     // MARK: - Rows
 
@@ -122,8 +93,8 @@ struct ReceiptReviewView: View {
 
     private func lineRow(_ row: ReceiptReview.Row) -> some View {
         HStack(spacing: 10) {
-            nameField(row, placeholder: Text("Item", comment: "Receipt review: placeholder in an item line's name."))
             quantityMenu(row)
+            nameField(row, placeholder: Text("Item", comment: "Receipt review: placeholder in an item line's name."))
             amountButton(row)
         }
         .padding(.horizontal, 16)
@@ -174,13 +145,15 @@ struct ReceiptReviewView: View {
                 Text("How many", comment: "Receipt review: the menu that sets how many of an item there were.")
             }
         } label: {
-            Text(verbatim: "× \(row.quantity)")
+            // Quantity first, as on the Items tab ("2 × Beer"). A count above one stands out in the
+            // accent; a single one stays faint.
+            Text(verbatim: "\(row.quantity)×")
                 .font(.subheadline.weight(.semibold))
                 .monospacedDigit()
-                .foregroundStyle(.white.opacity(row.quantity > 1 ? 1 : 0.5))
-                .padding(.horizontal, 10)
-                .frame(height: 30)
-                .background(.white.opacity(0.1), in: .capsule)
+                .foregroundStyle(row.quantity > 1 ? Color.white : Color.white.opacity(0.45))
+                .padding(.horizontal, 8)
+                .frame(minWidth: 40, minHeight: 30)
+                .background(row.quantity > 1 ? Color.accent.opacity(0.45) : Color.white.opacity(0.08), in: .capsule)
         }
         .accessibilityLabel(Text("Quantity \(row.quantity)", comment: "Receipt review: how many of an item, for VoiceOver."))
     }
@@ -287,8 +260,13 @@ struct ReceiptReviewView: View {
 
     private var bottomBar: some View {
         VStack(spacing: 12) {
-            if editing == nil {
-                status
+            if editing == nil, let hint {
+                Text(verbatim: hint)
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.8))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 24)
+                    .transition(.opacity)
             }
             Button(action: onUse) {
                 Text("Done", comment: "Receipt review: puts the checked lines into the bill.")
@@ -306,6 +284,7 @@ struct ReceiptReviewView: View {
         .padding(.top, 8)
         .padding(.bottom, 12)
         .frame(maxWidth: 560)
+        .animation(.snappy, value: hint)
     }
 
     private func press(_ key: AmountExpression.Key, on id: String) {

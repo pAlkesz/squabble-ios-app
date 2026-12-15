@@ -921,17 +921,6 @@
         }
       }
     },
-    "It all adds up. Still, check the names: swapped lines add up too." : {
-      "comment" : "Receipt review: the lines add up to the total.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Minden stimmel. Azért nézd át a neveket: a felcserélt sorok is kijönnek."
-          }
-        }
-      }
-    },
     "Item" : {
       "comment" : "Receipt review: placeholder in an item line's name.",
       "localizations" : {
@@ -1071,17 +1060,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nincs ilyen nevű veszekedés"
-          }
-        }
-      }
-    },
-    "No total on it, so the lines' sum is the total." : {
-      "comment" : "Receipt review: the receipt had no total.",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nincs rajta végösszeg, így a tételek összege lesz az."
           }
         }
       }

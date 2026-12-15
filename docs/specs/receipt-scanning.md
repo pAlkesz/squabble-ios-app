@@ -74,16 +74,19 @@ cloud model the project pays for.
    document scanner, so it offers the library only.
 3. **Reading.** The text is recognised on the phone, always, whichever reader is chosen. Then
    the chosen reader turns it into lines. A playful waiting state, cancellable: a solid
-   cover over the scan page (not a pushed page: there's nothing to go back to), the hopping bird
+   cover over the scan page (not a pushed page: there's nothing to go back to; it fades in, and
+   leaves at once so nothing shows through before the next screen), the hopping bird
    from the chat (the app's loading bird; the thinking bird means nothing's there), the
    reader's icon and name under the line, and a line that moves on so a slow read doesn't look
    stuck: "Squinting at the small print…", then at ~6 s "Still squinting. Long receipt?", ~14 s
    "Decoding the abbreviations…", ~25 s "Nearly there. Probably."
 4. **Review**, titled "Look right?" (the page is a confirmation). One row for each line: name,
    quantity, amount. Then the extras (service charge, tip, discount, rounding) and the total.
-   Every row can be edited, deleted or added. The result of "Adding up" sits in the pinned bottom
-   bar, right above Done: it's the verdict on what Done confirms, and pinned it's seen from the
-   start. No re-read button and no "read by" note (Dec 15, 2026): to read it again, go back.
+   Every row can be edited, deleted or added. Each line starts with its quantity as a chip ("2×", in the
+   accent above one, faint at one; a menu sets it), as the Items tab writes "2 × Beer". When
+   something's off (amounts it couldn't read, lines that don't add up to the total, nothing to
+   split, too big for a bill), a line says so right above Done, the way the split page says what
+   stops a bill; when it all adds up, nothing. The bar is pinned, so it's seen from the start. No re-read button and no "read by" note (Dec 15, 2026): to read it again, go back.
 5. **Done** fills the bill form: the total, a title (the shop's name if one was read), the
    currency if one was recognised and bills may be in it (otherwise the squabble's), and the
    items. The scan pages leave the stack and, when there's a title, the split page takes their
