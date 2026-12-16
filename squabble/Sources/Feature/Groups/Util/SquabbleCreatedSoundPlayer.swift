@@ -6,7 +6,7 @@ nonisolated protocol SquabbleCreatedSoundPlaying: Sendable {
     func play() async
 }
 
-/// The three-second sting when a squabble is created. Ambient, like the launch sounds: it
+/// The five-second sting when a squabble is created (it fades out on its own). Ambient, like the launch sounds: it
 /// mixes with whatever is playing and stays quiet when the ringer switch is off. A singleton
 /// so the clip keeps playing after the create sheet goes away.
 actor SquabbleCreatedSoundPlayer: SquabbleCreatedSoundPlaying {
