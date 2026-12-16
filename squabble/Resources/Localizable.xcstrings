@@ -4691,7 +4691,7 @@
       }
     },
     "Nudge sent" : {
-      "comment" : "Toast after reminding someone who owes the user from a squabble's info page.",
+      "comment" : "Toast after reminding someone in a squabble: to pay, or to claim what they had on an open bill.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {

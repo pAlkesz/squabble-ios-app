@@ -190,10 +190,12 @@ final class ChatStore {
     }
 
     /// Asks everyone in `people` what they had on an open bill.
-    func nudgeClaims(on bill: Bill, people: [String], by uid: String) {
+    /// False when the write was refused before it reached the cache.
+    @discardableResult
+    func nudgeClaims(on bill: Bill, people: [String], by uid: String) -> Bool {
         var reminder = Reminder.claims(id: reminderRepository.newReminderID(in: groupID), billID: bill.id, people: people, by: uid)
         reminder.createdAt = .now
-        perform { try reminderRepository.addClaimNudge(reminder, billTitle: bill.title, in: groupID) }
+        return perform { try reminderRepository.addClaimNudge(reminder, billTitle: bill.title, in: groupID) }
     }
 
     func toggleReaction(_ emoji: String, on reminder: Reminder, by uid: String) {
@@ -247,11 +249,14 @@ final class ChatStore {
         perform { try repository.report(message, report, in: groupID, by: uid) }
     }
 
-    private func perform(_ write: () throws -> Void) {
+    @discardableResult
+    private func perform(_ write: () throws -> Void) -> Bool {
         do {
             try write()
+            return true
         } catch {
             AppLog.error(error, "Chat write failed")
+            return false
         }
     }
 

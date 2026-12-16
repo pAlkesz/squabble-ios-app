@@ -570,10 +570,7 @@ struct SquabbleInfoView: View {
     private func remind(_ debtor: String, of amount: Money) {
         guard let me else { return }
         Task { await transactions.remind(debtor, of: amount, by: me) }
-        toast = SquabbleToast(
-            title: LocalizedStringResource("Nudge sent", comment: "Toast after reminding someone who owes the user from a squabble's info page."),
-            systemImage: "bell.fill"
-        )
+        toast = .nudgeSent
     }
 
     // MARK: - Prompts

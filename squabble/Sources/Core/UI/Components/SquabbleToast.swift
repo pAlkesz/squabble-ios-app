@@ -14,6 +14,13 @@ struct SquabbleToast: Identifiable, Equatable {
         )
     }
 
+    static var nudgeSent: SquabbleToast {
+        SquabbleToast(
+            title: LocalizedStringResource("Nudge sent", comment: "Toast after reminding someone in a squabble: to pay, or to claim what they had on an open bill."),
+            systemImage: "bell.fill"
+        )
+    }
+
     static var reported: SquabbleToast {
         SquabbleToast(
             title: LocalizedStringResource("Reported. We'll take it from here.", comment: "Toast shown after reporting a message."),

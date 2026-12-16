@@ -10,7 +10,8 @@ struct BillClaimView: View {
     let uid: String
     /// Someone's whole list of items.
     let onClaim: (_ itemIDs: Set<String>, _ uid: String) -> Void
-    let onNudge: (_ people: [String]) -> Void
+    /// False when the nudge didn't go out.
+    let onNudge: (_ people: [String]) -> Bool
     let onClose: () -> Void
     let onDelete: () -> Void
 
@@ -19,7 +20,7 @@ struct BillClaimView: View {
     @State private var stripScroll = ScrollPosition(idType: String.self)
     @State private var isConfirmingClose = false
     @State private var isConfirmingDelete = false
-    @State private var nudged = false
+    @State private var toast: SquabbleToast?
 
     var body: some View {
         NavigationStack {
@@ -55,6 +56,8 @@ struct BillClaimView: View {
                     ToolbarItem(placement: .primaryAction) { menu }
                 }
             }
+            // Before the bar, so the toast sits above it rather than over it.
+            .squabbleToast($toast)
             .safeAreaBar(edge: .bottom) {
                 if isEditable { bottomBar }
             }
@@ -86,7 +89,7 @@ struct BillClaimView: View {
             } message: {
                 Text("Everyone's balance changes, and everyone will see it was you.", comment: "Bill details: explanation in the delete confirmation.")
             }
-            .sensoryFeedback(.success, trigger: nudged)
+            .sensoryFeedback(.success, trigger: toast?.id) { _, new in new != nil }
         }
         .tint(.white)
         .presentationDetents([.large])
@@ -168,8 +171,7 @@ struct BillClaimView: View {
             let others = waitingFor.filter { $0 != uid }
             if !others.isEmpty {
                 Button {
-                    onNudge(others)
-                    nudged.toggle()
+                    if onNudge(others) { toast = .nudgeSent }
                 } label: {
                     Label {
                         Text("Nudge the stragglers", comment: "Open bill: menu item that asks everyone who hasn't claimed yet, in the chat.")
