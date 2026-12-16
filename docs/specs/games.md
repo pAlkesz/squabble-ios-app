@@ -112,8 +112,11 @@ leaderboard stay out of it.
 
 ### Who can object
 
-- Any member except the bill's payer can object to a bill, from the bill's long-press menu or
-  its details sheet. The duel is between the challenger and the payer.
+- Only a member with a share in the bill can object, and never its payer (Dec 16, 2026: it's a
+  dispute between the people the bill costs money, not spectators). A share means a non-zero
+  amount in the bill's shares; on an open bill, the shares its claims give at that moment. Objecting
+  is from the bill's long-press menu or its details sheet. The duel is between the challenger
+  and the payer.
 - One open objection per bill at a time, and each member objects to a given bill at most once.
 - Not on a deleted bill, not in an archived squabble, and not when the payer has left the
   squabble or deleted their account.
@@ -193,8 +196,6 @@ debt would expose them.
 
 ## Open questions
 
-- Objection!: whether a member who isn't on the bill (no share in it) can object, or only those
-  who pay part of it.
 - Objection!: a cap on objections per member per day, so one person can't flood the chat.
 - Trivia: which categories, how many questions a round, and whether a round is a duel or the whole squabble plays.
 - Later forfeits that change how someone appears to others (nickname, frame) need an opt-out, or
