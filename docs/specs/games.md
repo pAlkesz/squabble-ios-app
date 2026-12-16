@@ -118,6 +118,7 @@ leaderboard stay out of it.
   is from the bill's long-press menu or its details sheet. The duel is between the challenger
   and the payer.
 - One open objection per bill at a time, and each member objects to a given bill at most once.
+  No daily cap beyond that (Dec 16, 2026): the share rule and once per bill already bound it.
 - Not on a deleted bill, not in an archived squabble, and not when the payer has left the
   squabble or deleted their account.
 - **The bill never changes.** Nothing about the duel touches its amounts, shares, claims or
@@ -196,7 +197,6 @@ debt would expose them.
 
 ## Open questions
 
-- Objection!: a cap on objections per member per day, so one person can't flood the chat.
 - Trivia: which categories, how many questions a round, and whether a round is a duel or the whole squabble plays.
 - Later forfeits that change how someone appears to others (nickname, frame) need an opt-out, or
   at least a short duration and a cap. Which ones, and how long?
