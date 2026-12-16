@@ -55,28 +55,14 @@ struct BillSplitView: View {
                 stripView
                     .frame(maxWidth: 560)
                     .frame(maxWidth: .infinity)
-                    .padding(.bottom, Self.stripFade)
-                    // The system's soft edge blur reaches a fixed depth, short of the names; this carries it
-                    // down behind them and fades it out in the empty room below, with no hard edge.
-                    .background {
-                        ZStack {
-                            Rectangle().fill(.ultraThinMaterial)
-                            Color.backdropDeep.opacity(0.6)
-                        }
-                        .mask {
-                            VStack(spacing: 0) {
-                                Color.black
-                                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
-                                    .frame(height: Self.stripFade)
-                            }
-                        }
-                        .ignoresSafeArea(edges: .top)
-                    }
+                    .padding(.bottom, 4)
             }
         }
         .sensoryFeedback(.selection, trigger: claimer)
-        // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it.
-        .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
+        // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it. Hard while the strip is
+        // stuck: the soft one fades out by the names and left item text showing through them.
+        .scrollEdgeEffectStyle(isStripStuck ? .hard : .soft, for: .top)
+        .scrollEdgeEffectStyle(.soft, for: .bottom)
         .keepsEditedRowVisible(editing)
         .foregroundStyle(.white)
         .navigationTitle(Text("Split bill", comment: "Bill form: title of the page that splits the bill."))
@@ -119,7 +105,6 @@ struct BillSplitView: View {
         }
     }
 
-    private static let stripFade: CGFloat = 24
     private static let content = "billSplitContent"
 
     private struct ScrollSpot: Equatable {
