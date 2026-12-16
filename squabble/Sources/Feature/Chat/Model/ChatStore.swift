@@ -180,6 +180,22 @@ final class ChatStore {
         perform { try reminderRepository.add(reminder, in: groupID) }
     }
 
+    /// Ticks or unticks an item for `uid` on an open bill, writing their whole list.
+    func claim(_ itemIDs: Set<String>, for uid: String, on bill: Bill) {
+        perform { try billRepository.claim(itemIDs, for: uid, on: bill.id, in: groupID) }
+    }
+
+    func close(_ bill: Bill, by uid: String) {
+        perform { try billRepository.close(bill, by: uid, in: groupID) }
+    }
+
+    /// Asks everyone in `people` what they had on an open bill.
+    func nudgeClaims(on bill: Bill, people: [String], by uid: String) {
+        var reminder = Reminder.claims(id: reminderRepository.newReminderID(in: groupID), billID: bill.id, people: people, by: uid)
+        reminder.createdAt = .now
+        perform { try reminderRepository.addClaimNudge(reminder, billTitle: bill.title, in: groupID) }
+    }
+
     func toggleReaction(_ emoji: String, on reminder: Reminder, by uid: String) {
         let next = reminder.reactions[uid] == emoji ? nil : emoji
         perform { try reminderRepository.setReaction(next, by: uid, on: reminder.id, in: groupID) }

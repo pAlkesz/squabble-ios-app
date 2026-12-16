@@ -70,6 +70,25 @@ nonisolated final class FirestoreBillRepository: BillRepository {
         }
     }
 
+    func claim(_ itemIDs: Set<String>, for uid: String, on billID: String, in groupID: String) throws {
+        guard let db else { throw GroupError.unavailable }
+        let field = FieldPath([Bill.Field.claims, uid])
+        bills(db, groupID).document(billID).updateData([field: itemIDs.sorted()]) { error in
+            if let error { AppLog.error(error, "Claiming items failed") }
+        }
+    }
+
+    func close(_ bill: Bill, by uid: String, in groupID: String) throws {
+        guard let db else { throw GroupError.unavailable }
+        bills(db, groupID).document(bill.id).updateData([
+            Bill.Field.open: FieldValue.delete(),
+            Bill.Field.updatedBy: uid,
+            Bill.Field.updatedAt: FieldValue.serverTimestamp(),
+        ]) { error in
+            if let error { AppLog.error(error, "Closing a bill failed") }
+        }
+    }
+
     func setReaction(_ emoji: String?, by uid: String, on billID: String, in groupID: String) throws {
         guard let db else { throw GroupError.unavailable }
         let field = FieldPath([Bill.Field.reactions, uid])

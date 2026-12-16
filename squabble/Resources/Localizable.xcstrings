@@ -12,6 +12,17 @@
         }
       }
     },
+    "%@ had nothing" : {
+      "comment" : "Open bill, for the payer: says someone else had none of the items; their name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ semmit nem evett"
+          }
+        }
+      }
+    },
     "%@ is in from the start, no invitation needed. You've squabbled before." : {
       "comment" : "Create squabble: note under the members row; the person's first name.",
       "localizations" : {
@@ -30,6 +41,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ fizet neked"
+          }
+        }
+      }
+    },
+    "%@ wants to know what you had in “%@”" : {
+      "comment" : "Squabble row: someone nudged people to claim their items on an open bill; their name, then its title.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ tudni akarja, mit fogyasztottál itt: „%@”"
           }
         }
       }
@@ -533,6 +555,28 @@
         }
       }
     },
+    "%@, what did you have in “%@”? The receipt won't claim itself." : {
+      "comment" : "Claim nudge line; the names of who hasn't claimed yet, then the bill's title.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, mit fogyasztottál itt: „%@”? A blokk magától nem fogja megmondani."
+          }
+        }
+      }
+    },
+    "%@, what did you have? The receipt won't claim itself." : {
+      "comment" : "Claim nudge line, when its bill isn't loaded; the names of who hasn't claimed yet.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, mit fogyasztottál? A blokk magától nem fogja megmondani."
+          }
+        }
+      }
+    },
     "%@: %@" : {
       "comment" : "Squabble row: someone's latest message; their name, then the message.",
       "localizations" : {
@@ -562,6 +606,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ része"
+          }
+        }
+      }
+    },
+    "%@: “%@” is waiting. Tick what you ate, nobody's judging. (Everyone's judging.)" : {
+      "comment" : "Claim nudge line; the names of who hasn't claimed yet, then the bill's title.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: a(z) „%@” vár rátok. Pipáld ki, mit ettél, senki nem ítélkezik. (Mindenki ítélkezik.)"
           }
         }
       }
@@ -635,6 +690,17 @@
         }
       }
     },
+    "%lld of %lld items claimed" : {
+      "comment" : "Open bill in the chat: how many of its items someone has claimed, out of all of them.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld / %2$lld tételnek van gazdája"
+          }
+        }
+      }
+    },
     "%lld of %lld · %@" : {
       "comment" : "Bill split, items: above one unit of a line like 3 × Beer; which one, how many, and its price.",
       "localizations" : {
@@ -664,6 +730,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "+%lld fő"
+          }
+        }
+      }
+    },
+    "A bill is still waiting for people to claim their items. Close it first, then change the currency." : {
+      "comment" : "Squabble currency change error: a bill is still open for claiming.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egy számla még arra vár, hogy mindenki bevallja, mit fogyasztott. Előbb zárd le, aztán jöhet az új pénznem."
           }
         }
       }
@@ -723,6 +800,17 @@
         }
       }
     },
+    "Anything nobody claimed stays on %@. Nobody can claim after this." : {
+      "comment" : "Open bill: explanation in the close confirmation; who paid.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ami gazdátlan maradt, azt %@ állja. Utána már senki nem választhat."
+          }
+        }
+      }
+    },
     "As printed" : {
       "comment" : "Receipt translation pill: the names are shown as printed on the receipt.",
       "localizations" : {
@@ -778,6 +866,28 @@
         }
       }
     },
+    "Claimed off you so far" : {
+      "comment" : "Open bill in the chat, for the payer: the amount above is what others have claimed so far.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eddig ennyit vállaltak át tőled"
+          }
+        }
+      }
+    },
+    "Close it now?" : {
+      "comment" : "Open bill: title of the confirmation before closing it early.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lezárod most?"
+          }
+        }
+      }
+    },
     "Close search" : {
       "comment" : "Search: VoiceOver label of the button that ends the search.",
       "localizations" : {
@@ -785,6 +895,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keresés bezárása"
+          }
+        }
+      }
+    },
+    "Close the bill" : {
+      "comment" : "Open bill: confirms closing it early.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Számla lezárása"
           }
         }
       }
@@ -1086,6 +1207,17 @@
         }
       }
     },
+    "I had nothing" : {
+      "comment" : "Open bill: says the user had none of the items.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Én semmit nem ettem"
+          }
+        }
+      }
+    },
     "Item" : {
       "comment" : "Receipt review: placeholder in an item line's name.",
       "localizations" : {
@@ -1141,6 +1273,17 @@
         }
       }
     },
+    "Let everyone pick" : {
+      "comment" : "Bill split, items: button that posts the bill for everyone to claim their own items.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Válasszon mindenki maga"
+          }
+        }
+      }
+    },
     "Look right?" : {
       "comment" : "Receipt review: title of the page, asking the user to confirm what was read.",
       "localizations" : {
@@ -1170,6 +1313,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Megkaptam (%lld)"
+          }
+        }
+      }
+    },
+    "More" : {
+      "comment" : "Open bill: VoiceOver label of the bar's menu.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Továbbiak"
           }
         }
       }
@@ -1251,6 +1405,17 @@
         }
       }
     },
+    "Nobody else has claimed anything yet" : {
+      "comment" : "Open bill in the chat, for the payer: the amount above is the whole bill, still all theirs.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Még senki nem vállalt semmit"
+          }
+        }
+      }
+    },
     "Nothing can read it right now, so it's back to typing it in." : {
       "comment" : "Receipt scan: at the bottom of the page when neither reader can run.",
       "localizations" : {
@@ -1269,6 +1434,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Még nincs mit felosztani. Adj hozzá egy sort."
+          }
+        }
+      }
+    },
+    "Nudge the stragglers" : {
+      "comment" : "Open bill: menu item that asks everyone who hasn't claimed yet, in the chat.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bökd meg a lemaradókat"
           }
         }
       }
@@ -1379,6 +1555,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Most az egyszer béke van. Élvezd, amíg tart."
+          }
+        }
+      }
+    },
+    "Pick what you had" : {
+      "comment" : "Open bill in the chat: the pill asking the user to claim their items.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Válaszd ki, mit ettél"
           }
         }
       }
@@ -1823,6 +2010,28 @@
         }
       }
     },
+    "Up for grabs" : {
+      "comment" : "Open bill in the chat: the pill once the user has picked what they had.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lehet válogatni"
+          }
+        }
+      }
+    },
+    "Waiting for %@" : {
+      "comment" : "Open bill: who hasn't claimed anything or said they had nothing yet; their names.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Még rájuk várunk: %@"
+          }
+        }
+      }
+    },
     "What was bought" : {
       "comment" : "Receipt review: header above the item lines.",
       "localizations" : {
@@ -1845,6 +2054,17 @@
         }
       }
     },
+    "Who had what?" : {
+      "comment" : "Chat: the pill on a nudge asking people to claim their items on an open bill.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ki mit evett?"
+          }
+        }
+      }
+    },
     "You & %@" : {
       "comment" : "Create squabble: who's in the new squabble from the start; the person's first name.",
       "localizations" : {
@@ -1852,6 +2072,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Te és %@"
+          }
+        }
+      }
+    },
+    "You asked who had what in “%@”" : {
+      "comment" : "Squabble row: the user nudged people to claim their items on an open bill; its title.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megkérdezted, ki mit evett itt: „%@”"
           }
         }
       }
@@ -7457,6 +7688,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nem töltődik be a profilod. Többnyire a net a ludas, néha mi. Nézd meg a kapcsolatot, és próbáld újra."
+          }
+        }
+      }
+    },
+    "Your share so far" : {
+      "comment" : "Open bill in the chat: the amount above is what the user's claims come to.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az eddigi részed"
+          }
+        }
+      }
+    },
+    "Your share so far: nothing. Suspicious." : {
+      "comment" : "Open bill in the chat: the user hasn't claimed anything yet; the amount above is zero.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eddigi részed: semmi. Gyanús."
           }
         }
       }

@@ -29,6 +29,7 @@ nonisolated final class FirebaseGroupCurrencyService: GroupCurrencyService {
             case "unsettled": return .unsettled
             case "converting": return .converting
             case "unconvertible": return .unconvertible
+            case "claiming": return .claiming
             case "archived": return .archived
             default: return .unavailable
             }

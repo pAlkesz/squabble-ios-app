@@ -30,6 +30,8 @@ enum SquabbleRowSummary {
                 String(localized: "You deleted a payment", comment: "Squabble row: the user deleted a recorded payment.")
             case .reminderSent:
                 String(localized: "You nudged \(BillText.name(of: title, in: group))", comment: "Squabble row: the user sent someone a reminder to pay; their name.")
+            case .claimsNudged:
+                String(localized: "You asked who had what in “\(title)”", comment: "Squabble row: the user nudged people to claim their items on an open bill; its title.")
             }
         }
         let name = BillText.name(of: activity.by, in: group)
@@ -52,6 +54,8 @@ enum SquabbleRowSummary {
             title == me
                 ? String(localized: "\(name) nudged you", comment: "Squabble row: someone sent the user a reminder to pay; their name.")
                 : String(localized: "\(name) nudged \(BillText.name(of: title, in: group))", comment: "Squabble row: someone sent another member a reminder to pay; the sender's name, then the other's.")
+        case .claimsNudged:
+            String(localized: "\(name) wants to know what you had in “\(title)”", comment: "Squabble row: someone nudged people to claim their items on an open bill; their name, then its title.")
         }
     }
 

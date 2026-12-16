@@ -23,6 +23,9 @@ nonisolated extension Bill {
         static let reactions = "reactions"
         /// Written only by the server.
         static let chapter = "chapter"
+        static let open = "open"
+        /// Each member writes only their own key, on its own.
+        static let claims = "claims"
     }
 
     init?(id: String, firestoreData data: [String: Any], isPending: Bool = false) {
@@ -34,6 +37,9 @@ nonisolated extension Bill {
               let shares = data[Field.shares] as? [String: Int64],
               let createdBy = data[Field.createdBy] as? String
         else { return nil }
+        let isOpen = data[Field.open] as? Bool == true
+        let items = Self.items(from: data[Field.items])
+        let claims = Self.claims(from: data[Field.claims])
         self.init(
             id: id,
             title: title,
@@ -44,8 +50,9 @@ nonisolated extension Bill {
             // A split from a newer version still has its shares, so it edits as amounts.
             split: (data[Field.split] as? String).flatMap(Split.init(rawValue:)) ?? .exactly,
             weights: data[Field.weights] as? [String: Int64],
-            items: Self.items(from: data[Field.items]),
-            shares: shares,
+            items: items,
+            // Worked out here while open, so a claim not yet on the server already shows.
+            shares: isOpen ? BillClaims.shares(billID: id, totalMinor: total, items: items, claims: claims, paidBy: paidBy) ?? shares : shares,
             conversion: Self.conversion(from: data[Field.frozen]),
             createdBy: createdBy,
             createdAt: data[Field.createdAt] as? Date,
@@ -54,6 +61,8 @@ nonisolated extension Bill {
             deletedAt: data[Field.deletedAt] as? Date,
             reactions: (data[Field.reactions] as? [String: Any] ?? [:]).compactMapValues { $0 as? String },
             chapter: data[Field.chapter] as? Int,
+            isOpen: isOpen,
+            claims: claims,
             isPending: isPending
         )
     }
@@ -77,6 +86,11 @@ nonisolated extension Bill {
                 category: (item["category"] as? String).flatMap(ItemCategory.init(rawValue:))
             )
         }
+    }
+
+    private static func claims(from value: Any?) -> BillClaims.Claims {
+        guard let map = value as? [String: Any] else { return [:] }
+        return map.compactMapValues { ($0 as? [Any]).map { Set($0.compactMap { $0 as? String }) } }
     }
 
     private static func conversion(from value: Any?) -> Conversion? {
@@ -120,7 +134,13 @@ nonisolated extension Bill {
         return data
     }
 
+    /// A new bill; an open one with its claims so far.
     var firestoreData: [String: Any] {
-        editableFirestoreData.merging([Field.createdBy: createdBy]) { $1 }
+        var data = editableFirestoreData.merging([Field.createdBy: createdBy]) { $1 }
+        if isOpen {
+            data[Field.open] = true
+            if !claims.isEmpty { data[Field.claims] = claims.mapValues { $0.sorted() } }
+        }
+        return data
     }
 }

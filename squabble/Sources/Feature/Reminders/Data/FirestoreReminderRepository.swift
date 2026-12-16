@@ -55,6 +55,14 @@ nonisolated final class FirestoreReminderRepository: ReminderRepository {
     }
 
     func add(_ reminder: Reminder, in groupID: String) throws {
+        try add(reminder, activity: .reminder(reminder), in: groupID)
+    }
+
+    func addClaimNudge(_ reminder: Reminder, billTitle: String, in groupID: String) throws {
+        try add(reminder, activity: .reminder(reminder, billTitle: billTitle), in: groupID)
+    }
+
+    private func add(_ reminder: Reminder, activity: SquabbleActivity, in groupID: String) throws {
         guard let db else { throw GroupError.unavailable }
         var data = reminder.firestoreData
         data[Reminder.Field.createdAt] = FieldValue.serverTimestamp()
@@ -63,7 +71,7 @@ nonisolated final class FirestoreReminderRepository: ReminderRepository {
         batch.updateData(
             [
                 SquabbleGroup.Field.updatedAt: FieldValue.serverTimestamp(),
-                SquabbleGroup.Field.lastActivity: SquabbleActivity.reminder(reminder).firestoreData,
+                SquabbleGroup.Field.lastActivity: activity.firestoreData,
             ],
             forDocument: db.collection("groups").document(groupID)
         )

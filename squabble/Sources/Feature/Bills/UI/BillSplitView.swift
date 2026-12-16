@@ -7,6 +7,8 @@ struct BillSplitView: View {
     let group: SquabbleGroup
     let me: String
     let onSave: () -> Void
+    /// Saves a new itemized bill as an open one, for everyone to claim their own items.
+    var onPostOpen: (() -> Void)?
 
     /// Whose value has the pad.
     @State private var editing: String?
@@ -395,6 +397,15 @@ struct BillSplitView: View {
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 24)
                     .transition(.opacity)
+            }
+            if draft.mode == .items, let onPostOpen, draft.canPostOpen {
+                SquabbleGlassButton(
+                    title: LocalizedStringResource("Let everyone pick", comment: "Bill split, items: button that posts the bill for everyone to claim their own items."),
+                    systemImage: "hand.tap",
+                    action: onPostOpen
+                )
+                .padding(.horizontal, 24)
+                .transition(.opacity)
             }
             HStack(spacing: 12) {
                 if draft.mode != .items {

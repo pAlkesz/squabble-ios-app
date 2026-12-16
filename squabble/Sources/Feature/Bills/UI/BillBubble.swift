@@ -23,6 +23,8 @@ struct BillBubble: View {
         Group {
             if bill.isDeleted {
                 deleted
+            } else if bill.isOpen {
+                openCard
             } else {
                 card
             }
@@ -73,6 +75,70 @@ struct BillBubble: View {
                 if showsTime { time }
             }
         }
+    }
+
+    /// Still being claimed (docs/specs/claiming.md): a call to pick, the reader's share so far, and
+    /// how much of the receipt has someone.
+    private var openCard: some View {
+        let claimed = bill.claimedItemCount
+        let hasAnswered = myUID.map { bill.claims[$0] != nil } ?? false
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Image(systemName: "hand.tap.fill")
+                    .accessibilityHidden(true)
+                hasAnswered
+                    ? Text("Up for grabs", comment: "Open bill in the chat: the pill once the user has picked what they had.")
+                    : Text("Pick what you had", comment: "Open bill in the chat: the pill asking the user to claim their items.")
+            }
+            .font(.footnote.weight(.semibold))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(Color.accent.opacity(hasAnswered ? 0.25 : 0.6), in: .capsule)
+            .padding(.leading, -4)
+            Text(verbatim: openAmount.formatted())
+                .font(.system(.title, design: .rounded, weight: .bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            openSideText
+                .font(.subheadline)
+                .foregroundStyle(.white.opacity(0.7))
+            paid
+                .font(.subheadline)
+                .multilineTextAlignment(.leading)
+            VStack(alignment: .leading, spacing: 4) {
+                ProgressView(value: Double(claimed), total: Double(max(bill.items.count, 1)))
+                    .tint(Color.accent)
+                Text("\(claimed) of \(bill.items.count) items claimed", comment: "Open bill in the chat: how many of its items someone has claimed, out of all of them.")
+                    .font(.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(.white.opacity(0.7))
+            }
+            HStack(alignment: .bottom) {
+                avatars
+                Spacer(minLength: 24)
+                if showsTime { time }
+            }
+        }
+    }
+
+    /// The reader's part so far: what they owe, or, for the payer, what's been claimed off them.
+    private var openAmount: Money {
+        guard let myUID else { return bill.total }
+        let effect = bill.effect(on: myUID).minorUnits
+        return Money(minorUnits: abs(effect) == 0 && bill.paidBy == myUID ? bill.totalMinor : abs(effect), currencyCode: bill.currencyCode)
+    }
+
+    private var openSideText: Text {
+        guard let myUID else { return Text(verbatim: "") }
+        if bill.paidBy == myUID {
+            let lent = bill.effect(on: myUID).minorUnits
+            return lent > 0
+                ? Text("Claimed off you so far", comment: "Open bill in the chat, for the payer: the amount above is what others have claimed so far.")
+                : Text("Nobody else has claimed anything yet", comment: "Open bill in the chat, for the payer: the amount above is the whole bill, still all theirs.")
+        }
+        return bill.claims[myUID] == nil
+            ? Text("Your share so far: nothing. Suspicious.", comment: "Open bill in the chat: the user hasn't claimed anything yet; the amount above is zero.")
+            : Text("Your share so far", comment: "Open bill in the chat: the amount above is what the user's claims come to.")
     }
 
     /// Like a deleted message: the line in italics, quiet, with the time in its corner.

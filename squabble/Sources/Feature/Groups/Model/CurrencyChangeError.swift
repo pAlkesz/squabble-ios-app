@@ -7,6 +7,8 @@ nonisolated enum CurrencyChangeError: Error, Equatable, LocalizedError {
     case converting
     /// A bill's day has no rate for one of the currencies.
     case unconvertible
+    /// A bill is still open for everyone to claim their items.
+    case claiming
     case archived
     case needsInternet
     case unavailable
@@ -19,6 +21,8 @@ nonisolated enum CurrencyChangeError: Error, Equatable, LocalizedError {
             String(localized: "A bill is still being converted. Give it a moment and try again.", comment: "Squabble currency change error: a bill is still converting.")
         case .unconvertible:
             String(localized: "One of the bills can't be converted into that currency. Nothing changed.", comment: "Squabble currency change error: no rate for a bill's day.")
+        case .claiming:
+            String(localized: "A bill is still waiting for people to claim their items. Close it first, then change the currency.", comment: "Squabble currency change error: a bill is still open for claiming.")
         case .archived:
             String(localized: "This squabble is archived, so nothing changes any more.", comment: "Squabble currency change error: archived.")
         case .needsInternet:

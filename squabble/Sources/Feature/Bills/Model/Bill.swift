@@ -53,11 +53,26 @@ nonisolated struct Bill: Identifiable, Equatable, Sendable {
     var reactions: [String: String] = [:]
     /// Stamped by the server when a currency change closes the chapter; nil is the current one.
     var chapter: Int?
+    /// Still open for everyone to claim their items; `shares` then follow `claims`
+    /// (docs/specs/claiming.md).
+    var isOpen = false
+    /// Item ids by uid, on an open bill; an empty set is someone who had nothing.
+    var claims: BillClaims.Claims = [:]
     var isPending = false
 
     var total: Money { Money(minorUnits: totalMinor, currencyCode: currencyCode) }
     var isDeleted: Bool { deletedAt != nil }
     var isEdited: Bool { !isDeleted && createdAt != updatedAt }
+
+    /// The items with what's claimed so far as `sharedBy`.
+    var claimedItems: [BillItem] { BillClaims.claimed(items, claims: claims) }
+
+    var claimedItemCount: Int { claimedItems.count { !$0.sharedBy.isEmpty } }
+
+    /// Current members who haven't claimed anything nor said they had nothing.
+    func unanswered(in group: SquabbleGroup) -> [String] {
+        group.currentMembers.map(\.id).filter { claims[$0] == nil }
+    }
 
     func share(of uid: String) -> Money {
         Money(minorUnits: shares[uid] ?? 0, currencyCode: currencyCode)

@@ -73,7 +73,7 @@ struct BillFormView: View {
     }
 
     private var splitPage: some View {
-        BillSplitView(draft: $draft, group: group, me: uid, onSave: save)
+        BillSplitView(draft: $draft, group: group, me: uid, onSave: save, onPostOpen: postOpen)
             .background { Color.backdropDeep.ignoresSafeArea() }
     }
 
@@ -330,6 +330,13 @@ struct BillFormView: View {
         // Keeps clear air between the button and the keyboard when it's up.
         .padding(.bottom, 12)
         .frame(maxWidth: 560)
+    }
+
+    /// Out for everyone to claim their items, with whatever's ticked already as claims.
+    private func postOpen() {
+        guard let bill = draft.makeOpenBill(by: uid) else { return }
+        onSave(bill, true)
+        dismiss()
     }
 
     private func save() {

@@ -673,6 +673,75 @@ describe("bills", () => {
   });
 });
 
+describe("open bills", () => {
+  const items = [{ id: "a", name: "Beer", amountMinor: 600, sharedBy: [] }, { id: "b", name: "Soup", amountMinor: 400, sharedBy: [] }];
+  const bill = (more = {}) => ({
+    title: "Dinner", date: "2026-11-25", currency: "EUR", totalMinor: 1000, paidBy: "anna", split: "byItem", items,
+    shares: { anna: 1000 }, open: true, createdBy: "anna", createdAt: joinedAt, updatedBy: "anna", updatedAt: joinedAt, ...more,
+  });
+  const closed = () => { const { open: _open, ...rest } = bill(); return rest; };
+  const third = { memberIds: ["anna", "bela", "dora"], members: { anna: { ...entry("anna"), joinedAt }, bela: { ...entry("bela"), joinedAt }, dora: { ...entry("dora"), joinedAt } } };
+  beforeEach(() => seed(environment, {
+    "groups/g": group(third),
+    "groups/g/bills/o": bill({ claims: { anna: ["a"] } }),
+    "groups/g/bills/done": closed(),
+  }));
+  const dora = () => environment.authenticatedContext("dora").firestore();
+  const claim = (db, fields, id = "o") => updateDoc(doc(db, `groups/g/bills/${id}`), fields);
+
+  test("posting one, with the poster's own claims", async () => {
+    const create = (more) => setDoc(doc(bela, "groups/g/bills/new"), bill({ createdBy: "bela", updatedBy: "bela", createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...more }));
+    await assertSucceeds(create({ claims: { bela: ["b"] } }));
+    await assertFails(create({ split: "equally" }));
+    await assertFails(create({ items: [] }));
+    await assertFails(create({ open: false }));
+    await assertFails(create({ claims: { cili: ["a"] } }));
+    await assertFails(setDoc(doc(bela, "groups/g/bills/new2"), { ...closed(), claims: { bela: ["b"] }, createdBy: "bela", updatedBy: "bela", createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+  });
+  test("each member claims only their own, an empty list is \"I had nothing\"", async () => {
+    await assertSucceeds(claim(bela, { "claims.bela": ["a", "b"] }));
+    await assertSucceeds(claim(bela, { "claims.bela": [] }));
+    await assertFails(claim(bela, { "claims.anna": [] }));
+    await assertFails(claim(bela, { "claims.dora": ["b"] }));
+    await assertFails(claim(bela, { "claims.bela": "a" }));
+    await assertFails(claim(bela, { "claims.bela": ["a"], shares: { bela: 1000 } }));
+    await assertFails(claim(cili, { "claims.cili": ["a"] }));
+  });
+  test("the payer claims for anyone in the squabble", async () => {
+    await assertSucceeds(claim(anna, { "claims.dora": ["b"] }));
+    await assertSucceeds(claim(anna, { "claims.bela": ["a"], "claims.dora": [] }));
+    await assertFails(claim(anna, { "claims.cili": ["b"] }));
+  });
+  test("no claims once it's closed, and no full edits while it's open", async () => {
+    await assertFails(claim(bela, { "claims.bela": ["a"] }, "done"));
+    await assertFails(claim(bela, { title: "Lunch", updatedBy: "bela", updatedAt: serverTimestamp() }));
+    await assertFails(claim(bela, { claims: deleteField(), updatedBy: "bela", updatedAt: serverTimestamp() }));
+  });
+  test("the payer or the poster closes it early, nobody reopens it", async () => {
+    const close = (db, uid) => claim(db, { open: deleteField(), updatedBy: uid, updatedAt: serverTimestamp() });
+    await assertFails(close(bela, "bela"));
+    await assertFails(claim(anna, { open: deleteField(), "claims.anna": [], updatedBy: "anna", updatedAt: serverTimestamp() }));
+    await assertSucceeds(close(anna, "anna"));
+    await assertFails(claim(anna, { open: true, updatedBy: "anna", updatedAt: serverTimestamp() }, "done"));
+    await seed(environment, { "groups/g/bills/o": bill({ paidBy: "dora" }) });
+    await assertSucceeds(close(anna, "anna"));
+  });
+  test("anyone deletes one", () => assertSucceeds(claim(bela, { deletedAt: serverTimestamp(), updatedBy: "bela", updatedAt: serverTimestamp() })));
+  test("asking those who haven't claimed, as the app does", async () => {
+    const nudge = (db, more = {}, id = "n") => {
+      const batch = writeBatch(db);
+      batch.set(doc(db, `groups/g/reminders/${id}`), { kind: "claims", billId: "o", toIds: ["bela", "dora"], createdBy: "anna", createdAt: serverTimestamp(), ...more });
+      batch.update(doc(db, "groups/g"), { updatedAt: serverTimestamp(), lastActivity: { kind: "claimsNudged", by: "anna", id, text: "Dinner" } });
+      return batch.commit();
+    };
+    await assertSucceeds(nudge(anna));
+    await assertFails(nudge(anna, { billId: "done" }, "n2"));
+    await assertFails(nudge(anna, { toIds: [] }, "n3"));
+    await assertFails(nudge(anna, { toIds: ["cili"] }, "n4"));
+    await assertFails(nudge(anna, { createdBy: "bela" }, "n5"));
+  });
+});
+
 describe("settlements", () => {
   const settlement = (more = {}) => ({
     from: "bela", to: "anna", amountMinor: 500, currency: "EUR", date: "2026-12-01",

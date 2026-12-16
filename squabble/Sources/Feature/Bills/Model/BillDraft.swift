@@ -314,6 +314,46 @@ nonisolated struct BillDraft: Identifiable, Equatable {
         )
     }
 
+    /// A new itemized bill can go out for everyone to claim their own items instead
+    /// (docs/specs/claiming.md).
+    var canPostOpen: Bool { isNew && mode == .items && makeOpenBill(by: "") != nil }
+
+    /// What everyone comes to with the items as they're ticked now, an unticked one on the payer.
+    var claimingShares: [String: Int64]? {
+        guard let total else { return nil }
+        let claims = BillClaims.claims(from: items)
+        let bare = items.map { item in
+            var item = item
+            item.sharedBy = []
+            return item
+        }
+        return BillClaims.shares(billID: id, totalMinor: total.minorUnits, items: bare, claims: claims, paidBy: paidBy)
+    }
+
+    /// The bill as an open one: whatever's ticked goes in as claims, the rest is left to claim.
+    func makeOpenBill(by uid: String) -> Bill? {
+        guard isNew, mode == .items, !items.isEmpty, let total, let title = validTitle, let shares = claimingShares else { return nil }
+        return Bill(
+            id: id,
+            title: title,
+            date: CalendarDay(.now),
+            currencyCode: currencyCode,
+            totalMinor: total.minorUnits,
+            paidBy: paidBy,
+            split: .byItem,
+            items: items.map { item in
+                var item = item
+                item.sharedBy = []
+                return item
+            },
+            shares: shares,
+            createdBy: uid,
+            updatedBy: uid,
+            isOpen: true,
+            claims: BillClaims.claims(from: items)
+        )
+    }
+
     // MARK: - Splitting
 
     private var split: Bill.Split {

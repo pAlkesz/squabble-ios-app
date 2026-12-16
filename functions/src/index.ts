@@ -5,6 +5,7 @@ import { isDeepStrictEqual } from "node:util";
 import { getStorage } from "firebase-admin/storage";
 import * as functions from "firebase-functions/v1";
 import { type BillData, computeBalances, type SettlementData, currentFrozen, freeze, isInChapter, refreshedFrozen, sameBalances, sameIDs, sameTotals } from "./balances";
+import { claimedSplit, hasClaims } from "./claims";
 import { parseRates, parseWideRates, type Rates, withWideRates } from "./rates";
 import { addMembershipLine, callable, maxMembers, memberEntry, paymentCopy, paymentCopyFields, requireString, requireUid } from "./common";
 import { deleteInvitations, stripInviter } from "./members";
@@ -52,6 +53,20 @@ export const updateBalances = functions
       // Every read before the first write, as transactions require.
       const settlements = await settlementsOf(transaction, group);
       const bill = bills.find(({ id }) => id === change.after.id);
+      // An open bill's shares follow its claims; it closes once every item has someone, or once
+      // the payer has closed it (docs/specs/claiming.md).
+      if (bill && !bill.data.deletedAt && isInChapter(bill.data, chapterOf(data)) && hasClaims(bill.data)) {
+        const claimed = claimedSplit(bill.id, bill.data, new Set(Object.keys(data.members ?? {})));
+        const reference = group.collection("bills").doc(bill.id);
+        if (claimed && (bill.data.open !== true || claimed.isComplete)) {
+          const { open: _open, claims: _claims, ...rest } = bill.data;
+          bill.data = { ...rest, items: claimed.items, shares: claimed.shares };
+          transaction.update(reference, { items: claimed.items, shares: claimed.shares, open: FieldValue.delete(), claims: FieldValue.delete() });
+        } else if (claimed && !sameBalances(claimed.shares, (bill.data.shares ?? {}) as Record<string, number>)) {
+          bill.data = { ...bill.data, shares: claimed.shares };
+          transaction.update(reference, { shares: claimed.shares });
+        }
+      }
       if (bill && !bill.data.deletedAt && isInChapter(bill.data, chapterOf(data)) && bill.data.currency !== data.currency && !currentFrozen(bill.data, data.currency)) {
         const frozen = refreshedFrozen(bill.data, data.currency)
           ?? (fetched && bill.data.date === written?.date ? freeze(bill.data, data.currency, fetched) : null);
@@ -597,6 +612,9 @@ export const changeGroupCurrency = callable.onCall(async (data, context) => {
       if (current.some(({ data }) => data.currency !== groupData.currency && !currentFrozen(data, groupData.currency))) {
         throw new functions.https.HttpsError("failed-precondition", "converting");
       }
+
+      // Its shares are still moving, and claims can't follow it into a closed chapter.
+      if (current.some(({ data }) => hasClaims(data))) throw new functions.https.HttpsError("failed-precondition", "claiming");
 
       if (settlements.some(({ data }) => !data.deletedAt && isInChapter(data, chapter))) {
         if (Object.values(groupData.balances ?? {}).some((amount) => amount !== 0)) {

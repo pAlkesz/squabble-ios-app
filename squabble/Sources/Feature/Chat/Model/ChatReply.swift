@@ -32,6 +32,10 @@ nonisolated struct ChatReply: Equatable, Sendable {
 
     /// A reminder quoted by whoever sent it, as its pill and amount ("Friendly reminder · 30,00 €").
     init(quoting reminder: Reminder) {
+        if reminder.claimNudge != nil {
+            self.init(messageID: reminder.id, authorID: reminder.createdBy, preview: ReminderText.claimsPill)
+            return
+        }
         self.init(messageID: reminder.id, authorID: reminder.createdBy, preview: "\(ReminderText.pill(reminder)) · \(reminder.amount.formatted())")
     }
 }

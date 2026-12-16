@@ -3,6 +3,26 @@ import Foundation
 /// A reminder's words, written on each reader's phone in their own language: the pill says how
 /// many times it's been, the line gets pettier with it. Petty, never mean.
 enum ReminderText {
+    /// The pill on a nudge to claim items on an open bill.
+    nonisolated static var claimsPill: String {
+        String(localized: "Who had what?", comment: "Chat: the pill on a nudge asking people to claim their items on an open bill.")
+    }
+
+    /// Addressed to everyone who hasn't said what they had: "Anna, Béla: the receipt's waiting."
+    static func claimsLine(_ reminder: Reminder, bill: Bill?, in group: SquabbleGroup) -> String {
+        let people = reminder.claimNudge?.people ?? []
+        let names = people.map { BillText.name(of: $0, in: group) }.formatted(.list(type: .and))
+        guard let title = bill?.title else {
+            return String(localized: "\(names), what did you have? The receipt won't claim itself.", comment: "Claim nudge line, when its bill isn't loaded; the names of who hasn't claimed yet.")
+        }
+        let lines = [
+            String(localized: "\(names), what did you have in “\(title)”? The receipt won't claim itself.", comment: "Claim nudge line; the names of who hasn't claimed yet, then the bill's title."),
+            String(localized: "\(names): “\(title)” is waiting. Tick what you ate, nobody's judging. (Everyone's judging.)", comment: "Claim nudge line; the names of who hasn't claimed yet, then the bill's title."),
+        ]
+        let pick = reminder.id.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF }
+        return lines[pick % lines.count]
+    }
+
     /// "Friendly reminder", up to "Final final notice".
     nonisolated static func pill(_ reminder: Reminder) -> String {
         switch reminder.level {

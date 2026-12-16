@@ -247,7 +247,7 @@ service cloud.firestore {
         return activity is map
           && activity.keys().hasAll(['kind', 'by', 'id'])
           && activity.keys().hasOnly(['kind', 'by', 'id', 'text', 'amountMinor', 'currency', 'from', 'to', 'shares'])
-          && activity.kind in ['message', 'messageDeleted', 'billAdded', 'billEdited', 'billDeleted', 'settlementAdded', 'settlementDeleted', 'reminderSent']
+          && activity.kind in ['message', 'messageDeleted', 'billAdded', 'billEdited', 'billDeleted', 'settlementAdded', 'settlementDeleted', 'reminderSent', 'claimsNudged']
           && activity.id is string
           && activity.by == request.auth.uid
           && (!('text' in activity) || (activity.text is string && activity.text.size() <= 400))
@@ -283,7 +283,7 @@ service cloud.firestore {
       // total is the app's job, and `updateBalances` ignores a bill where they don't. A bill
       // may be in any currency: the function converts it (`frozen`, which only it writes).
       function isValidBill(bill) {
-        return bill.keys().hasOnly(['title', 'date', 'currency', 'totalMinor', 'paidBy', 'split', 'weights', 'items', 'shares', 'createdBy', 'createdAt', 'updatedBy', 'updatedAt', 'frozen', 'reactions', 'chapter'])
+        return bill.keys().hasOnly(['title', 'date', 'currency', 'totalMinor', 'paidBy', 'split', 'weights', 'items', 'shares', 'createdBy', 'createdAt', 'updatedBy', 'updatedAt', 'frozen', 'reactions', 'chapter', 'open', 'claims'])
           && bill.title is string
           && bill.title.size() > 0
           && bill.title.size() <= 120
@@ -302,8 +302,17 @@ service cloud.firestore {
           && bill.shares is map
           && bill.shares.size() > 0
           && group().members.keys().hasAll(bill.shares.keys())
+          // Open for everyone to claim their items (docs/specs/claiming.md): only itemized, and
+          // claims only on an open bill, by members. Which item ids a claim lists is the
+          // function's to check; it ignores what it can't use.
+          && (!('open' in bill) || (bill.open == true && bill.split == 'byItem' && 'items' in bill && bill.items.size() > 0))
+          && (!('claims' in bill) || ('open' in bill && isValidClaims(bill.claims)))
           && bill.updatedBy == request.auth.uid
           && bill.updatedAt == request.time;
+      }
+
+      function isValidClaims(claims) {
+        return claims is map && claims.size() <= 60 && group().members.keys().hasAll(claims.keys());
       }
 
       match /bills/{billId} {
@@ -324,8 +333,31 @@ service cloud.firestore {
           && request.resource.data.get('chapter', null) == resource.data.get('chapter', null)
           && (isValidBill(request.resource.data)
               && isInCurrentChapter(resource.data)
+              // An open bill changes through claims and closing only, which the function follows.
+              && !('open' in resource.data)
+              && !('open' in request.resource.data)
+              && request.resource.data.get('claims', null) == resource.data.get('claims', null)
               && request.resource.data.get('frozen', null) == resource.data.get('frozen', null)
               && request.resource.data.get('reactions', {}) == resource.data.get('reactions', {})
+            // Claiming on an open bill: your own items, or, for the payer, anyone's. An empty list
+            // is "I had nothing".
+            || (resource.data.get('open', false) == true
+              && isInCurrentChapter(resource.data)
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claims'])
+              && isValidClaims(request.resource.data.claims)
+              && (request.resource.data.claims.diff(resource.data.get('claims', {})).affectedKeys().hasOnly([request.auth.uid])
+                || resource.data.paidBy == request.auth.uid)
+              && (!(request.auth.uid in request.resource.data.claims)
+                || (request.resource.data.claims[request.auth.uid] is list
+                  && request.resource.data.claims[request.auth.uid].size() <= 200)))
+            // The payer, or whoever posted it, closes it early: what's unclaimed stays on the payer.
+            || (resource.data.get('open', false) == true
+              && isInCurrentChapter(resource.data)
+              && request.auth.uid in [resource.data.paidBy, resource.data.createdBy]
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['open', 'updatedBy', 'updatedAt'])
+              && !('open' in request.resource.data)
+              && request.resource.data.updatedBy == request.auth.uid
+              && request.resource.data.updatedAt == request.time)
             // Your own reaction, as on a message: one short emoji, or none.
             || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
               && request.resource.data.reactions.diff(resource.data.get('reactions', {})).affectedKeys().hasOnly([request.auth.uid])
@@ -395,6 +427,19 @@ service cloud.firestore {
 
       match /reminders/{reminderId} {
         allow read: if canRead();
+
+        // Asking who had what on an open bill, of those who haven't said.
+        allow create: if isOpenToMe()
+          && request.resource.data.keys().hasOnly(['kind', 'billId', 'toIds', 'createdBy', 'createdAt'])
+          && request.resource.data.kind == 'claims'
+          && request.resource.data.billId is string
+          && get(/databases/$(database)/documents/groups/$(groupId)/bills/$(request.resource.data.billId)).data.get('open', false) == true
+          && request.resource.data.toIds is list
+          && request.resource.data.toIds.size() > 0
+          && request.resource.data.toIds.size() <= 60
+          && group().memberIds.hasAll(request.resource.data.toIds)
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt == request.time;
 
         allow create: if isOpenToMe()
           && request.resource.data.keys().hasOnly(['to', 'amountMinor', 'currency', 'level', 'createdBy', 'createdAt'])

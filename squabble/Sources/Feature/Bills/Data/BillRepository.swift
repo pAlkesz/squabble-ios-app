@@ -9,6 +9,11 @@ nonisolated protocol BillRepository: Sendable {
     func add(_ bill: Bill, in groupID: String) throws
     func update(_ bill: Bill, in groupID: String) throws
     func delete(_ bill: Bill, by uid: String, in groupID: String) throws
+    /// Someone's items on an open bill, the whole list at once; empty is "I had nothing". Not
+    /// activity: the lists don't move.
+    func claim(_ itemIDs: Set<String>, for uid: String, on billID: String, in groupID: String) throws
+    /// Closes an open bill early: what's unclaimed stays on the payer.
+    func close(_ bill: Bill, by uid: String, in groupID: String) throws
     /// Sets the user's reaction, or clears it with nil. Not activity: the lists don't move.
     func setReaction(_ emoji: String?, by uid: String, on billID: String, in groupID: String) throws
 }

@@ -75,6 +75,7 @@ Emma's squabbles, one per state a screen can be in:
 | Book club | Emma owes only Béla, who has no payment details |
 | Every which way | Payments both ways, each the plan's full amount, recorded once by the payer and once by the receiver, and reminders both ways; Béla owes Emma 5 € at the end |
 | Reply all | Replies every way: Emma to Anna, Anna to Emma, Béla to Anna, Emma to herself, and to a bill and a payment |
+| Tapas night | An open bill: Anna and Cili have claimed their items, Emma and Béla haven't ([Claiming items](claiming.md)) |
 | Zoli's housewarming | Not Emma's yet: Zoli's invitation to it waits on her home. Flat lists Zoli as invited |
 
 Everyone's People list is built at the end of the seed (`linkAllPeople`), from the squabbles

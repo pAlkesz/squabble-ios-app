@@ -13,6 +13,8 @@ nonisolated struct SquabbleActivity: Equatable, Sendable {
         case settlementAdded
         case settlementDeleted
         case reminderSent
+        /// Asked who had what on an open bill; `text` is the bill's title.
+        case claimsNudged
     }
 
     static let maxTextLength = 120
@@ -66,8 +68,11 @@ nonisolated struct SquabbleActivity: Equatable, Sendable {
         )
     }
 
-    static func reminder(_ reminder: Reminder) -> SquabbleActivity {
-        SquabbleActivity(kind: .reminderSent, by: reminder.createdBy, id: reminder.id, text: reminder.to)
+    static func reminder(_ reminder: Reminder, billTitle: String? = nil) -> SquabbleActivity {
+        if reminder.claimNudge != nil {
+            return SquabbleActivity(kind: .claimsNudged, by: reminder.createdBy, id: reminder.id, text: billTitle)
+        }
+        return SquabbleActivity(kind: .reminderSent, by: reminder.createdBy, id: reminder.id, text: reminder.to)
     }
 }
 

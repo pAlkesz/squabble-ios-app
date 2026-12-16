@@ -401,7 +401,18 @@ struct SquabbleView: View {
         }
         .sheet(item: $openBill) { open in
             // By id, so an edit by someone else shows while it's open.
-            if let uid = session.user?.id, let bill = chat.bill(id: open.id), !bill.isDeleted {
+            if let uid = session.user?.id, let bill = chat.bill(id: open.id), !bill.isDeleted, bill.isOpen {
+                BillClaimView(
+                    bill: bill,
+                    group: group,
+                    uid: uid,
+                    onClaim: { items, person in chat.claim(items, for: person, on: bill) },
+                    onNudge: { people in chat.nudgeClaims(on: bill, people: people, by: uid) },
+                    onClose: { chat.close(bill, by: uid) },
+                    onDelete: { chat.delete(bill, by: uid) }
+                )
+                .presentationBackground(Color.backdropDeep)
+            } else if let uid = session.user?.id, let bill = chat.bill(id: open.id), !bill.isDeleted {
                 BillDetailView(
                     bill: bill,
                     group: group,
@@ -742,7 +753,7 @@ struct SquabbleView: View {
         }
     }
 
-    /// Nothing opens from a reminder: it's all there in the bubble.
+    /// A debt reminder opens nothing: it's all there in the bubble.
     private func reminderRow(_ reminder: Reminder, startsRun: Bool, endsRun: Bool, in group: SquabbleGroup) -> some View {
         let uid = session.user?.id
         return ChatCardRow(
@@ -752,14 +763,19 @@ struct SquabbleView: View {
             reactions: reminder.reactions,
             startsRun: startsRun,
             isLifted: liftedMessageID == reminder.id,
-            onOpen: {},
+            // A claim nudge opens its bill, while it's still there.
+            onOpen: {
+                guard let billID = reminder.claimNudge?.billID, chat.bill(id: billID)?.isDeleted == false else { return }
+                isComposing = false
+                openBill = OpenBill(id: billID)
+            },
             onOpenMenu: { frame in
                 openMenu(MessageMenu(id: reminder.id, frame: frame, showsName: false, endsRun: endsRun, kind: .reminder))
             },
             onShowReactions: { reactionsOf = OpenMessage(id: reminder.id) },
             endsRun: endsRun
         ) {
-            ReminderBubble(reminder: reminder, group: group, myUID: uid, hasTail: endsRun)
+            ReminderBubble(reminder: reminder, group: group, myUID: uid, hasTail: endsRun, bill: reminder.claimNudge.flatMap { chat.bill(id: $0.billID) })
         }
         .swipeToReply(isMine: reminder.createdBy == uid, isEnabled: !group.isArchived) {
             reply(to: ChatReply(quoting: reminder))
@@ -884,7 +900,7 @@ struct SquabbleView: View {
                 reactions: reminder.reactions,
                 isFailed: false,
                 copyText: nil,
-                lifted: ReminderBubble(reminder: reminder, group: group, myUID: uid, hasTail: open.endsRun),
+                lifted: ReminderBubble(reminder: reminder, group: group, myUID: uid, hasTail: open.endsRun, bill: reminder.claimNudge.flatMap { chat.bill(id: $0.billID) }),
                 anchor: open.frame.rect,
                 currentAnchor: { open.frame.rect },
                 isMine: reminder.createdBy == uid,

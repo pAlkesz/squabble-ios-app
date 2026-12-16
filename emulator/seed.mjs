@@ -436,6 +436,25 @@ await message("replies", "r08", "anna", "Thanks for driving, sending it now", ag
 await settlement("replies", "anna-petrol", "anna", "emma", 1000, "anna", ago(20));
 await message("replies", "r09", "emma", "Got it, thank you!", ago(2), quote("anna-petrol", "anna", "Marked as paid · 10,00 €"));
 
+// An open bill (docs/specs/claiming.md): Anna posted the receipt for everyone to claim. She and
+// Cili have picked, Emma and Béla haven't; the function works out the shares from the claims.
+await squabble("tapas", {
+  name: "Tapas night", currency: "EUR", artwork: "trio", background: "sunrise",
+  members: ["anna", "emma", "bela", "cili"], createdAt: ago(2 * day), updatedAt: ago(15),
+});
+const tapasItems = [
+  { id: "bravas", name: "Patatas bravas", amountMinor: 650, sharedBy: [], category: "food" },
+  { id: "croq-1", name: "Croquetas", amountMinor: 450, sharedBy: [], line: "croq", category: "food" },
+  { id: "croq-2", name: "Croquetas", amountMinor: 450, sharedBy: [], line: "croq", category: "food" },
+  { id: "sangria", name: "Sangria, jug", amountMinor: 2400, sharedBy: [], category: "alcohol" },
+  { id: "gambas", name: "Gambas al ajillo", amountMinor: 1290, sharedBy: [], category: "food" },
+  { id: "tortilla", name: "Tortilla", amountMinor: 850, sharedBy: [], category: "food" },
+];
+await bill("tapas", "receipt", "EUR", "Bar Pepito", "anna", { anna: 6590 }, ago(20), {
+  split: "byItem", items: tapasItems, open: true, claims: { anna: ["bravas", "croq-1"], cili: ["sangria", "croq-2"] },
+});
+await message("tapas", "t1", "anna", "Pick what you had, I'm not doing this for you", ago(18));
+
 // Zoli's ski trip: Emma's not in it, only invited (below).
 await squabble("slopes", {
   name: "Ski trip, allegedly", currency: "EUR", artwork: "trio", background: "storm",

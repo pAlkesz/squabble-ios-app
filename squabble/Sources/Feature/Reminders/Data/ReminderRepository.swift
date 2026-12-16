@@ -10,6 +10,8 @@ nonisolated protocol ReminderRepository: Sendable {
     func cachedReminders(in groupID: String, limit: Int) async throws -> FeedPage<Reminder>
     func newReminderID(in groupID: String) -> String
     func add(_ reminder: Reminder, in groupID: String) throws
+    /// A nudge to claim items on an open bill, whose title the squabble lists show.
+    func addClaimNudge(_ reminder: Reminder, billTitle: String, in groupID: String) throws
     /// Sets the user's reaction, or clears it with nil. Not activity: the lists don't move.
     func setReaction(_ emoji: String?, by uid: String, on reminderID: String, in groupID: String) throws
 }

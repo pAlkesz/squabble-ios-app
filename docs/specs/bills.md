@@ -12,6 +12,8 @@
   ([Groups](groups.md#currency), Dec 3, 2026).
 - **Built since:** itemized bills, split by item, filled in by scanning a receipt
   ([Receipt scanning](receipt-scanning.md), Dec 11, 2026). Items can't be typed in by hand yet.
+- **Built since:** open bills, posted with their items for everyone to claim their own
+  ([Claiming items](claiming.md), Dec 16, 2026).
 
 ## Summary
 
@@ -80,6 +82,7 @@ groups/{gid}/bills/{billId}
   frozen?: { currency, forDate, rateDate, perEuro: { code: text }, totalMinor, shares }
                                                           ← written only by the function
   chapter?                                                ← written only by the function
+  open?, claims?: { uid: [itemId] }                       ← an open bill, see claiming.md
 groups/{gid}/settlements/{id}
   from: uid, to: uid, amountMinor, currency, date, createdBy, createdAt
   frozen?: { currency, rate, rateDate, amountMinor }, chapter?   ← written only by the function

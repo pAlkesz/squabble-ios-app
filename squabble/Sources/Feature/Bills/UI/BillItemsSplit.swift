@@ -12,6 +12,9 @@ struct BillItemsSplit: View {
     let people: [String]
     /// Whose items a tap claims.
     let selected: String
+    /// On an open bill's claim page (docs/specs/claiming.md): no Everyone button, since nobody
+    /// claims for the whole squabble, and the totals with what's unclaimed on the payer.
+    var isClaiming = false
 
     @State private var showsTranslation = true
     @State private var taps = 0
@@ -42,13 +45,17 @@ struct BillItemsSplit: View {
                 .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
             }
 
-            if let shares = draft.shares {
+            if let shares {
                 totals(shares)
                     .transition(.opacity)
             }
         }
-        .animation(.snappy, value: draft.shares)
+        .animation(.snappy, value: shares)
         .sensoryFeedback(.selection, trigger: taps)
+    }
+
+    private var shares: [String: Int64]? {
+        isClaiming ? draft.claimingShares : draft.shares
     }
 
     /// The receipt's language ("" when unknown) if some item has a translation into this reader's
@@ -144,7 +151,7 @@ struct BillItemsSplit: View {
                 claimers(item)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            everyoneButton(item)
+            if !isClaiming { everyoneButton(item) }
         }
         .accessibilityAddTraits(isMine ? .isSelected : [])
     }

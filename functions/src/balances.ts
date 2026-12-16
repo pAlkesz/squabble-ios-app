@@ -14,6 +14,10 @@ export interface BillData {
   deletedAt?: unknown;
   frozen?: unknown;
   chapter?: unknown;
+  items?: unknown;
+  /** An open bill, still being claimed (docs/specs/claiming.md). */
+  open?: unknown;
+  claims?: unknown;
 }
 
 export interface SettlementData {

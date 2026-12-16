@@ -21,7 +21,24 @@ nonisolated struct Reminder: Identifiable, Equatable, Sendable {
     var createdAt: Date?
     /// One emoji per member, by uid, as on a message.
     var reactions: [String: String] = [:]
+    /// Set on a nudge to claim items on an open bill rather than to pay (docs/specs/claiming.md):
+    /// then `to` is empty and there's no amount, so it counts nowhere a debt nudge does.
+    var claimNudge: ClaimNudge?
     var isPending = false
+
+    /// Who's asked to say what they had on an open bill.
+    struct ClaimNudge: Equatable, Sendable {
+        let billID: String
+        let people: [String]
+    }
+
+    /// A nudge to everyone on `people` to claim their items on an open bill.
+    static func claims(id: String, billID: String, people: [String], by uid: String) -> Reminder {
+        Reminder(
+            id: id, to: "", amountMinor: 0, currencyCode: "", level: 0, createdBy: uid,
+            claimNudge: ClaimNudge(billID: billID, people: people)
+        )
+    }
 
     var amount: Money { Money(minorUnits: amountMinor, currencyCode: currencyCode) }
 

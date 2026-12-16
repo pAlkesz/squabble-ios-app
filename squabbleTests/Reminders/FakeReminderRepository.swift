@@ -23,5 +23,6 @@ final class FakeReminderRepository: ReminderRepository, @unchecked Sendable {
 
     func newReminderID(in groupID: String) -> String { "r\(added.count + 1)" }
     func add(_ reminder: Reminder, in groupID: String) throws { added.append(reminder) }
+    func addClaimNudge(_ reminder: Reminder, billTitle: String, in groupID: String) throws { added.append(reminder) }
     func setReaction(_ emoji: String?, by uid: String, on reminderID: String, in groupID: String) throws {}
 }

@@ -340,11 +340,10 @@ existed show their printed names in it until then.
   Videos**, used for **App Functionality**, not for tracking. The text recognised on the phone
   goes with it, under **Other User Content**. Neither is stored by Squabble.
 
-## Later
+## Everyone claims their own items
 
-- **Everyone claims their own items.** Share the scanned bill to the squabble, and each member
-  ticks what they had on their own phone; the bill is added once every line is claimed. Needs the
-  draft bill in Firestore and live updates, so it waits until the one-phone flow has settled.
+Built as open bills (Dec 16, 2026): **Let everyone pick** on the Items tab posts the bill and each
+member ticks what they had on their own phone. See [Claiming items](claiming.md).
 
 ## Open questions
 
