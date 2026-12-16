@@ -205,7 +205,7 @@ total? (text)
 The split page's Items tab is person first (Dec 15, 2026, over ticking avatars under every
 item, which looked alike and didn't scale to a 15-person squabble):
 
-- **The people strip** sits right under the tabs, only on Items (`BillClaimStrip`), and sticks under the bar once scrolled past, on a backdrop only while stuck (always pinned at first, Dec 15, but it read as part of the whole page): every member with avatar and
+- **The people strip** sits right under the tabs, only on Items (`BillClaimStrip`), and sticks under the bar once scrolled past: a copy rides in a safe-area bar while stuck, over the system's hard scroll edge blur (the soft one let item text show through the names), with the strip in the page left as a placeholder so nothing moves (always pinned at first, Dec 15, but it read as part of the whole page): every member with avatar and
   full name (up to two lines; a first word would be the family name in Hungarian), and a count
   of the items each has. The user is picked to begin with. A line above the items says whose
   turn it is ("Tap what Anna had.").

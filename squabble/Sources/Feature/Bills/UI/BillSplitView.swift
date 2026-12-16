@@ -17,19 +17,20 @@ struct BillSplitView: View {
     /// Where the people strip starts in the content, and whether scrolling has stuck it under the bar.
     @State private var stripTop: CGFloat = .infinity
     @State private var isStripStuck = false
+    /// The scroll view's top inset without the stuck strip's bar, which adds to it.
+    @State private var baseTopInset: CGFloat = 0
+    /// Shared by the strip in the page and its copy in the bar, so the swap doesn't jump sideways.
+    @State private var stripScroll = ScrollPosition(idType: String.self)
     @Namespace private var tabGlass
 
     var body: some View {
         ScrollView {
-            LazyVStack(spacing: 16, pinnedViews: .sectionHeaders) {
+            VStack(spacing: 16) {
                 summary
                 tabs
                 if draft.mode == .items {
-                    Section {
-                        BillItemsSplit(draft: $draft, group: group, me: me, people: ordered, selected: claimer)
-                    } header: {
-                        claimStrip
-                    }
+                    claimStrip
+                    BillItemsSplit(draft: $draft, group: group, me: me, people: ordered, selected: claimer)
                 } else {
                     people
                 }
@@ -40,13 +41,28 @@ struct BillSplitView: View {
             .frame(maxWidth: .infinity)
             .coordinateSpace(.named(Self.content))
         }
-        .onScrollGeometryChange(for: Bool.self) { geometry in
-            geometry.contentOffset.y + geometry.contentInsets.top > stripTop
-        } action: { _, stuck in
-            withAnimation(.easeOut(duration: 0.15)) { isStripStuck = stuck }
+        .onScrollGeometryChange(for: ScrollSpot.self) { geometry in
+            ScrollSpot(offset: geometry.contentOffset.y, topInset: geometry.contentInsets.top)
+        } action: { _, spot in
+            if !isStripStuck { baseTopInset = spot.topInset }
+            let stuck = draft.mode == .items && spot.offset + baseTopInset > stripTop
+            if stuck != isStripStuck { isStripStuck = stuck }
         }
-        // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it.
-        .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
+        // Once scrolled past, a copy of the strip rides in a bar, where the system's scroll edge
+        // blur runs under it; the strip in the page stays as a placeholder so nothing moves.
+        .safeAreaBar(edge: .top) {
+            if isStripStuck {
+                stripView
+                    .frame(maxWidth: 560)
+                    .frame(maxWidth: .infinity)
+                    .padding(.bottom, 4)
+            }
+        }
+        .sensoryFeedback(.selection, trigger: claimer)
+        // iOS 26's soft fade under the bar; iOS 27 no longer defaults to it. Hard while the strip is
+        // stuck: the soft one fades out by the names and left item text showing through them.
+        .scrollEdgeEffectStyle(isStripStuck ? .hard : .soft, for: .top)
+        .scrollEdgeEffectStyle(.soft, for: .bottom)
         .keepsEditedRowVisible(editing)
         .foregroundStyle(.white)
         .navigationTitle(Text("Split bill", comment: "Bill form: title of the page that splits the bill."))
@@ -91,30 +107,26 @@ struct BillSplitView: View {
 
     private static let content = "billSplitContent"
 
+    private struct ScrollSpot: Equatable {
+        var offset: CGFloat
+        var topInset: CGFloat
+    }
+
+    private var stripView: some View {
+        BillClaimStrip(group: group, me: me, people: ordered, items: draft.items, selected: Binding(get: { claimer }, set: { pickedClaimer = $0 }), position: $stripScroll)
+    }
+
     /// Sticks under the bar once scrolled past, so whose turn it is stays in reach on a long receipt.
     private var claimStrip: some View {
-        BillClaimStrip(group: group, me: me, people: ordered, items: draft.items, selected: Binding(get: { claimer }, set: { pickedClaimer = $0 }))
+        stripView
             .padding(.horizontal, -16)
             .padding(.bottom, 4)
+            .opacity(isStripStuck ? 0 : 1)
+            .allowsHitTesting(!isStripStuck)
             .onGeometryChange(for: CGFloat.self) { proxy in
                 proxy.frame(in: .named(Self.content)).minY
             } action: { top in
-                // Measured while it sits in place: once stuck, its frame follows the scroll.
-                if !isStripStuck { stripTop = top }
-            }
-            .background {
-                // Only while stuck, reaching up under the bar: the items scroll beneath it.
-                if isStripStuck {
-                    VStack(spacing: 0) {
-                        Color.backdropDeep
-                        LinearGradient(colors: [.backdropDeep, .backdropDeep.opacity(0)], startPoint: .top, endPoint: .bottom)
-                            .frame(height: 16)
-                    }
-                    .padding(.horizontal, -16)
-                    .padding(.top, -200)
-                    .padding(.bottom, -16)
-                    .transition(.opacity)
-                }
+                stripTop = top
             }
     }
 

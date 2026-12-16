@@ -9,24 +9,21 @@ struct BillClaimStrip: View {
     let people: [String]
     let items: [BillItem]
     @Binding var selected: String
+    @Binding var position: ScrollPosition
 
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal) {
-                HStack(spacing: 4) {
-                    ForEach(people, id: \.self) { uid in
-                        chip(uid).id(uid)
-                    }
+        ScrollView(.horizontal) {
+            HStack(spacing: 4) {
+                ForEach(people, id: \.self) { uid in
+                    chip(uid).id(uid)
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 2)
             }
-            .scrollIndicators(.hidden)
-            .onChange(of: selected) { _, uid in
-                withAnimation(.snappy) { proxy.scrollTo(uid, anchor: .center) }
-            }
+            .scrollTargetLayout()
+            .padding(.horizontal, 12)
+            .padding(.vertical, 2)
         }
-        .sensoryFeedback(.selection, trigger: selected)
+        .scrollPosition($position, anchor: .center)
+        .scrollIndicators(.hidden)
     }
 
     private func chip(_ uid: String) -> some View {
@@ -34,6 +31,7 @@ struct BillClaimStrip: View {
         let count = items.count { $0.sharedBy.contains(uid) }
         return Button {
             withAnimation(.snappy(duration: 0.2)) { selected = uid }
+            withAnimation(.snappy) { position.scrollTo(id: uid, anchor: .center) }
         } label: {
             VStack(spacing: 5) {
                 AvatarView(BillText.avatar(of: uid, in: group), size: 48)
