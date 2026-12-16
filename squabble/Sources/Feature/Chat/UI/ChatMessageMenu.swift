@@ -27,6 +27,8 @@ struct ChatMessageMenu<Lifted: View>: View {
     /// Each runs once the menu has animated away.
     let onReact: (String) -> Void
     let onReply: () -> Void
+    /// Off for what can't be replied to yet (a duel).
+    var showsReply = true
     let onCopy: () -> Void
     let onDelete: () -> Void
     let onReport: (ChatReport) -> Void
@@ -196,8 +198,10 @@ struct ChatMessageMenu<Lifted: View>: View {
 
     private var sentActions: some View {
         actionList {
-            action(Text("Reply", comment: "Chat: action that replies to a message, in the long-press menu and for VoiceOver."), systemImage: "arrowshape.turn.up.left") {
-                close(then: onReply)
+            if showsReply {
+                action(Text("Reply", comment: "Chat: action that replies to a message, in the long-press menu and for VoiceOver."), systemImage: "arrowshape.turn.up.left") {
+                    close(then: onReply)
+                }
             }
             if let copyText {
                 action(Text("Copy", comment: "Chat: long-press action that copies a message's text."), systemImage: "doc.on.doc") {

@@ -1,7 +1,7 @@
 # Games
 
-**Status:** Draft. Not built. The first game is chosen and planned
-([Objection!, first version](#objection-first-version)); the rest are ideas being shaped (Dec 2026).
+**Status:** Partly built. [Objection!](#objection-first-version) is built (Dec 16, 2026,
+`Feature/Games`, `functions/src/duels.ts`); everything else here is ideas being shaped.
 Depends on [Squabble chat](chat.md) and, for the leaderboard, [People](people.md).
 
 ## Summary
@@ -115,8 +115,9 @@ leaderboard stay out of it.
 - Only a member with a share in the bill can object, and never its payer (Dec 16, 2026: it's a
   dispute between the people the bill costs money, not spectators). A share means a non-zero
   amount in the bill's shares; on an open bill, the shares its claims give at that moment. Objecting
-  is from the bill's long-press menu or its details sheet. The duel is between the challenger
-  and the payer.
+  is the **Objection!** chip on the bill's details sheet (`BillDetailView`), shown only where the
+  server would agree (`Objection.canObject`). Not yet on an open bill's claim page, nor in the
+  bill's long-press menu. The duel is between the challenger and the payer.
 - One open objection per bill at a time, and each member objects to a given bill at most once.
   No daily cap beyond that (Dec 16, 2026): the share rule and once per bill already bound it.
 - Not on a deleted bill, not in an archived squabble, and not when the payer has left the

@@ -115,6 +115,7 @@ extension SharedContainerTests {
             Container.shared.billRepository.register { FakeBillRepository() }
             Container.shared.settlementRepository.register { [settlements] in settlements }
             Container.shared.reminderRepository.register { FakeReminderRepository() }
+            Container.shared.duelRepository.register { FakeDuelRepository() }
             Container.shared.chatOutbox.register { ChatOutbox() }
         }
 

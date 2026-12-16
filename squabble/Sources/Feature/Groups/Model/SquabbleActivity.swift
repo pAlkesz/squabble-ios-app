@@ -15,6 +15,13 @@ nonisolated struct SquabbleActivity: Equatable, Sendable {
         case reminderSent
         /// Asked who had what on an open bill; `text` is the bill's title.
         case claimsNudged
+        /// Objection! (docs/specs/games.md), written by the functions; `text` is the bill's title.
+        /// Raised by the challenger; overruled by the payer, who won; sustained by the
+        /// challenger, who won; hung by the challenger.
+        case objectionRaised
+        case objectionOverruled
+        case objectionSustained
+        case objectionHung
     }
 
     static let maxTextLength = 120

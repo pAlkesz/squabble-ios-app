@@ -22,7 +22,7 @@ Design, branding and code conventions stay in [`CLAUDE.md`](../CLAUDE.md).
 | [Squabble chat](specs/chat.md) | Partly built | The squabble page's timeline: messages, bill entries, reactions, replies |
 | [Receipt scanning](specs/receipt-scanning.md) | Built | Reading a receipt into an itemized bill with Claude, or on the phone as a backup |
 | [Claiming items](specs/claiming.md) | Built | Open bills: everyone ticks their own items, and the shares follow the claims |
-| [Games](specs/games.md) | Draft | Duels inside a squabble with pride at stake, never money (Objection! first); the friends leaderboard |
+| [Games](specs/games.md) | Partly built | Duels inside a squabble with pride at stake, never money (Objection! first); the friends leaderboard |
 
 **Status:** *Built* means the spec describes shipped behaviour. *Draft* means the
 feature isn't built yet; the spec holds the current plan and its open questions.

@@ -585,6 +585,10 @@ stutters on a device even when the simulator looks smooth.
   Foreign receipts (Dec 15): items keep their printed names plus `translations` into each app
   language (`AppLanguage`), shown translated with a `TranslationSwitch` to the original. Each line gets an `ItemCategory` icon from the cloud
   reader, and a tick: unticked lines are crossed out and left off the bill.
+- **Objection!** (`Feature/Games`, spec `docs/specs/games.md`, Dec 16, 2026): the first game. A
+  member with a share in a bill objects from its details sheet and duels the payer at
+  rock-paper-scissors in the chat (`DuelBubble`, `DuelSheet`), moves sealed server-side until both are
+  in; a verdict stamp, never any change to the bill.
 - **Claiming items** (`BillClaims`, `BillClaimView`, spec `docs/specs/claiming.md`, Dec 16, 2026):
   "Let everyone pick" on the split page's Items tab posts an open bill; members claim their own
   items (the payer for anyone), each writing only their own key in `claims`, so claims merge

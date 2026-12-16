@@ -62,6 +62,10 @@ extension Container {
         self { FirestoreReminderRepository() }.singleton
     }
 
+    var duelRepository: Factory<DuelRepository> {
+        self { FirebaseDuelRepository() }.singleton
+    }
+
     var ratesRepository: Factory<RatesRepository> {
         self { FirestoreRatesRepository() }.singleton
     }

@@ -12,6 +12,8 @@ struct BillDetailView: View {
     var settledAfter: Settlement?
     let onSave: (Bill) -> Void
     let onDelete: () -> Void
+    /// Set when the user may object to the bill (docs/specs/games.md); the page opens the duel.
+    var onObject: (() -> Void)?
 
     @Environment(\.dismiss) private var dismiss
     @State private var isConfirmingDelete = false
@@ -154,6 +156,12 @@ struct BillDetailView: View {
                 }
             } message: {
                 if let settledAfter { alreadySettledMessage(settledAfter) }
+            }
+            if let onObject {
+                chip(Text("Objection!", comment: "Objection! duel: the pill on a duel in the chat, and the duel sheet's title."), systemImage: "hammer") {
+                    dismiss()
+                    onObject()
+                }
             }
         }
     }

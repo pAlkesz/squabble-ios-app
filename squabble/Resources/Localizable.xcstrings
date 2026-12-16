@@ -12,6 +12,39 @@
         }
       }
     },
+    "%@ against %@" : {
+      "comment" : "Objection! duel: VoiceOver label of the deciding round's hands; the challenger's, then the payer's.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ kontra %2$@"
+          }
+        }
+      }
+    },
+    "%@ declined to testify." : {
+      "comment" : "Objection! duel: the bill's payer refused the duel; their name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ megtagadta a tanúvallomást."
+          }
+        }
+      }
+    },
+    "%@ didn't show up. The bill stands anyway." : {
+      "comment" : "Objection! duel: a round ran out; the name of whoever didn't move (or You).",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem jelent meg: %@. A számla így is marad."
+          }
+        }
+      }
+    },
     "%@ had nothing" : {
       "comment" : "Open bill, for the payer: says someone else had none of the items; their name.",
       "localizations" : {
@@ -34,6 +67,28 @@
         }
       }
     },
+    "%@ objected to “%@”" : {
+      "comment" : "Squabble row: someone started an Objection! duel over a bill; their name, then its title.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ tiltakozott ez ellen: „%2$@”"
+          }
+        }
+      }
+    },
+    "%@ objects to “%@”" : {
+      "comment" : "Objection! duel: someone challenged a bill; their name, then its title.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ tiltakozik ez ellen: „%2$@”"
+          }
+        }
+      }
+    },
     "%@ pays you" : {
       "comment" : "Person settle-up: header over the squabbles where the person pays the user; their first name.",
       "localizations" : {
@@ -45,6 +100,17 @@
         }
       }
     },
+    "%@ versus %@" : {
+      "comment" : "Objection! duel: VoiceOver label of the two players' avatars; the challenger, then the payer.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ kontra %2$@"
+          }
+        }
+      }
+    },
     "%@ wants to know what you had in “%@”" : {
       "comment" : "Squabble row: someone nudged people to claim their items on an open bill; their name, then its title.",
       "localizations" : {
@@ -52,6 +118,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ tudni akarja, mit fogyasztottál itt: „%@”"
+          }
+        }
+      }
+    },
+    "%@ withdrew the objection." : {
+      "comment" : "Objection! duel: the challenger took the objection back; their name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ visszavonta a tiltakozást."
+          }
+        }
+      }
+    },
+    "%@ won the duel over “%@”" : {
+      "comment" : "Squabble row: someone won an Objection! duel; their name, then the bill's title.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ megnyerte a párbajt: „%2$@”"
+          }
+        }
+      }
+    },
+    "%@ won. The bill stands." : {
+      "comment" : "Objection! duel: someone won the duel; their name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nyert. A számla marad."
           }
         }
       }
@@ -844,6 +943,28 @@
         }
       }
     },
+    "but you're still paying" : {
+      "comment" : "Objection! duel: under the SUSTAINED stamp: the bill doesn't change. Lower case.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "de attól még fizetsz"
+          }
+        }
+      }
+    },
+    "Challenge %@ to rock-paper-scissors. Win or lose, the bill stays exactly as it is: this is about pride." : {
+      "comment" : "Objection! sheet: what objecting means; the bill's payer.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kő-papír-ollóra hívod: %@. Akár nyersz, akár nem, a számla pontosan ugyanaz marad: ez a büszkeségről szól."
+          }
+        }
+      }
+    },
     "Choose from photos" : {
       "comment" : "Receipt scan: opens the photo library.",
       "localizations" : {
@@ -976,6 +1097,17 @@
         }
       }
     },
+    "Decline to testify" : {
+      "comment" : "Objection! sheet: the payer refuses the duel.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem tanúskodom"
+          }
+        }
+      }
+    },
     "Decoding the abbreviations…" : {
       "comment" : "Receipt scan: replaces the reading line after about 14 seconds; receipts shorten item names.",
       "localizations" : {
@@ -994,6 +1126,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Üdítő"
+          }
+        }
+      }
+    },
+    "Duels need an internet connection. The court doesn't do offline." : {
+      "comment" : "Objection! error: offline.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A párbajhoz internet kell. A bíróság nem tárgyal offline."
           }
         }
       }
@@ -1207,6 +1350,28 @@
         }
       }
     },
+    "HUNG JURY" : {
+      "comment" : "Objection! duel: the stamp on a draw. Upper case.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PATTHELYZET"
+          }
+        }
+      }
+    },
+    "Hung jury on “%@”" : {
+      "comment" : "Squabble row: an Objection! duel over a bill ended in a draw; its title.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Patthelyzet: „%@”"
+          }
+        }
+      }
+    },
     "I had nothing" : {
       "comment" : "Open bill: says the user had none of the items.",
       "localizations" : {
@@ -1416,6 +1581,17 @@
         }
       }
     },
+    "Nobody showed up. The bill stands." : {
+      "comment" : "Objection! duel: a round ran out with neither player moving.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senki nem jelent meg. A számla marad."
+          }
+        }
+      }
+    },
     "Nothing can read it right now, so it's back to typing it in." : {
       "comment" : "Receipt scan: at the bottom of the page when neither reader can run.",
       "localizations" : {
@@ -1467,6 +1643,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Megbökve %lld veszekedésben"
+          }
+        }
+      }
+    },
+    "Object to “%@”?" : {
+      "comment" : "Objection! sheet: title before objecting to a bill; its title.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiltakozol ez ellen: „%@”?"
+          }
+        }
+      }
+    },
+    "OBJECTION OVERRULED" : {
+      "comment" : "Objection! duel: the stamp when the bill's payer wins. Upper case.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TILTAKOZÁS ELUTASÍTVA"
+          }
+        }
+      }
+    },
+    "Objection!" : {
+      "comment" : "Objection! duel: the pill on a duel in the chat, and the duel sheet's title.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiltakozom!"
           }
         }
       }
@@ -1526,6 +1735,17 @@
         }
       }
     },
+    "Paper" : {
+      "comment" : "Objection! duel: the paper hand in rock-paper-scissors.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Papír"
+          }
+        }
+      }
+    },
     "Payment habit: %@" : {
       "comment" : "Person page: VoiceOver label of the status pill; the label itself.",
       "localizations" : {
@@ -1566,6 +1786,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Válaszd ki, mit ettél"
+          }
+        }
+      }
+    },
+    "Pick your hand" : {
+      "comment" : "Objection! sheet: heading over rock, paper and scissors.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit mutatsz?"
           }
         }
       }
@@ -1614,6 +1845,39 @@
         }
       }
     },
+    "Rock" : {
+      "comment" : "Objection! duel: the rock hand in rock-paper-scissors.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kő"
+          }
+        }
+      }
+    },
+    "Round %lld" : {
+      "comment" : "Objection! sheet: a round played; its number.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld. forduló"
+          }
+        }
+      }
+    },
+    "Round %lld of %lld: it was a tie. " : {
+      "comment" : "Objection! duel: before the state line once a round was tied; the round, then the most there can be. Ends with a space.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Döntetlen, jön a %1$lld. forduló (legfeljebb %2$lld). "
+          }
+        }
+      }
+    },
     "Scan a receipt" : {
       "comment" : "Receipt scan: title of the sheet, and the button that opens it.",
       "localizations" : {
@@ -1621,6 +1885,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Blokk beolvasása"
+          }
+        }
+      }
+    },
+    "Scissors" : {
+      "comment" : "Objection! duel: the scissors hand in rock-paper-scissors.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olló"
+          }
+        }
+      }
+    },
+    "Sealed until both hands are in. No peeking." : {
+      "comment" : "Objection! sheet: under the hands; the other player can't see the move.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titkos, amíg mindketten nem választotok. Nincs leskelődés."
           }
         }
       }
@@ -1654,6 +1940,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Csak őket mutatja"
+          }
+        }
+      }
+    },
+    "Someone left the courtroom. Case dropped." : {
+      "comment" : "Objection! duel: cancelled because a player left the squabble.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valaki kisétált a tárgyalóteremből. Az ügy lezárva."
           }
         }
       }
@@ -1746,6 +2043,17 @@
         }
       }
     },
+    "SUSTAINED" : {
+      "comment" : "Objection! duel: the stamp when the challenger wins. Upper case.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HELYT ADVA"
+          }
+        }
+      }
+    },
     "Sweets" : {
       "comment" : "Item category, for VoiceOver.",
       "localizations" : {
@@ -1812,6 +2120,28 @@
         }
       }
     },
+    "the defence didn't show up" : {
+      "comment" : "Objection! duel: under the SUSTAINED stamp when the payer never answered. Lower case.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a védelem meg sem jelent"
+          }
+        }
+      }
+    },
+    "The evidence went missing. Case dismissed." : {
+      "comment" : "Objection! duel: cancelled because the bill was deleted.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eltűnt a bizonyíték. Az ügyet ejtették."
+          }
+        }
+      }
+    },
     "The photo of the receipt" : {
       "comment" : "Receipt scan: VoiceOver label of the photo on the failure screen.",
       "localizations" : {
@@ -1841,6 +2171,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fizetési adatai"
+          }
+        }
+      }
+    },
+    "There's already an objection on this bill. One trial at a time." : {
+      "comment" : "Objection! error: the bill already has an open duel, or the user already objected to it.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erre a számlára már van tiltakozás. Egyszerre egy tárgyalás."
           }
         }
       }
@@ -1878,6 +2219,17 @@
         }
       }
     },
+    "Three ties. The bill stands, and so does the grudge." : {
+      "comment" : "Objection! duel: three tied rounds.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Háromszor döntetlen. A számla marad, a sértődés is."
+          }
+        }
+      }
+    },
     "Throw it away" : {
       "comment" : "Receipt review: discards the reading and goes back to the scan page.",
       "localizations" : {
@@ -1907,6 +2259,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fizetendő"
+          }
+        }
+      }
+    },
+    "Too late, the case has moved on without you." : {
+      "comment" : "Objection! error: the duel or bill changed before the move went through.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Késő, az ügy nélküled ment tovább."
           }
         }
       }
@@ -2021,6 +2384,17 @@
         }
       }
     },
+    "vs" : {
+      "comment" : "Objection! duel: between the two players' avatars.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vs"
+          }
+        }
+      }
+    },
     "Waiting for %@" : {
       "comment" : "Open bill: who hasn't claimed anything or said they had nothing yet; their names.",
       "localizations" : {
@@ -2028,6 +2402,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Még rájuk várunk: %@"
+          }
+        }
+      }
+    },
+    "Waiting for %@." : {
+      "comment" : "Objection! duel: someone else's duel, waiting on a player; their name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rá várunk: %@."
           }
         }
       }
@@ -2065,6 +2450,17 @@
         }
       }
     },
+    "Withdraw the objection" : {
+      "comment" : "Objection! sheet: the challenger takes the objection back.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visszavonom a tiltakozást"
+          }
+        }
+      }
+    },
     "You & %@" : {
       "comment" : "Create squabble: who's in the new squabble from the start; the person's first name.",
       "localizations" : {
@@ -2083,6 +2479,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Megkérdezted, ki mit evett itt: „%@”"
+          }
+        }
+      }
+    },
+    "You declined to testify." : {
+      "comment" : "Objection! duel: the user, the bill's payer, refused the duel.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megtagadtad a tanúvallomást."
+          }
+        }
+      }
+    },
+    "You object to “%@”" : {
+      "comment" : "Objection! duel: the user challenged a bill; its title.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiltakozol ez ellen: „%@”"
+          }
+        }
+      }
+    },
+    "You objected to “%@”" : {
+      "comment" : "Squabble row: the user started an Objection! duel over a bill; its title.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiltakoztál ez ellen: „%@”"
+          }
+        }
+      }
+    },
+    "You withdrew the objection. Wise." : {
+      "comment" : "Objection! duel: the user took their objection back.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visszavontad a tiltakozást. Bölcs döntés."
+          }
+        }
+      }
+    },
+    "You won the duel over “%@”" : {
+      "comment" : "Squabble row: the user won an Objection! duel; the bill's title.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megnyerted a párbajt: „%@”"
+          }
+        }
+      }
+    },
+    "You won. The bill doesn't care." : {
+      "comment" : "Objection! duel: the user won the duel; the bill stays the same.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nyertél. A számlát ez hidegen hagyja."
+          }
+        }
+      }
+    },
+    "You've played. Waiting for %@." : {
+      "comment" : "Objection! duel: the user moved, the other player hasn't; their name.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te már léptél. Rá várunk: %@."
           }
         }
       }
@@ -7666,6 +8139,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A te arcod, a te szabályaid. Főleg a te arcod."
+          }
+        }
+      }
+    },
+    "Your move." : {
+      "comment" : "Objection! duel: the user still has to play this round.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te jössz."
+          }
+        }
+      }
+    },
+    "Your move. Or decline, if you dare." : {
+      "comment" : "Objection! duel: the bill's payer still has to answer.",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te jössz. Vagy utasítsd el, ha mered."
           }
         }
       }
