@@ -12,6 +12,8 @@ rules_version = '2';
 //   groups/{groupId}/bills      its bills (docs/specs/bills.md)
 //   groups/{groupId}/settlements money paid back (docs/specs/settlements.md)
 //   groups/{groupId}/reminders   nudges to pay (docs/specs/settlements.md#reminders)
+//   groups/{groupId}/duels       Objection! duels (docs/specs/games.md) — functions write, members react;
+//                                their sealed/ moves have no rule, so no access
 //   rates/latest                exchange rates — written by a Cloud Function only
 //   reports/{id}                reported messages and squabbles — write-only, read by the developer
 //   invites/{code}              Cloud Functions only (no rule, so no access)
@@ -455,6 +457,18 @@ service cloud.firestore {
           && request.resource.data.level <= 3
           && request.resource.data.createdBy == request.auth.uid
           && request.resource.data.createdAt == request.time;
+
+        allow update: if isOpenToMe()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+          && request.resource.data.reactions.diff(resource.data.get('reactions', {})).affectedKeys().hasOnly([request.auth.uid])
+          && (!(request.auth.uid in request.resource.data.reactions)
+            || (request.resource.data.reactions[request.auth.uid] is string
+              && request.resource.data.reactions[request.auth.uid].size() <= 16));
+      }
+
+      // Duels are played through callables, which decide them; members only react, each their own.
+      match /duels/{duelId} {
+        allow read: if canRead();
 
         allow update: if isOpenToMe()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])

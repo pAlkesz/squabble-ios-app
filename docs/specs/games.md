@@ -143,11 +143,15 @@ leaderboard stay out of it.
 
 - **Declining:** the payer can decline instead of playing. The entry says so in the app's voice
   ("Emma declined to testify"), and the challenger gets no win.
-- **No answer within 48 hours:** the objection lapses and counts as a win for the challenger
-  ("SUSTAINED — the defence didn't show up"). The challenger can withdraw an objection before
-  it's answered; a withdrawn one leaves a line, not a stamp.
-- If the bill is deleted while the duel is open, the duel is cancelled and its entry says the
-  evidence went missing.
+- **Declining** is only before the payer has played: once they've moved, it's a duel.
+- **No answer within 48 hours:** each round has 48 hours. When one runs out, whoever moved in it
+  wins, as the other didn't show up (so a payer who never answers loses: "SUSTAINED — the
+  defence didn't show up"); if neither moved, it's a hung jury. An hourly job (`lapseDuels`)
+  ends them. The challenger can withdraw an objection before the payer has answered; a
+  withdrawn one leaves a line, not a stamp.
+- If the bill is deleted, or either player leaves, while the duel is open, the duel is cancelled
+  (its entry says the evidence went missing, or that the case was dropped). The app shows this
+  at once; the server records it on the next move or when the round runs out.
 
 ### In the chat
 
@@ -162,23 +166,33 @@ leaderboard stay out of it.
 ### Data model
 
 ```
-groups/{gid}/duels/{duelId}        kind: objection, billId, challengerId, defenderId,
-                                   status: open | declined | withdrawn | lapsed | decided | cancelled,
-                                   round, result?: challenger | defender | draw,
-                                   revealed?: [{ round, challenger, defender }]  ← moves, after the fact,
-                                   createdAt, decidedAt?, expiresAt, reactions?
-groups/{gid}/duels/{duelId}/moves/{uid}   { round, move } — functions only, nobody reads it
+groups/{gid}/duels/{duelId}        kind: objection, billId, billTitle (a copy, for the lists and
+                                   for a bill not loaded), challengerId, defenderId,
+                                   status: open | declined | withdrawn | decided | cancelled,
+                                   round (1–3), moved: [uid] (who has moved this round, not what),
+                                   result?: challenger | defender | draw, lapsed?: true,
+                                   cancelReason?: billDeleted | playerGone,
+                                   revealed: [{ round, challenger, defender }]  ← moves, after the fact,
+                                   createdAt, decidedAt?, expiresAt (this round's), reactions
+groups/{gid}/duels/{duelId}/sealed/moves   { round, moves: { uid: move } } — this round's moves
+                                   so far; no rule, so only functions see it; deleted once decided
 ```
 
 - Members read duels; **only functions write them**, except each member's own key in
   `reactions`. Moves go through callables, so no client can see or forge the other side.
-- Callables: `objectToBill` (creates the duel with the challenger's first move), `playDuelMove`
-  (either player's move; decides in a transaction once both moves for the round are in),
-  `declineDuel` and `withdrawObjection`. A scheduled function lapses expired duels.
-- Deleting a bill cancels its open duel (a trigger on the bill).
+- Callables (`functions/src/duels.ts`): `objectToBill` (creates the duel with the challenger's
+  first move), `playDuelMove` (either player's move; decides in a transaction once both moves for
+  the round are in), `declineDuel` and `withdrawObjection`. `lapseDuels`, hourly, ends rounds that
+  ran out; it needs the (status, expiresAt) collection-group index.
+- A deleted bill or a departed player cancels the duel lazily (above), so no trigger on bills.
+- The squabble lists' `lastActivity`: `objectionRaised` (by the challenger) when it opens, and
+  `objectionOverruled` (by the payer), `objectionSustained` (by the challenger) or `objectionHung`
+  when it's decided, each with the bill's title. Declined, withdrawn and cancelled duels don't
+  move the lists.
 - Results are stored so the leaderboard can count them later without a migration.
-- **Account deletion:** `deleteUserData` deletes the user's `moves` documents and cancels their
-  open duels. Decided duels stay in the chat with the player shown as "Deleted member", like
+- **Account deletion:** `deleteUserData` cancels the user's open duels in their squabbles, which
+  deletes their sealed moves (a duel in a squabble they'd already left is cancelled when its
+  round runs out). Decided duels stay in the chat with the player shown as "Deleted member", like
   their messages.
 
 ### Not in the first version

@@ -77,7 +77,7 @@ ObjC-based SDK, NoSQL modeling, `Sendable` friction under Swift 6.
   `firebase-admin`; `node_modules/` and the compiled `lib/` are gitignored). Deploy with
   `firebase deploy --only functions` — Claude deploys them itself, like the rules. Functions:
   `updateBalances`, `updateBalancesForSettlement`, `createInviteForNewGroup`, `deleteGroupData`, `linkPeople`,
-  `updatePeopleCopies`, `invitationGone`, `membersLeft`, `updatePaymentCopies` and `setUpNewGroup` (Firestore triggers, retries on), `updateRates` (scheduled), the callables (`createInvite`, `resetInvite`, `previewInvite`, `joinGroup`, `addMember`, `acceptInvitation`, `removeMember`, `withdrawInvitation`, `changeGroupCurrency`, and `parseReceipt`, which
+  `updatePeopleCopies`, `invitationGone`, `membersLeft`, `updatePaymentCopies` and `setUpNewGroup` (Firestore triggers, retries on), `updateRates` (scheduled), the callables (`createInvite`, `resetInvite`, `previewInvite`, `joinGroup`, `addMember`, `acceptInvitation`, `removeMember`, `withdrawInvitation`, `changeGroupCurrency`, the Objection! duel callables `objectToBill`, `playDuelMove`, `declineDuel` and `withdrawObjection` (with the hourly `lapseDuels`; docs/specs/games.md), and `parseReceipt`, which
   reads a receipt with Claude Haiku using the `ANTHROPIC_API_KEY` secret, App Check enforced, 10 a day per user; also
   first-generation, as the same service account) and `deleteUserData`, a first-generation `auth.user().onDelete` trigger (the
   newer API has no Auth delete trigger) with retries on, running as the Firebase Admin SDK
@@ -191,6 +191,8 @@ groups/{gid}/settlements/{id}    from, to, amountMinor, currency, date, createdB
 groups/{gid}/reminders/{id}     to, amountMinor, currency, level (0–3, how petty), createdBy,
                                  createdAt, reactions? — never edited (settlements.md#reminders);
                                  or a claim nudge: kind: claims, billId, toIds, createdBy, createdAt
+groups/{gid}/duels/{id}          an Objection! duel over a bill: functions only, members react
+                                 (docs/specs/games.md); its sealed/moves has no rule at all
 ```
 
 Profile edits reach groups through `GroupsStore`, which rewrites the user's own entry in any

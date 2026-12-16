@@ -10,11 +10,13 @@ import { parseRates, parseWideRates, type Rates, withWideRates } from "./rates";
 import { addMembershipLine, callable, maxMembers, memberEntry, paymentCopy, paymentCopyFields, requireString, requireUid } from "./common";
 import { deleteInvitations, stripInviter } from "./members";
 import { unlinkPeople } from "./people";
+import { cancelDuelsOf } from "./duels";
 
 export { linkPeople, updatePeopleCopies } from "./people";
 export { acceptInvitation, addMember, invitationGone, membersLeft, removeMember, withdrawInvitation } from "./members";
 export { setUpNewGroup, updatePaymentCopies } from "./payments";
 export { parseReceipt } from "./receipts";
+export { declineDuel, lapseDuels, objectToBill, playDuelMove, withdrawObjection } from "./duels";
 
 initializeApp();
 
@@ -290,6 +292,7 @@ export const deleteUserData = functions
     for (const group of groups.docs) {
       await stripInviter(group.id, group.data(), uid);
       await scrubMessages(group.ref, uid);
+      await cancelDuelsOf(group.ref, uid);
       await leaveAsDeletedMember(group.ref, uid);
     }
 

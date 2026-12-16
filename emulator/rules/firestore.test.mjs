@@ -888,6 +888,45 @@ describe("reminders", () => {
   });
 });
 
+describe("duels", () => {
+  const duel = (more = {}) => ({
+    kind: "objection", billId: "b", billTitle: "Pizza", challengerId: "bela", defenderId: "anna",
+    status: "open", round: 1, moved: ["bela"], revealed: [], createdAt: joinedAt, expiresAt: joinedAt, reactions: {}, ...more,
+  });
+  beforeEach(() => seed(environment, {
+    "groups/g": group(),
+    "groups/old": group({ archivedAt: joinedAt }),
+    "groups/g/duels/d": duel(),
+    "groups/old/duels/d": duel(),
+    "groups/g/duels/d/sealed/moves": { round: 1, moves: { bela: "rock" } },
+  }));
+  const change = (db, fields, id = "g") => updateDoc(doc(db, `groups/${id}/duels/d`), fields);
+
+  test("members read them, outsiders don't", async () => {
+    await assertSucceeds(getDoc(doc(anna, "groups/g/duels/d")));
+    await assertSucceeds(getDocs(query(collection(anna, "groups/g/duels"), orderBy("createdAt", "desc"), limit(50))));
+    await assertFails(getDoc(doc(cili, "groups/g/duels/d")));
+  });
+  test("nobody reads or writes the sealed moves", async () => {
+    await assertFails(getDoc(doc(anna, "groups/g/duels/d/sealed/moves")));
+    await assertFails(getDoc(doc(bela, "groups/g/duels/d/sealed/moves")));
+    await assertFails(setDoc(doc(anna, "groups/g/duels/d/sealed/moves"), { round: 1, moves: { anna: "paper" } }));
+  });
+  test("only functions start, play or decide them", async () => {
+    await assertFails(setDoc(doc(bela, "groups/g/duels/new"), duel()));
+    await assertFails(change(anna, { status: "decided", result: "defender" }));
+    await assertFails(change(bela, { moved: ["bela", "anna"] }));
+    await assertFails(deleteDoc(doc(bela, "groups/g/duels/d")));
+  });
+  test("members react, each with their own", async () => {
+    await assertSucceeds(change(anna, { "reactions.anna": "🍿" }));
+    await assertSucceeds(change(anna, { "reactions.anna": deleteField() }));
+    await assertFails(change(anna, { "reactions.bela": "🍿" }));
+    await assertFails(change(cili, { "reactions.cili": "🍿" }));
+    await assertFails(change(anna, { "reactions.anna": "🍿" }, "old"));
+  });
+});
+
 test("exchange rates are for reading, by members of the club", async () => {
   await seed(environment, { "rates/latest": { base: "EUR" } });
   await assertSucceeds(getDoc(doc(anna, "rates/latest")));
