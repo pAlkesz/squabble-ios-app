@@ -167,8 +167,9 @@ page, which starts it with that person in it too (people.md).
      app says so before trying, and the user can remove the photo to create the squabble
      straight away.
    - Once it's created, a five-second sting plays (`squabble-created.caf`, the clip the user
-     supplied with a fade over its last 1.4 s so it doesn't end abruptly; Dec 16, 2026). It's ambient, so it mixes with other audio and
-     stays quiet when the phone is on silent.
+     supplied, with a fade over its last 1.4 s so it doesn't end abruptly; Dec 16, 2026),
+     through `SquabbleCreatedSoundPlayer`. It uses the ambient audio session, so it mixes with
+     other audio and stays quiet when the phone is on silent. Only a successful create plays it.
    - The new squabble's page opens, and the **Add members** sheet ("Adding people") opens
      over it once, so people get added from the start (Dec 7, 2026). Closing it leaves the
      empty squabble with its invite link.

@@ -518,7 +518,8 @@ stutters on a device even when the simulator looks smooth.
   zooms open the "Create squabble" sheet (`navigationTransition(.zoom)` from the toolbar
   item): a circular picture (photo, or a drawing — `SquabbleArtwork`, transparent PNGs in
   `Assets.xcassets/SquabbleArt` framed like personas — on a `SquabbleBackground` gradient), a name with preset
-  chips, and a currency. No people at creation (like Revolut), so they're added from the
+  chips, and a currency. Creating plays a five-second sting (`SquabbleCreatedSoundPlayer`,
+  `Resources/Sounds/squabble-created.caf`, ambient: silent on silent). No people at creation (like Revolut), so they're added from the
   squabble later, except from a person's page, whose sheet starts the squabble with them in it. Home lists the user's squabbles in a Revolut-style `HomeTile` (title inside the card, rows
   without chevrons; a title chevron and "See all" switch to the Squabbles tab, whose root is the full list), showing the 3 most
   recently active, from one `array-contains` listener in `GroupsStore`, sorted on the
