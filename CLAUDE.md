@@ -182,12 +182,15 @@ groups/{gid}/payments/{uid}      { methods } — members read, functions copy th
 groups/{gid}/bills/{billId}      title, currency, totalMinor, paidBy, items (embedded),
                                  shares: { memberId: amountMinor }, date,
                                  frozen? (converted copy) + chapter? ← functions only,
-                                 reactions? { uid: emoji } (each member their own)
+                                 reactions? { uid: emoji } (each member their own),
+                                 open? + claims? { uid: [itemId] } ← each member their own;
+                                 functions close it (docs/specs/claiming.md)
 groups/{gid}/settlements/{id}    from, to, amountMinor, currency, date, createdBy, createdAt,
                                  deletedAt?, reactions? — recorded by payer or receiver, never
                                  edited (docs/specs/settlements.md)
 groups/{gid}/reminders/{id}     to, amountMinor, currency, level (0–3, how petty), createdBy,
-                                 createdAt, reactions? — never edited (settlements.md#reminders)
+                                 createdAt, reactions? — never edited (settlements.md#reminders);
+                                 or a claim nudge: kind: claims, billId, toIds, createdBy, createdAt
 ```
 
 Profile edits reach groups through `GroupsStore`, which rewrites the user's own entry in any
@@ -579,6 +582,12 @@ stutters on a device even when the simulator looks smooth.
   Foreign receipts (Dec 15): items keep their printed names plus `translations` into each app
   language (`AppLanguage`), shown translated with a `TranslationSwitch` to the original. Each line gets an `ItemCategory` icon from the cloud
   reader, and a tick: unticked lines are crossed out and left off the bill.
+- **Claiming items** (`BillClaims`, `BillClaimView`, spec `docs/specs/claiming.md`, Dec 16, 2026):
+  "Let everyone pick" on the split page's Items tab posts an open bill; members claim their own
+  items (the payer for anyone), each writing only their own key in `claims`, so claims merge
+  offline. Unclaimed items stay on the payer. `updateBalances` recomputes shares from the claims
+  and closes the bill once everything is claimed, or when the payer or poster closes it early; the
+  app computes the same shares locally (shared test vectors keep Swift and TS in step).
 
 ### Screen conventions worth knowing
 
