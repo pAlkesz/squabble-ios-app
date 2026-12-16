@@ -10,6 +10,7 @@ struct NewSquabbleView: View {
     let onCreate: (String) -> Void
 
     @Injected(\.connectivityMonitor) private var connectivity
+    @Injected(\.squabbleCreatedSound) private var createdSound
     @Environment(GroupsStore.self) private var groups
     @Environment(\.dismiss) private var dismiss
     @State private var draft: NewSquabbleDraft
@@ -88,6 +89,7 @@ struct NewSquabbleView: View {
         } message: {
             Text(verbatim: failure ?? "")
         }
+        .task { await createdSound.prepare() }
         .task {
             for await isOnline in connectivity.updates() {
                 self.isOnline = isOnline
@@ -338,6 +340,7 @@ struct NewSquabbleView: View {
         defer { isCreating = false }
         do {
             let id = try await groups.create(draft)
+            Task { await createdSound.play() }
             dismiss()
             onCreate(id)
         } catch {

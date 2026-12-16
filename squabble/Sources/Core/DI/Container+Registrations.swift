@@ -85,4 +85,8 @@ extension Container {
     var receiptUsageRepository: Factory<ReceiptUsageRepository> {
         self { FirestoreReceiptUsageRepository() }.singleton
     }
+
+    var squabbleCreatedSound: Factory<SquabbleCreatedSoundPlaying> {
+        self { SquabbleCreatedSoundPlayer() }.singleton
+    }
 }
