@@ -170,8 +170,9 @@ meant it as a figure of speech loses nothing.
   question and when the answer came back. An answer after 20 seconds (plus a little grace for the
   network), or none at all because the player closed the app, counts as wrong. A question can't
   be asked twice, so there's no peeking and starting over.
-- Right or wrong shows after each answer, with the right one; the other player's answers stay
-  hidden until the verdict.
+- Right or wrong shows after each answer, with the right one. The other player's score, times
+  and answers stay hidden until the verdict, the payer included: they only see that the
+  challenger has played.
 - **The verdict**, once both have finished: more right answers wins; equal, the faster total
   time over all three wins; equal to a tenth of a second (or both scored nothing), a draw. The
   stamps are the first version's:
@@ -261,12 +262,10 @@ users/{uid}/trivia/seen            { ids: [questionId] } (last 100); no rule
 
 ### Open questions
 
-- Three questions at 20 seconds each, or more/fewer, shorter/longer?
-- Should the payer see the challenger's score before playing ("Anna got 2/3 in 31 s: beat
-  it"), or only at the verdict (the draft)?
-- More trigger phrases ("Objection!", "Tiltakozom!", "No way")?
 - Is the players-only bar enough, or should an objection also leave a quiet line in the chat?
 
+Settled Dec 17, 2026: three questions at 20 seconds each; the other player's score stays hidden
+until the verdict; no trigger phrases beyond the three.
 
 ## Leaderboard
 
