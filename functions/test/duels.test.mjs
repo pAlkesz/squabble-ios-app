@@ -75,6 +75,10 @@ test("an answer past the clock and grace is wrong, and takes the full time", () 
   assert.deepEqual(scoreOf([at(0, 22_000, 0), at(0, 1000, 1), at(0, 1000, 2)], questions, 100_000), { correct: 3, ms: 22_000 });
 });
 
+test("no answer is a wrong answer", () => {
+  assert.deepEqual(scoreOf([at(0, 20_000, null), at(0, 1000, 1), at(0, 1000, 2)], questions, 100_000), { correct: 2, ms: 22_000 });
+});
+
 test("questions never answered or never asked are wrong and take the full time", () => {
   assert.deepEqual(scoreOf([at(0, 1000, 0), { sentAt: 0 }], questions, 100_000), { correct: 1, ms: 41_000 });
   assert.deepEqual(settled([{ sentAt: 0 }], 10_000), [{ sentAt: 0 }]);

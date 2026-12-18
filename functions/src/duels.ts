@@ -447,15 +447,16 @@ export const nextQuestion = callable.onCall(async (data, context) => {
 });
 
 /**
- * `{ groupId, duelId, choice }`: the caller's answer (0–3) to their current question. Returns
+ * `{ groupId, duelId, choice }`: the caller's answer (0–3, or null for none) to their current question. Returns
  * `{ status, correct, correctChoice, ranOut, finished }`; `finished` once all three are answered.
  */
 export const answerQuestion = callable.onCall(async (data, context) => {
   const caller = requireUid(context);
   const groupId = requireString(data?.groupId, "groupId");
   const duelId = requireString(data?.duelId, "duelId");
-  const choice = data?.choice;
-  if (!Number.isInteger(choice) || choice < 0 || choice > 3) refuse("invalid-argument", "choice");
+  // Null when the player's clock ran out on their phone: no answer, so wrong.
+  const choice: number | null = data?.choice ?? null;
+  if (choice !== null && (!Number.isInteger(choice) || choice < 0 || choice > 3)) refuse("invalid-argument", "choice");
   const db = getFirestore();
   const group = db.doc(`groups/${groupId}`);
   const duelRef = group.collection("duels").doc(duelId);
