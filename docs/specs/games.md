@@ -193,10 +193,10 @@ meant it as a figure of speech loses nothing.
 - If the bill is deleted, or either player leaves, while the duel is open, it's cancelled, as in
   the first version.
 
-### Where it shows: on the bill, not in the chat
+### Where it shows: on the bill, and one quiet line
 
-No entry of its own in the timeline: the bill carries it, so the chat isn't cluttered with game
-traffic.
+No card of its own in the timeline: the bill carries the game, so the chat isn't cluttered with
+game traffic. The only trace in the timeline is one quiet line (below).
 
 - **While it's open**, a small gavel badge sits on the bill card's corner (opposite its
   reactions). Tapping it opens the duel sheet: who objected, who has played, and a Play button for
@@ -217,6 +217,20 @@ traffic.
     and quotes the bill, badge included.
   - Most objections come soon after a bill is posted, while it's still near the bottom.
   - Push notifications come once Messaging is approved.
+- **One quiet line in the chat** (Dec 18, 2026), in the style of the
+  [membership lines](chat.md#membership-lines): small, centred, a gavel symbol, written by
+  `objectToBill` when the objection is made, so it sits where the objection happened, for
+  everyone. **It's one line per duel that changes in place**, never a second one: it reads the
+  duel's state, so it follows the duel as it goes:
+  - Open: "Anna objected to “Dinner”".
+  - Decided: "Anna objected to “Dinner”. Overruled." / "… Sustained." / "… Hung jury."
+  - Declined: "… Emma declined to testify." Withdrawn: "Anna objected to “Dinner”, then thought
+    better of it." Cancelled: "… The case was dropped."
+
+  Tapping it opens the duel sheet and scrolls the bill into view if it's loaded. No reactions,
+  replies or menu, and it doesn't move `lastActivity` (the duel itself does, as above). A
+  "Don't think so" reply and the line sit next to each other; that's fine: one is Anna talking,
+  the other is the court record.
 
 ### Questions
 
@@ -250,6 +264,9 @@ trivia/{questionId}                category, source, en: { question, choices[4] 
 users/{uid}/trivia/seen            { ids: [questionId] } (last 100); no rule
 ```
 
+- The quiet line is a chat message `kind: event, event: objection, duelId` (functions only, like
+  the other events); the app builds its text from the duel document, which the page already
+  listens to for the bill badges.
 - Members read duels; **only functions write them**, except each member's own key in
   `reactions` and adding themselves to `seenBy`.
 - Callables: `objectToBill { groupId, billId }` (creates the duel, picks the questions, returns
@@ -262,9 +279,8 @@ users/{uid}/trivia/seen            { ids: [questionId] } (last 100); no rule
 
 ### Open questions
 
-- Is the players-only bar enough, or should an objection also leave a quiet line in the chat?
-
-Settled Dec 17, 2026: three questions at 20 seconds each; the other player's score stays hidden
+None left. Settled Dec 18, 2026: an objection also leaves one quiet line in the chat, updated in
+place. Settled Dec 17, 2026: three questions at 20 seconds each; the other player's score stays hidden
 until the verdict; no trigger phrases beyond the three.
 
 ## Leaderboard

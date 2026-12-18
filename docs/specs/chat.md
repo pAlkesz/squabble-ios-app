@@ -63,6 +63,7 @@ Cloud Functions that make the change (never the app), in each reader's language:
 | `removed` | `removeMember` | "Emma showed Anna Example the door" |
 | `started` | `setUpNewGroup`, when the app's new squabble reaches the server; dated with it, so it's the first line | "Emma started the squabble. Someone had to." |
 | `left` | `membersLeft`, a trigger: leaving is the app's own write (it works offline) | "Béla Example left. Right before the bill, probably." |
+| `objection` (planned) | `objectToBill`; carries `duelId`, and its text follows the duel's state ([Games](games.md#where-it-shows-on-the-bill-and-one-quiet-line)) | "Anna objected to “Dinner”. Overruled." |
 
 - "You" stands in for the reader ("You invited…", "Emma invited you").
 - Stored in `messages` as `kind: event` with `event`, `authorId` (who did it), `subjectId` and
