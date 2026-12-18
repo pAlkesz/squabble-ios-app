@@ -36,7 +36,7 @@ nonisolated final class FirebaseDuelRepository: DuelRepository {
         }
     }
 
-    func object(to billID: String, in groupID: String, language: String) async throws(DuelError) -> (duelID: String, question: DuelQuestion) {
+    func challenge(billID: String, in groupID: String, language: String) async throws(DuelError) -> (duelID: String, question: DuelQuestion) {
         let data = try await call("objectToBill", ["groupId": groupID, "billId": billID, "language": language]) as? [String: Any]
         guard let duelID = data?["duelId"] as? String, let question = DuelQuestion(callableData: data?["question"]) else {
             throw .unavailable
@@ -88,7 +88,7 @@ nonisolated final class FirebaseDuelRepository: DuelRepository {
             return .unavailable
         }
         switch code {
-        case .alreadyExists: return .alreadyObjected
+        case .alreadyExists: return .alreadyChallenged
         case .failedPrecondition, .notFound, .permissionDenied: return .tooLate
         case .unavailable, .deadlineExceeded: return .needsInternet
         default: return .unavailable

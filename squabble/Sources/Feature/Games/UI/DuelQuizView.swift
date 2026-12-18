@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// One question of an Objection! quiz: the countdown, the question and four answers. A tap
+/// One question of an Challenge quiz: the countdown, the question and four answers. A tap
 /// sends the answer; when the clock runs out it sends none. After an answer it shows how it went
 /// until the sheet moves on.
 struct DuelQuizView: View {
@@ -23,7 +23,7 @@ struct DuelQuizView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 HStack {
-                    Text("Question \(question.index + 1) of \(question.count)", comment: "Objection! quiz: which question this is; its number, then how many there are.")
+                    Text("Question \(question.index + 1) of \(question.count)", comment: "Challenge quiz: which question this is; its number, then how many there are.")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.white.opacity(0.7))
                     Spacer()
@@ -133,11 +133,11 @@ struct DuelQuizView: View {
         let right = DuelText.letter(feedback.result.correctChoice)
         return Group {
             if feedback.result.isCorrect {
-                Text("Right. Noted for the record.", comment: "Objection! quiz: after a right answer.")
+                Text("Hit. Clean one.", comment: "Challenge quiz: after a right answer.")
             } else if feedback.choice == nil || feedback.result.ranOut {
-                Text("Too slow. It was \(right).", comment: "Objection! quiz: the clock ran out; the letter of the right answer.")
+                Text("Too slow. It was \(right).", comment: "Challenge quiz: the clock ran out; the letter of the right answer.")
             } else {
-                Text("Wrong. It was \(right).", comment: "Objection! quiz: after a wrong answer; the letter of the right answer.")
+                Text("Parried. It was \(right).", comment: "Challenge quiz: after a wrong answer; the letter of the right answer.")
             }
         }
         .font(.headline)

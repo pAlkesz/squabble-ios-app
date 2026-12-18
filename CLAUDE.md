@@ -77,7 +77,7 @@ ObjC-based SDK, NoSQL modeling, `Sendable` friction under Swift 6.
   `firebase-admin`; `node_modules/` and the compiled `lib/` are gitignored). Deploy with
   `firebase deploy --only functions` — Claude deploys them itself, like the rules. Functions:
   `updateBalances`, `updateBalancesForSettlement`, `createInviteForNewGroup`, `deleteGroupData`, `linkPeople`,
-  `updatePeopleCopies`, `invitationGone`, `membersLeft`, `updatePaymentCopies` and `setUpNewGroup` (Firestore triggers, retries on), `updateRates` (scheduled), the callables (`createInvite`, `resetInvite`, `previewInvite`, `joinGroup`, `addMember`, `acceptInvitation`, `removeMember`, `withdrawInvitation`, `changeGroupCurrency`, the Objection! duel callables `objectToBill`, `nextQuestion`, `answerQuestion`, `declineDuel` and `withdrawObjection` (with the hourly `lapseDuels`; docs/specs/games.md), and `parseReceipt`, which
+  `updatePeopleCopies`, `invitationGone`, `membersLeft`, `updatePaymentCopies` and `setUpNewGroup` (Firestore triggers, retries on), `updateRates` (scheduled), the callables (`createInvite`, `resetInvite`, `previewInvite`, `joinGroup`, `addMember`, `acceptInvitation`, `removeMember`, `withdrawInvitation`, `changeGroupCurrency`, the Challenge duel callables (named when it was Objection!) `objectToBill`, `nextQuestion`, `answerQuestion`, `declineDuel` and `withdrawObjection` (with the hourly `lapseDuels`; docs/specs/games.md), and `parseReceipt`, which
   reads a receipt with Claude Haiku using the `ANTHROPIC_API_KEY` secret, App Check enforced, 10 a day per user; also
   first-generation, as the same service account) and `deleteUserData`, a first-generation `auth.user().onDelete` trigger (the
   newer API has no Auth delete trigger) with retries on, running as the Firebase Admin SDK
@@ -192,7 +192,7 @@ groups/{gid}/settlements/{id}    from, to, amountMinor, currency, date, createdB
 groups/{gid}/reminders/{id}     to, amountMinor, currency, level (0–3, how petty), createdBy,
                                  createdAt, reactions? — never edited (settlements.md#reminders);
                                  or a claim nudge: kind: claims, billId, toIds, createdBy, createdAt
-groups/{gid}/duels/{id}          an Objection! trivia duel over a bill: functions only, players add
+groups/{gid}/duels/{id}          a Challenge trivia duel over a bill (`kind: objection`): functions only, players add
                                  themselves to seenBy (docs/specs/games.md); its sealed/quiz has no rule
 trivia/{id}, triviaMeta/index    the question bank: functions only, imported by `trivia/import.mjs`
                                  from the gitignored `trivia/bank.json` (committed sample otherwise)
@@ -588,12 +588,14 @@ stutters on a device even when the simulator looks smooth.
   Foreign receipts (Dec 15): items keep their printed names plus `translations` into each app
   language (`AppLanguage`), shown translated with a `TranslationSwitch` to the original. Each line gets an `ItemCategory` icon from the cloud
   reader, and a tick: unticked lines are crossed out and left off the bill.
-- **Objection!** (`Feature/Games`, spec `docs/specs/games.md`, trivia since Dec 18, 2026): the first
-  game, kept hidden. A member with a share in a bill objects from its long-press menu, or by replying
-  "Don't think so" / "Nem hinném" (`ObjectionPhrase`, Levenshtein ≤ 2), and both play the same three
+- **Challenge** (`Feature/Games`, spec `docs/specs/games.md`, trivia since Dec 18, 2026; first called
+  Objection!, a name the backend and stored values keep): the first
+  game, kept hidden, worded as a sword fight. A member with a share in a bill challenges it from its long-press menu, or by replying
+  "Don't think so" / "Nem hinném" (`ChallengePhrase`, Levenshtein ≤ 2), and both play the same three
   A–D questions, 20 s each, in their own time (`DuelSheet`, `DuelQuizView`); the server keeps the
-  answers and the clock. It shows on the bill's card (a gavel badge, then a verdict stamp) and as one
-  quiet chat line that follows it; scores stay hidden until the verdict, which never changes the
+  answers and the clock. It shows on the bill's card (a crossed-swords badge, the custom
+  `crossed.swords` symbol, then a result stamp) and as one
+  quiet chat line that follows it; scores stay hidden until the result, which never changes the
   bill. The **waiting-on-you bar** above the composer (`WaitingOnYou`, chat.md) points at duel moves,
   verdicts and open bills to claim from.
 - **Claiming items** (`BillClaims`, `BillClaimView`, spec `docs/specs/claiming.md`, Dec 16, 2026):

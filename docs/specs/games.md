@@ -1,6 +1,6 @@
 # Games
 
-**Status:** Partly built. Objection! is [a trivia duel](#objection-trivia) (built Dec 18, 2026,
+**Status:** Partly built. Challenge (first called Objection!) is [a trivia duel](#challenge-trivia) (built Dec 18, 2026,
 `Feature/Games`, `functions/src/duels.ts`, questions in `trivia/`; it replaced the
 rock-paper-scissors duel of Dec 16); everything else here is ideas being shaped.
 Depends on [Squabble chat](chat.md) and, for the leaderboard, [People](people.md).
@@ -8,7 +8,7 @@ Depends on [Squabble chat](chat.md) and, for the leaderboard, [People](people.md
 ## Summary
 
 Small games inside a squabble that add playfulness to splitting bills. **They never touch
-money.** What's at stake is pride: verdicts, stickers, crowns and bragging rights.
+money.** What's at stake is pride: results, stickers, crowns and bragging rights.
 
 ## Decisions (Dec 2026)
 
@@ -35,15 +35,20 @@ money.** What's at stake is pride: verdicts, stickers, crowns and bragging right
   menu or by replying "Don't think so" to it, and shown on the bill's card rather than as a chat
   entry of its own. Rock-paper-scissors was pure luck; a quiz gives the winner something to brag
   about. Async because asking two friends to be online at once would kill most duels.
+- **Objection! is renamed Challenge, and the courtroom becomes a sword fight** (Dec 18, 2026):
+  the legal wording read oddly. Crossed swords (a custom symbol, `crossed.swords`: SF Symbols has
+  none) replace the gavel; "EN GARDE!" the "OBJECTION!" slam; the stamps become BILL DEFENDED,
+  TOUCHÉ and STALEMATE. Stored values keep the old name (`kind: objection`, the `objection*`
+  activity kinds, `objectToBill`, `withdrawObjection`), so nothing needed migrating or redeploying.
 
 ## Ideas
 
-### Objection!
+### Challenge
 
 Any member can challenge a bill, which starts a quick duel between the challenger and the
-bill's payer. **The amounts never change.** The outcome is a verdict stamped on the bill in
-the chat, in the same style as the "APPROVED" and "SETTLED" stamps: "OBJECTION OVERRULED"
-when the payer wins, "SUSTAINED — but you're still paying" when the challenger does.
+bill's payer. **The amounts never change.** The outcome is stamped on the bill in
+the chat, in the same style as the "APPROVED" and "SETTLED" stamps: "BILL DEFENDED"
+when the payer wins, "TOUCHÉ — but you're still paying" when the challenger does.
 
 ### Guess the total
 
@@ -111,21 +116,21 @@ be). So:
 A few hundred questions per language is enough to start. Kept in Firestore rather than the
 app bundle, new batches need no app update.
 
-## Objection! (trivia)
+## Challenge (trivia)
 
 **Built** (Dec 18, 2026; specced Dec 17). Replaces the rock-paper-scissors version built on Dec 16, 2026: same
-duel between a challenger and the payer, same verdicts and the same rules on who can object,
+duel between a challenger and the payer, same outcomes and the same rules on who can challenge,
 but the duel is a short trivia quiz, it's started from the chat rather than the bill's details,
 and it lives on the bill's own card rather than as an entry of its own. Forfeits, the crown and
 the leaderboard stay out of it.
 
-### Who can object
+### Who can challenge
 
 Unchanged from the first version:
 
-- Only a member with a share in the bill can object, and never its payer. A share means a
+- Only a member with a share in the bill can challenge it, and never its payer. A share means a
   non-zero amount in the bill's shares; on an open bill, the shares its claims give at that moment.
-- One open objection per bill at a time, and each member objects to a given bill at most once.
+- One open challenge per bill at a time, and each member challenges a given bill at most once.
   No daily cap.
 - Not on a deleted bill, not in an archived squabble, and not when the payer has left the
   squabble or deleted their account.
@@ -135,12 +140,12 @@ Unchanged from the first version:
 ### Starting one: a hidden gem
 
 Nothing in the app advertises it. There are two ways in, both on a bill in the chat, and both
-shown only to someone who could object (`Objection.canObject`); for anyone else they don't exist:
+shown only to someone who could challenge (`Challenge.canChallenge`); for anyone else they don't exist:
 
-- **The bill's long-press menu** gets an **Objection!** action (a gavel) beside **Reply**. The
-  Objection! chip on the bill's details sheet goes away.
+- **The bill's long-press menu** gets a **Challenge** action (crossed swords) beside **Reply**. The
+  old chip on the bill's details sheet goes away.
 - **Replying "Don't think so"** to a bill. The reply is sent as an ordinary reply; then the
-  objection plays in (below). The phrases, in any app language whatever the reader's:
+  challenge plays in (below). The phrases, in any app language whatever the reader's:
   - "Don't think so", "I don't think so"
   - "Nem hinném"
 
@@ -154,7 +159,7 @@ shown only to someone who could object (`Objection.canObject`); for anyone else 
   - Detected on the device as the reply is sent; the server never sees the text. Offline (the
     quiz needs the server), it stays a plain reply.
 
-Either way the screen gets a short **"OBJECTION!"** slam (heavy haptic, the stamp style; Reduce
+Either way the screen gets a short **"EN GARDE!"** slam ("PÁRBAJ!" in Hungarian; heavy haptic, the stamp style; Reduce
 Motion: a fade) and the quiz sheet opens on its first question. **Nothing is created until the
 first question is asked**: closing the sheet before that leaves only the reply, so someone who
 meant it as a figure of speech loses nothing.
@@ -162,7 +167,7 @@ meant it as a figure of speech loses nothing.
 ### How it's played: async trivia
 
 - **Asynchronous.** Each player takes the same quiz on their own, whenever they like; nobody has
-  to be online at the same moment. The challenger plays straight away (that's what objecting
+  to be online at the same moment. The challenger plays straight away (that's what challenging
   is); the payer plays when they come to it.
 - **Three questions, A–D, 20 seconds each.** Both players get the same questions with the
   answers in the same order, each in their own app language.
@@ -171,24 +176,24 @@ meant it as a figure of speech loses nothing.
   network), or none at all because the player closed the app, counts as wrong. A question can't
   be asked twice, so there's no peeking and starting over.
 - Right or wrong shows after each answer, with the right one. The other player's score, times
-  and answers stay hidden until the verdict, the payer included: they only see that the
+  and answers stay hidden until the result, the payer included: they only see that the
   challenger has played.
-- **The verdict**, once both have finished: more right answers wins; equal, the faster total
+- **The result**, once both have finished: more right answers wins; equal, the faster total
   time over all three wins; equal to a tenth of a second (or both scored nothing), a draw. The
-  stamps are the first version's:
-  - Payer wins: **OBJECTION OVERRULED**.
-  - Challenger wins: **SUSTAINED — but you're still paying**.
-  - Draw: **HUNG JURY**.
+  stamps:
+  - Payer wins: **BILL DEFENDED**.
+  - Challenger wins: **TOUCHÉ — but you're still paying**.
+  - Draw: **STALEMATE**.
 - The duel sheet then shows both scores and times, and the three questions with what each
   player answered.
 
 ### Declining and silence
 
-- **Declining:** the payer can decline before starting their quiz ("Emma declined to testify");
+- **Declining:** the payer can decline before starting their quiz ("Emma backed down");
   the challenger gets no win.
 - **Withdrawing:** the challenger can withdraw before the payer has started.
-- **48 hours** from the objection for both quizzes to be done. When it runs out, an hourly job
-  (`lapseDuels`) decides on what's there: a payer who never started loses ("SUSTAINED — the
+- **48 hours** from the challenge for both quizzes to be done. When it runs out, an hourly job
+  (`lapseDuels`) decides on what's there: a payer who never started loses ("TOUCHÉ — the
   defence didn't show up"), and a quiz abandoned halfway counts with its missing answers wrong.
 - If the bill is deleted, or either player leaves, while the duel is open, it's cancelled, as in
   the first version.
@@ -198,39 +203,39 @@ meant it as a figure of speech loses nothing.
 No card of its own in the timeline: the bill carries the game, so the chat isn't cluttered with
 game traffic. The only trace in the timeline is one quiet line (below).
 
-- **While it's open**, a small gavel badge sits on the bill card's corner (opposite its
-  reactions). Tapping it opens the duel sheet: who objected, who has played, and a Play button for
+- **While it's open**, a small crossed-swords badge sits on the bill card's corner (opposite its
+  reactions). Tapping it opens the duel sheet: who challenged, who has played, and a Play button for
   the player whose turn it is.
-- **Once decided**, the verdict stamp lands across the bill card, rotated like a rubber stamp, and
+- **Once decided**, the result stamp lands across the bill card, rotated like a rubber stamp, and
   stays (Reduce Motion: no animation). Declined, withdrawn and cancelled duels leave no stamp, only
   a line in the duel sheet.
 - The bill's details sheet shows the same, under its totals.
-- **Old bills are the catch:** an objection to a bill from last week sits far up the chat, where
+- **Old bills are the catch:** a challenge to a bill from last week sits far up the chat, where
   nobody looks. So:
   - **The [waiting on you](chat.md#waiting-on-you) bar** above the composer, for the
-    two players only: "Anna objects to “Dinner” · Your move" for the payer while they haven't
-    played, "Finish your case on “Dinner”" for a challenger with questions left, and "The
-    verdict on “Dinner” is in" for either player who hasn't opened it. Nobody else sees it.
+    two players only: "Anna challenges “Dinner” · Your move" for the payer while they haven't
+    played, "Finish your challenge on “Dinner”" for a challenger with questions left, and "The
+    duel over “Dinner” is over" for either player who hasn't opened it. Nobody else sees it.
   - **The squabble lists** keep the first version's `lastActivity` kinds (raised and the three
-    verdicts), so the payer sees "Anna objected to “Dinner”" on home without opening the squabble.
+    outcomes), so the payer sees "Anna challenged “Dinner”" on home without opening the squabble.
   - **The reply route surfaces itself:** a "Don't think so" reply sits at the bottom of the chat
     and quotes the bill, badge included.
-  - Most objections come soon after a bill is posted, while it's still near the bottom.
+  - Most challenges come soon after a bill is posted, while it's still near the bottom.
   - Push notifications come once Messaging is approved.
 - **One quiet line in the chat** (Dec 18, 2026), in the style of the
-  [membership lines](chat.md#membership-lines): small, centred, a gavel symbol, written by
-  `objectToBill` when the objection is made, so it sits where the objection happened, for
+  [membership lines](chat.md#membership-lines): small, centred, the crossed swords, written by
+  `objectToBill` when the challenge is made, so it sits where the challenge happened, for
   everyone. **It's one line per duel that changes in place**, never a second one: it reads the
   duel's state, so it follows the duel as it goes:
-  - Open: "Anna objected to “Dinner”".
-  - Decided: "Anna objected to “Dinner”. Overruled." / "… Sustained." / "… Hung jury."
-  - Declined: "… Emma declined to testify." Withdrawn: "Anna objected to “Dinner”, then thought
-    better of it." Cancelled: "… The case was dropped."
+  - Open: "Anna challenged “Dinner”".
+  - Decided: "Anna challenged “Dinner”. The bill held." / "… Touché." / "… Stalemate."
+  - Declined: "… Emma backed down." Withdrawn: "Anna challenged “Dinner”. Then thought
+    better of it." Cancelled: "… The duel was called off."
 
   Tapping it opens the duel sheet and scrolls the bill into view if it's loaded. No reactions,
   replies or menu, and it doesn't move `lastActivity` (the duel itself does, as above). A
   "Don't think so" reply and the line sit next to each other; that's fine: one is Anna talking,
-  the other is the court record.
+  the other is the scorekeeper.
 
 ### Questions
 
@@ -254,8 +259,8 @@ groups/{gid}/duels/{duelId}        kind: objection, game: trivia, billId, billTi
                                    cancelReason?: billDeleted | playerGone,
                                    revealed?: { questions: [{ id, en, hu, choices, correct }],
                                                 answers: { uid: [{ choice?, correct, ms }] } }
-                                               ← written with the verdict,
-                                   seenBy: [uid] (players who've seen the verdict, for the bar),
+                                               ← written with the result,
+                                   seenBy: [uid] (players who've seen the result, for the bar),
                                    createdAt, decidedAt?, expiresAt, reactions
 groups/{gid}/duels/{duelId}/sealed/quiz   question ids, the right answers and each player's
                                    sent/answered times and choices; no rule; deleted once decided
@@ -264,7 +269,7 @@ trivia/{questionId}                category, source, en: { question, choices[4] 
 users/{uid}/trivia/seen            { ids: [questionId] } (last 100); no rule
 ```
 
-- The quiet line is a chat message `kind: event, event: objection, duelId` (functions only, like
+- The quiet line is a chat message `kind: event, event: objection, duelId` (the old name, kept; functions only, like
   the other events); the app builds its text from the duel document, which the page already
   listens to for the bill badges.
 - Members read duels; **only functions write them**, except each member's own key in
@@ -279,9 +284,9 @@ users/{uid}/trivia/seen            { ids: [questionId] } (last 100); no rule
 
 ### Open questions
 
-None left. Settled Dec 18, 2026: an objection also leaves one quiet line in the chat, updated in
+None left. Settled Dec 18, 2026: a challenge also leaves one quiet line in the chat, updated in
 place. Settled Dec 17, 2026: three questions at 20 seconds each; the other player's score stays hidden
-until the verdict; no trigger phrases beyond the three.
+until the result; no trigger phrases beyond the three.
 
 ## Leaderboard
 
@@ -291,7 +296,7 @@ debt would expose them.
 
 ## Open questions
 
-- Trivia beyond Objection!: "what year?" questions, and rounds the whole squabble plays.
+- Trivia beyond Challenge: "what year?" questions, and rounds the whole squabble plays.
 - Later forfeits that change how someone appears to others (nickname, frame) need an opt-out, or
   at least a short duration and a cap. Which ones, and how long?
 - Where the leaderboard lives: a person's page and the People screen, or a tab of its own

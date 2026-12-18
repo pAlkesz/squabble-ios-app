@@ -1,6 +1,6 @@
 import Foundation
 
-/// An Objection! duel (docs/specs/games.md): someone with a share in a bill challenges its payer
+/// A challenge duel (docs/specs/games.md): someone with a share in a bill challenges its payer
 /// to a three-question trivia quiz, each in their own time. Only Cloud Functions write it, bar
 /// reactions and `seenBy`; the bill never changes, whatever happens.
 nonisolated struct Duel: Identifiable, Equatable, Sendable {
@@ -13,11 +13,11 @@ nonisolated struct Duel: Identifiable, Equatable, Sendable {
     }
 
     enum Result: String, Sendable {
-        /// The objection is sustained.
+        /// The challenger won.
         case challenger
-        /// Overruled: the payer won.
+        /// The payer won: the bill held.
         case defender
-        /// A dead heat, or nobody got anything right: a hung jury.
+        /// A dead heat, or nobody got anything right: a stalemate.
         case draw
     }
 

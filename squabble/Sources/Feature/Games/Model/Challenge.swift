@@ -1,8 +1,8 @@
 import Foundation
 
-/// Who may object to a bill (docs/specs/games.md, "Who can object"), as the app sees it, so the
+/// Who may challenge a bill (docs/specs/games.md, "Who can challenge"), as the app sees it, so the
 /// button only shows where `objectToBill` would agree. The server checks again.
-nonisolated enum Objection {
+nonisolated enum Challenge {
     /// What the user pays of the bill: on an open bill, what the claims give now.
     static func share(of uid: String, in bill: Bill) -> Int64 {
         if bill.isOpen,
@@ -13,7 +13,7 @@ nonisolated enum Objection {
     }
 
     /// `duels` are the bill's that are loaded.
-    static func canObject(to bill: Bill, as uid: String, in group: SquabbleGroup, duels: [Duel]) -> Bool {
+    static func canChallenge(_ bill: Bill, as uid: String, in group: SquabbleGroup, duels: [Duel]) -> Bool {
         let members = Set(group.currentMembers.map(\.id))
         guard !group.isArchived, !bill.isDeleted, !bill.isPending,
               bill.paidBy != uid, members.contains(uid), members.contains(bill.paidBy),

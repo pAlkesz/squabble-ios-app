@@ -1,8 +1,8 @@
 import Foundation
 
-/// Replying "Don't think so" to a bill objects to it (docs/specs/games.md, "Starting one"): the
+/// Replying "Don't think so" to a bill challenges it (docs/specs/games.md, "Starting one"): the
 /// whole reply, tidied up, within two edits of one of the phrases, in any app language.
-nonisolated enum ObjectionPhrase {
+nonisolated enum ChallengePhrase {
     static let phrases = ["don't think so", "i don't think so", "nem hinnem"]
     static let maxDistance = 2
     private static let longest = phrases.map(\.count).max() ?? 0

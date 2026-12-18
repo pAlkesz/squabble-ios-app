@@ -222,9 +222,9 @@ final class ChatStore {
         duels.first { $0.billID == billID }
     }
 
-    /// The user can object to `bill` (docs/specs/games.md, "Who can object").
-    func canObject(to bill: Bill, as uid: String, in group: SquabbleGroup) -> Bool {
-        Objection.canObject(to: bill, as: uid, in: group, duels: duels)
+    /// The user can challenge `bill` (docs/specs/games.md, "Who can challenge").
+    func canChallenge(_ bill: Bill, as uid: String, in group: SquabbleGroup) -> Bool {
+        Challenge.canChallenge(bill, as: uid, in: group, duels: duels)
     }
 
     /// What waits on the user here, for the bar above the composer.
@@ -233,8 +233,8 @@ final class ChatStore {
     }
 
     /// Objects to `bill`, which asks the user their first question.
-    func object(to bill: Bill, language: String) async throws(DuelError) -> (duelID: String, question: DuelQuestion) {
-        try await duelRepository.object(to: bill.id, in: groupID, language: language)
+    func challenge(_ bill: Bill, language: String) async throws(DuelError) -> (duelID: String, question: DuelQuestion) {
+        try await duelRepository.challenge(billID: bill.id, in: groupID, language: language)
     }
 
     func nextQuestion(inDuel duelID: String, language: String) async throws(DuelError) -> DuelQuestion? {
@@ -371,7 +371,7 @@ final class ChatStore {
     }
 
     /// Not part of the timeline, so a failure here leaves the chat standing: bills just show no
-    /// objections.
+    /// challenges.
     private func observeDuels() async {
         do {
             for try await duels in duelRepository.duels(in: groupID, limit: Self.duelLimit) {

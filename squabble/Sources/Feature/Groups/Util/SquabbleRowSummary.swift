@@ -32,11 +32,11 @@ enum SquabbleRowSummary {
                 String(localized: "You nudged \(BillText.name(of: title, in: group))", comment: "Squabble row: the user sent someone a reminder to pay; their name.")
             case .claimsNudged:
                 String(localized: "You asked who had what in “\(title)”", comment: "Squabble row: the user nudged people to claim their items on an open bill; its title.")
-            case .objectionRaised:
-                String(localized: "You objected to “\(title)”", comment: "Squabble row: the user started an Objection! duel over a bill; its title.")
-            case .objectionOverruled, .objectionSustained:
-                String(localized: "You won the duel over “\(title)”", comment: "Squabble row: the user won an Objection! duel; the bill's title.")
-            case .objectionHung:
+            case .challengeRaised:
+                String(localized: "You challenged “\(title)”", comment: "Squabble row: the user started a challenge duel over a bill; its title.")
+            case .challengeDefended, .challengeWon:
+                String(localized: "You won the duel over “\(title)”", comment: "Squabble row: the user won a challenge duel; the bill's title.")
+            case .challengeDrawn:
                 hungJury(title)
             }
         }
@@ -62,17 +62,17 @@ enum SquabbleRowSummary {
                 : String(localized: "\(name) nudged \(BillText.name(of: title, in: group))", comment: "Squabble row: someone sent another member a reminder to pay; the sender's name, then the other's.")
         case .claimsNudged:
             String(localized: "\(name) wants to know what you had in “\(title)”", comment: "Squabble row: someone nudged people to claim their items on an open bill; their name, then its title.")
-        case .objectionRaised:
-            String(localized: "\(name) objected to “\(title)”", comment: "Squabble row: someone started an Objection! duel over a bill; their name, then its title.")
-        case .objectionOverruled, .objectionSustained:
-            String(localized: "\(name) won the duel over “\(title)”", comment: "Squabble row: someone won an Objection! duel; their name, then the bill's title.")
-        case .objectionHung:
+        case .challengeRaised:
+            String(localized: "\(name) challenged “\(title)”", comment: "Squabble row: someone started a challenge duel over a bill; their name, then its title.")
+        case .challengeDefended, .challengeWon:
+            String(localized: "\(name) won the duel over “\(title)”", comment: "Squabble row: someone won a challenge duel; their name, then the bill's title.")
+        case .challengeDrawn:
             hungJury(title)
         }
     }
 
     private static func hungJury(_ title: String) -> String {
-        String(localized: "Hung jury on “\(title)”", comment: "Squabble row: an Objection! duel over a bill ended in a draw; its title.")
+        String(localized: "Stalemate on “\(title)”", comment: "Squabble row: a challenge duel over a bill ended in a draw; its title.")
     }
 
     /// Bills and payments with their money first, so a one-line row that cuts off still shows it:

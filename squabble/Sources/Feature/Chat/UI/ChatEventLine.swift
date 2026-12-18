@@ -9,7 +9,11 @@ struct ChatEventLine: View {
         Label {
             Text(verbatim: text)
         } icon: {
-            Image(systemName: ChatEventText.systemImage(for: event.kind))
+            if event.kind == .challenge {
+                Image(.crossedSwords)
+            } else {
+                Image(systemName: ChatEventText.systemImage(for: event.kind))
+            }
         }
         .font(.footnote.weight(.medium))
         .foregroundStyle(.white.opacity(0.65))

@@ -41,8 +41,8 @@ struct SquabbleView: View {
     @State private var duelSheet: DuelSheet.Target?
     /// A duel to open once the bill's details have gone: two sheets can't swap in one go.
     @State private var pendingDuel: DuelSheet.Target?
-    /// "OBJECTION!" is on screen; the quiz opens for this bill when it's gone.
-    @State private var slammingObjection: String?
+    /// "EN GARDE!" is on screen; the quiz opens for this bill when it's gone.
+    @State private var slammingChallenge: String?
     @State private var isSettlingUp = false
     @State private var isAddingMembers = false
     /// A payment just brought the user to zero.
@@ -471,9 +471,9 @@ struct SquabbleView: View {
             }
         }
         .overlay {
-            if let billID = slammingObjection {
-                ObjectionSlam {
-                    slammingObjection = nil
+            if let billID = slammingChallenge {
+                ChallengeSlam {
+                    slammingChallenge = nil
                     duelSheet = .object(billID: billID)
                 }
             }
@@ -822,12 +822,12 @@ struct SquabbleView: View {
         }
     }
 
-    /// An open objection: a gavel on the bill's corner, opening the duel (docs/specs/games.md).
+    /// An open challenge: crossed swords on the bill's corner, opening the duel (docs/specs/games.md).
     private func duelBadge(on bill: Bill, in group: SquabbleGroup) -> ChatCardBadge? {
         guard !bill.isDeleted, let duel = chat.duel(onBill: bill.id), duel.status(bill: bill, in: group) == .open else { return nil }
         return ChatCardBadge(
             id: duel.id,
-            systemImage: "hammer.fill",
+            image: Image(.crossedSwords),
             accessibilityLabel: Text(verbatim: DuelText.headline(duel, in: group, me: session.user?.id))
         ) {
             isComposing = false
@@ -835,7 +835,7 @@ struct SquabbleView: View {
         }
     }
 
-    /// A decided objection's verdict, stamped across the bill's card.
+    /// A decided challenge's result, stamped across the bill's card.
     @ViewBuilder
     private func duelStamp(on bill: Bill, in group: SquabbleGroup) -> some View {
         if !bill.isDeleted, let duel = chat.duel(onBill: bill.id), duel.status == .decided {
@@ -844,11 +844,11 @@ struct SquabbleView: View {
         }
     }
 
-    /// A membership line, or an objection's quiet line, which follows its duel and opens it.
+    /// A membership line, or a challenge's quiet line, which follows its duel and opens it.
     @ViewBuilder
     private func eventLine(_ message: ChatMessage, _ event: ChatEvent, in group: SquabbleGroup) -> some View {
         let uid = session.user?.id
-        if event.kind == .objection, let duelID = event.duelID, let duel = chat.duel(id: duelID) {
+        if event.kind == .challenge, let duelID = event.duelID, let duel = chat.duel(id: duelID) {
             Button {
                 isComposing = false
                 duelSheet = .duel(id: duel.id)
@@ -869,9 +869,9 @@ struct SquabbleView: View {
     }
 
     /// Objecting: the slam, then the quiz. Not offline: the quiz needs the server.
-    private func object(to bill: Bill) {
+    private func challenge(_ bill: Bill) {
         isComposing = false
-        slammingObjection = bill.id
+        slammingChallenge = bill.id
     }
 
     private func openWaiting(_ item: WaitingOnYou.Item) {
@@ -1078,7 +1078,7 @@ struct SquabbleView: View {
                         isComposing = true
                     }
                 },
-                onObject: uid.flatMap { uid in chat.canObject(to: bill, as: uid, in: group) ? { closeMenu { object(to: bill) } } : nil },
+                onChallenge: uid.flatMap { uid in chat.canChallenge(bill, as: uid, in: group) ? { closeMenu { challenge(bill) } } : nil },
                 onCopy: {},
                 onDelete: {},
                 onReport: { _ in },
@@ -1208,17 +1208,17 @@ struct SquabbleView: View {
     private static let keyboardThreshold: CGFloat = 150
     private static let olderPageRowHeight: CGFloat = 44
 
-    /// A "Don't think so" reply to a bill the user may object to also objects to it
+    /// A "Don't think so" reply to a bill the user may challenge also challenges it
     /// (docs/specs/games.md, "Starting one"): the reply goes as usual, then the slam.
     private func send() {
         guard let uid = session.user?.id else { return }
-        let objectsTo = replyingTo.flatMap { chat.bill(id: $0.messageID) }.flatMap { bill in
-            ObjectionPhrase.matches(draft) && currentGroup.map { chat.canObject(to: bill, as: uid, in: $0) } == true ? bill : nil
+        let challenged = replyingTo.flatMap { chat.bill(id: $0.messageID) }.flatMap { bill in
+            ChallengePhrase.matches(draft) && currentGroup.map { chat.canChallenge(bill, as: uid, in: $0) } == true ? bill : nil
         }
         chat.send(draft, replyingTo: replyingTo, as: uid)
         draft = ""
         reply(to: nil)
-        if let objectsTo { object(to: objectsTo) }
+        if let challenged { challenge(challenged) }
     }
 
     @ViewBuilder

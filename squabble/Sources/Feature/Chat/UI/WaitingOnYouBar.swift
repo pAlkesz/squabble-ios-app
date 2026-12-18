@@ -16,7 +16,7 @@ struct WaitingOnYouBar: View {
                     onOpen(first)
                 } label: {
                     HStack(spacing: 10) {
-                        Image(systemName: Self.systemImage(for: first))
+                        Self.image(for: first)
                             .font(.footnote.weight(.bold))
                             .foregroundStyle(Color.nudge)
                         Text(verbatim: Self.title(for: first, in: group, me: uid))
@@ -34,7 +34,7 @@ struct WaitingOnYouBar: View {
                             Button {
                                 onOpen(item)
                             } label: {
-                                Label(Self.title(for: item, in: group, me: uid), systemImage: Self.systemImage(for: item))
+                                Label { Text(verbatim: Self.title(for: item, in: group, me: uid)) } icon: { Self.image(for: item) }
                             }
                         }
                     } label: {
@@ -64,10 +64,10 @@ struct WaitingOnYouBar: View {
         }
     }
 
-    static func systemImage(for item: WaitingOnYou.Item) -> String {
+    static func image(for item: WaitingOnYou.Item) -> Image {
         switch item {
-        case .duelMove, .verdict: "hammer.fill"
-        case .claims: "hand.point.up.left.fill"
+        case .duelMove, .verdict: Image(.crossedSwords)
+        case .claims: Image(systemName: "hand.point.up.left.fill")
         }
     }
 
@@ -75,17 +75,17 @@ struct WaitingOnYouBar: View {
         switch item {
         case .duelMove(let duel):
             if duel.challengerID == me {
-                return String(localized: "Finish your case on “\(duel.billTitle)”", comment: "Chat: waiting-on-you bar, the user objected and has questions left; the bill's title.")
+                return String(localized: "Finish your challenge on “\(duel.billTitle)”", comment: "Chat: waiting-on-you bar, the user challenged and has questions left; the bill's title.")
             }
             if duel.hasStarted(me) {
                 return String(localized: "Finish your defence on “\(duel.billTitle)”", comment: "Chat: waiting-on-you bar, the payer started their quiz and has questions left; the bill's title.")
             }
             return String(
-                localized: "\(BillText.name(of: duel.challengerID, in: group)) objects to “\(duel.billTitle)” · Your move",
-                comment: "Chat: waiting-on-you bar, someone objected to the user's bill; their name, then the bill's title."
+                localized: "\(BillText.name(of: duel.challengerID, in: group)) challenges “\(duel.billTitle)” · Your move",
+                comment: "Chat: waiting-on-you bar, someone challenged the user's bill; their name, then the bill's title."
             )
         case .verdict(let duel):
-            return String(localized: "The verdict on “\(duel.billTitle)” is in", comment: "Chat: waiting-on-you bar, a duel the user played was decided; the bill's title.")
+            return String(localized: "The duel over “\(duel.billTitle)” is over", comment: "Chat: waiting-on-you bar, a duel the user played was decided; the bill's title.")
         case .claims(let bill):
             return String(localized: "Pick what you had in “\(bill.title)”", comment: "Chat: waiting-on-you bar, an open bill the user hasn't claimed from; its title.")
         }

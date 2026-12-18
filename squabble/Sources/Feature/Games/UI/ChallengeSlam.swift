@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// "OBJECTION!" slammed across the screen when someone objects (docs/specs/games.md, "Starting
+/// "EN GARDE!" slammed across the screen when someone challenges (docs/specs/games.md, "Starting
 /// one"), before the quiz opens: a heavy thud, a moment's hold, gone. Reduce Motion fades it.
-struct ObjectionSlam: View {
+struct ChallengeSlam: View {
     let onFinished: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -13,7 +13,7 @@ struct ObjectionSlam: View {
         ZStack {
             Color.black.opacity(isLanded && !isLeaving ? 0.45 : 0)
                 .ignoresSafeArea()
-            Text("OBJECTION!", comment: "Objection! duel: slammed across the screen when someone objects to a bill. Upper case.")
+            Text("EN GARDE!", comment: "Challenge duel: slammed across the screen when someone challenges a bill. Upper case.")
                 .font(.system(size: 52, weight: .black, design: .rounded))
                 .italic()
                 .minimumScaleFactor(0.5)

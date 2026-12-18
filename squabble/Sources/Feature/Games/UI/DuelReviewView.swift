@@ -10,7 +10,7 @@ struct DuelReviewView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SquabbleSectionHeader(Text("The evidence", comment: "Objection! sheet: heading over the questions once the duel is decided."))
+            SquabbleSectionHeader(Text("The replay", comment: "Challenge sheet: heading over the questions once the duel is decided."))
             ForEach(Array(reveal.questions.enumerated()), id: \.element.id) { index, question in
                 if let text = question.text(in: language) {
                     VStack(alignment: .leading, spacing: 8) {
@@ -49,14 +49,14 @@ struct DuelReviewView: View {
                 Text(verbatim: DuelText.letter(choice))
                     .fontWeight(.bold)
             } else {
-                Text("No answer", comment: "Objection! sheet: a player didn't answer a question in time.")
+                Text("No answer", comment: "Challenge sheet: a player didn't answer a question in time.")
                     .foregroundStyle(.white.opacity(0.6))
             }
             Image(systemName: answer?.isCorrect == true ? "checkmark" : "xmark")
                 .foregroundStyle(answer?.isCorrect == true ? Color.accentColor : Color.onboardingRed)
                 .accessibilityLabel(answer?.isCorrect == true
-                    ? Text("Right", comment: "Objection! sheet: VoiceOver, a right answer.")
-                    : Text("Wrong", comment: "Objection! sheet: VoiceOver, a wrong answer."))
+                    ? Text("Right", comment: "Challenge sheet: VoiceOver, a right answer.")
+                    : Text("Wrong", comment: "Challenge sheet: VoiceOver, a wrong answer."))
             if let answer {
                 Text(verbatim: DuelScore(correct: 0, milliseconds: answer.milliseconds).formattedTime)
                     .font(.caption.monospacedDigit())

@@ -2,13 +2,13 @@ import Foundation
 
 /// A membership line in the chat (docs/specs/chat.md, "Membership lines"): someone started the
 /// squabble, was invited, added, joined, declined, had their invitation taken back, was removed,
-/// or left; or the quiet line an objection leaves (docs/specs/games.md). Written by the Cloud
+/// or left; or the quiet line a challenge leaves (docs/specs/games.md). Written by the Cloud
 /// Functions into the messages collection; the message's author is who did it.
 nonisolated struct ChatEvent: Equatable, Sendable {
     enum Kind: String, Sendable {
         case started, invited, added, joined, declined, withdrawn, removed, left
-        /// Someone objected to a bill; the line follows the duel (`duelID`), and its subject is the payer.
-        case objection
+        /// Someone challenged a bill (stored as "objection"); the line follows the duel (`duelID`), and its subject is the payer.
+        case challenge = "objection"
     }
 
     let kind: Kind
@@ -17,6 +17,6 @@ nonisolated struct ChatEvent: Equatable, Sendable {
     /// Their name when it happened, for when they're no longer in the squabble's lists. Blank
     /// once they've deleted their account.
     let subjectName: String
-    /// The duel an objection line is about.
+    /// The duel a challenge line is about.
     var duelID: String?
 }

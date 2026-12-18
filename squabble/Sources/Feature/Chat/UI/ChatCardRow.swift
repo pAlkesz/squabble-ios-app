@@ -18,7 +18,7 @@ struct ChatCardRow<Bubble: View>: View {
     var onShowReactions: () -> Void = {}
     /// With a tail when it ends its run, which also puts the avatar beside it.
     let endsRun: Bool
-    /// A small tappable sign on the card's top corner (an objection's gavel), with its own tap.
+    /// A small tappable sign on the card's top corner (a challenge's crossed swords), with its own tap.
     var badge: ChatCardBadge?
     @ViewBuilder let bubble: () -> Bubble
 

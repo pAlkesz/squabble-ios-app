@@ -29,17 +29,17 @@ struct DuelTests {
     }
 
     @Test func onlySomeoneWithAShareObjectsToThePayer() {
-        #expect(Objection.canObject(to: bill(), as: "bela", in: group, duels: []))
-        #expect(!Objection.canObject(to: bill(), as: "cili", in: group, duels: []))
-        #expect(!Objection.canObject(to: bill(), as: "anna", in: group, duels: []))
-        #expect(!Objection.canObject(to: bill(deleted: true), as: "bela", in: group, duels: []))
+        #expect(Challenge.canChallenge(bill(), as: "bela", in: group, duels: []))
+        #expect(!Challenge.canChallenge(bill(), as: "cili", in: group, duels: []))
+        #expect(!Challenge.canChallenge(bill(), as: "anna", in: group, duels: []))
+        #expect(!Challenge.canChallenge(bill(deleted: true), as: "bela", in: group, duels: []))
     }
 
-    @Test func oneOpenObjectionPerBillAndOncePerMember() {
+    @Test func oneOpenChallengePerBillAndOncePerMember() {
         let both = bill(shares: ["anna": 1000, "bela": 1000, "cili": 1000])
-        #expect(!Objection.canObject(to: both, as: "cili", in: group, duels: [duel()]))
-        #expect(!Objection.canObject(to: both, as: "bela", in: group, duels: [duel(status: .decided)]))
-        #expect(Objection.canObject(to: both, as: "cili", in: group, duels: [duel(status: .decided)]))
+        #expect(!Challenge.canChallenge(both, as: "cili", in: group, duels: [duel()]))
+        #expect(!Challenge.canChallenge(both, as: "bela", in: group, duels: [duel(status: .decided)]))
+        #expect(Challenge.canChallenge(both, as: "cili", in: group, duels: [duel(status: .decided)]))
     }
 
     @Test func playersPlayUntilTheyveBeenAskedAllThree() {
@@ -107,10 +107,10 @@ struct DuelTests {
 
     @Test func dontThinkSoObjects() {
         for reply in ["Don't think so", "dont think so!!", "Don’t thing so", "I don't think so", "i dont think so.", "Nem hinném", "nem hinnem", "Nem hiszem", "  DON'T THINK SO 🙄"] {
-            #expect(ObjectionPhrase.matches(reply), "\(reply)")
+            #expect(ChallengePhrase.matches(reply), "\(reply)")
         }
         for reply in ["I think so", "nem tudom", "I don't think so, it was €5", "Don't", "", "think so"] {
-            #expect(!ObjectionPhrase.matches(reply), "\(reply)")
+            #expect(!ChallengePhrase.matches(reply), "\(reply)")
         }
     }
 

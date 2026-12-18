@@ -27,8 +27,8 @@ struct ChatMessageMenu<Lifted: View>: View {
     /// Each runs once the menu has animated away.
     let onReact: (String) -> Void
     let onReply: () -> Void
-    /// Set on a bill the user may object to (docs/specs/games.md): Objection! beside Reply.
-    var onObject: (() -> Void)?
+    /// Set on a bill the user may challenge (docs/specs/games.md): Challenge beside Reply.
+    var onChallenge: (() -> Void)?
     let onCopy: () -> Void
     let onDelete: () -> Void
     let onReport: (ChatReport) -> Void
@@ -201,9 +201,9 @@ struct ChatMessageMenu<Lifted: View>: View {
             action(Text("Reply", comment: "Chat: action that replies to a message, in the long-press menu and for VoiceOver."), systemImage: "arrowshape.turn.up.left") {
                 close(then: onReply)
             }
-            if let onObject {
-                action(Text("Objection!", comment: "Objection! duel: the long-press action on a bill that starts a duel with its payer, and the duel sheet's title."), systemImage: "hammer") {
-                    close(then: onObject)
+            if let onChallenge {
+                action(Text("Challenge", comment: "Challenge: the long-press action on a bill that starts a duel with its payer, and the duel sheet's title."), image: Image(.crossedSwords)) {
+                    close(then: onChallenge)
                 }
             }
             if let copyText {
@@ -228,9 +228,13 @@ struct ChatMessageMenu<Lifted: View>: View {
     }
 
     private func action(_ title: Text, systemImage: String, isDestructive: Bool = false, perform: @escaping () -> Void) -> some View {
+        action(title, image: Image(systemName: systemImage), isDestructive: isDestructive, perform: perform)
+    }
+
+    private func action(_ title: Text, image: Image, isDestructive: Bool = false, perform: @escaping () -> Void) -> some View {
         Button(action: perform) {
             HStack(spacing: 14) {
-                Image(systemName: systemImage)
+                image
                     .frame(width: 24)
                 title
                 Spacer(minLength: 0)

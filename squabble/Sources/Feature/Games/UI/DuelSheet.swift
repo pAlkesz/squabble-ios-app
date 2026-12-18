@@ -116,7 +116,7 @@ struct DuelSheet: View {
                 Text(verbatim: DuelText.headline(duel, in: group, me: uid))
                     .font(.title2.bold())
             } else if let bill {
-                Text("Object to “\(bill.title)”?", comment: "Objection! sheet: title before objecting to a bill; its title.")
+                Text("Challenge “\(bill.title)”?", comment: "Challenge sheet: title before challenging a bill; its title.")
                     .font(.title2.bold())
             }
             if let bill {
@@ -130,15 +130,15 @@ struct DuelSheet: View {
     @ViewBuilder
     private func briefing(_ bill: Bill) -> some View {
         Text(
-            "Make your case against \(BillText.nameInPhrase(of: bill.paidBy, in: group, me: uid)): three questions, 20 seconds each. They get the same three. Win or lose, the bill stays exactly as it is. This is about pride.",
-            comment: "Objection! sheet: what objecting means; the bill's payer."
+            "Cross swords with \(BillText.nameInPhrase(of: bill.paidBy, in: group, me: uid)): three questions, 20 seconds each. They get the same three. Win or lose, the bill stays exactly as it is. This is about pride.",
+            comment: "Challenge sheet: what challenging means; the bill's payer."
         )
         .foregroundStyle(.white.opacity(0.8))
-        Text("The clock starts as soon as you do, and doesn't stop if you leave.", comment: "Objection! sheet: warning under the briefing.")
+        Text("The clock starts as soon as you do, and doesn't stop if you leave.", comment: "Challenge sheet: warning under the briefing.")
             .font(.footnote)
             .foregroundStyle(.white.opacity(0.6))
-        primaryButton(Text("Make your case", comment: "Objection! sheet: starts the challenger's quiz.")) {
-            object(to: bill)
+        primaryButton(Text("Draw your sword", comment: "Challenge sheet: starts the challenger's quiz.")) {
+            challenge(bill)
         }
     }
 
@@ -146,7 +146,7 @@ struct DuelSheet: View {
     private func duelContent(_ duel: Duel) -> some View {
         HStack(spacing: 12) {
             player(duel.challengerID, in: duel)
-            Text("vs", comment: "Objection! duel: between the two players' avatars.")
+            Text("vs", comment: "Challenge duel: between the two players' avatars.")
                 .font(.headline.weight(.heavy))
                 .foregroundStyle(.white.opacity(0.6))
             player(duel.defenderID, in: duel)
@@ -164,15 +164,15 @@ struct DuelSheet: View {
         if status == .open, duel.awaitsPlay(from: uid) {
             primaryButton(
                 duel.defenderID == uid && !duel.hasStarted(uid)
-                    ? Text("Take the stand", comment: "Objection! sheet: the payer starts their quiz.")
-                    : Text("Carry on", comment: "Objection! sheet: back to a quiz the user left halfway.")
+                    ? Text("Defend your bill", comment: "Challenge sheet: the payer starts their quiz.")
+                    : Text("Carry on", comment: "Challenge sheet: back to a quiz the user left halfway.")
             ) {
                 resume(duel)
             }
         }
         if status == .open, duel.canDecline(uid) {
             SquabbleGlassButton(
-                title: LocalizedStringResource("Decline to testify", comment: "Objection! sheet: the payer refuses the duel."),
+                title: LocalizedStringResource("Back down", comment: "Challenge sheet: the payer refuses the duel."),
                 systemImage: "hand.raised.slash",
                 isLoading: isBusy
             ) {
@@ -181,7 +181,7 @@ struct DuelSheet: View {
         }
         if status == .open, duel.canWithdraw(uid) {
             SquabbleGlassButton(
-                title: LocalizedStringResource("Withdraw the objection", comment: "Objection! sheet: the challenger takes the objection back."),
+                title: LocalizedStringResource("Sheathe your sword", comment: "Challenge sheet: the challenger takes the challenge back."),
                 systemImage: "arrow.uturn.backward",
                 isLoading: isBusy
             ) {
@@ -215,7 +215,7 @@ struct DuelSheet: View {
                 if let score = duel.reveal?.scores[player] {
                     Text(verbatim: DuelText.score(score))
                 } else if duel.status == .open {
-                    Text("\(min(duel.asked(player), Duel.questionCount)) of \(Duel.questionCount) asked", comment: "Objection! sheet: under a player during the duel; how many of their questions they've been asked, never how they did.")
+                    Text("\(min(duel.asked(player), Duel.questionCount)) of \(Duel.questionCount) asked", comment: "Challenge sheet: under a player during the duel; how many of their questions they've been asked, never how they did.")
                 }
             }
             .font(.caption.monospacedDigit())
@@ -226,9 +226,9 @@ struct DuelSheet: View {
 
     // MARK: - Playing
 
-    private func object(to bill: Bill) {
+    private func challenge(_ bill: Bill) {
         run { () async throws(DuelError) in
-            let (duelID, first) = try await chat.object(to: bill, language: Self.language)
+            let (duelID, first) = try await chat.challenge(bill, language: Self.language)
             madeDuelID = duelID
             show(first)
         }

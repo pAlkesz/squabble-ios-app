@@ -6,7 +6,7 @@ nonisolated protocol DuelRepository: Sendable {
     /// The squabble's latest `limit` duels, newest first, then every change.
     func duels(in groupID: String, limit: Int) -> AsyncThrowingStream<[Duel], Error>
     /// Objects to a bill, which asks the challenger their first question.
-    func object(to billID: String, in groupID: String, language: String) async throws(DuelError) -> (duelID: String, question: DuelQuestion)
+    func challenge(billID: String, in groupID: String, language: String) async throws(DuelError) -> (duelID: String, question: DuelQuestion)
     /// The user's current or next question; nil once they've answered all three.
     func nextQuestion(in duelID: String, groupID: String, language: String) async throws(DuelError) -> DuelQuestion?
     /// Nil when the clock ran out before the user picked.

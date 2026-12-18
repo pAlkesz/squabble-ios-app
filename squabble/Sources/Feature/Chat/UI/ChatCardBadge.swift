@@ -3,7 +3,7 @@ import SwiftUI
 /// A small sign on a chat card's corner, with its own tap (`ChatCardRow.badge`).
 struct ChatCardBadge: Identifiable {
     let id: String
-    let systemImage: String
+    let image: Image
     let accessibilityLabel: Text
     let onTap: () -> Void
 }
@@ -13,7 +13,7 @@ struct ChatCardBadgeView: View {
 
     var body: some View {
         Button(action: badge.onTap) {
-            Image(systemName: badge.systemImage)
+            badge.image
                 .font(.footnote.weight(.bold))
                 .foregroundStyle(Color.nudge)
                 .frame(width: 30, height: 30)

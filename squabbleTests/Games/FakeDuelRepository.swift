@@ -4,7 +4,7 @@ import Foundation
 final class FakeDuelRepository: DuelRepository, @unchecked Sendable {
     var latest: [Duel] = []
     var question = DuelQuestion(index: 0, count: 3, question: "Q?", choices: ["a", "b", "c", "d"], timeLimit: .seconds(20), remaining: .seconds(20))
-    private(set) var objections: [(billID: String, language: String)] = []
+    private(set) var challenges: [(billID: String, language: String)] = []
     private(set) var answers: [Int?] = []
     private(set) var seen: [String] = []
     var failure: DuelError?
@@ -17,9 +17,9 @@ final class FakeDuelRepository: DuelRepository, @unchecked Sendable {
         }
     }
 
-    func object(to billID: String, in groupID: String, language: String) async throws(DuelError) -> (duelID: String, question: DuelQuestion) {
+    func challenge(billID: String, in groupID: String, language: String) async throws(DuelError) -> (duelID: String, question: DuelQuestion) {
         if let failure { throw failure }
-        objections.append((billID, language))
+        challenges.append((billID, language))
         return ("d-new", question)
     }
 

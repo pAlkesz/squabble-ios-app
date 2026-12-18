@@ -63,7 +63,7 @@ Cloud Functions that make the change (never the app), in each reader's language:
 | `removed` | `removeMember` | "Emma showed Anna Example the door" |
 | `started` | `setUpNewGroup`, when the app's new squabble reaches the server; dated with it, so it's the first line | "Emma started the squabble. Someone had to." |
 | `left` | `membersLeft`, a trigger: leaving is the app's own write (it works offline) | "Béla Example left. Right before the bill, probably." |
-| `objection` | `objectToBill`; carries `duelId`, and its text follows the duel's state ([Games](games.md#where-it-shows-on-the-bill-and-one-quiet-line)) | "Anna objected to “Dinner”. Overruled." |
+| `objection` | `objectToBill`; carries `duelId`, and its text follows the duel's state ([Games](games.md#where-it-shows-on-the-bill-and-one-quiet-line)) | "Anna challenged “Dinner”. The bill held." (a challenge; the stored kind keeps its old name) |
 
 - "You" stands in for the reader ("You invited…", "Emma invited you").
 - Stored in `messages` as `kind: event` with `event`, `authorId` (who did it), `subjectId` and
@@ -206,9 +206,9 @@ change a bill's date and break paging), a bar above the composer points at them,
 only. One bar for every feature, so they don't each grow their own banner.
 
 - **What it lists**, for the reader only:
-  - An Objection! duel where it's their move: the payer who hasn't played ("Anna objects to
-    “Dinner” · Your move"), or a challenger with questions left ("Finish your case on “Dinner”").
-  - A verdict in a duel they played that they haven't opened ("The verdict on “Dinner” is in").
+  - A challenge duel where it's their move: the payer who hasn't played ("Anna challenges
+    “Dinner” · Your move"), or a challenger with questions left ("Finish your challenge on “Dinner”").
+  - The result of a duel they played that they haven't opened ("The duel over “Dinner” is over").
   - An open bill they share in with no answer from them yet, items or "I had nothing" ("Pick
     what you had in “Bar Pepito”"). [Claiming items](claiming.md).
 - **Order:** duels with a clock (your move) first, oldest deadline first; then open bills, oldest

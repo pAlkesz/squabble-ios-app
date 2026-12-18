@@ -12,7 +12,7 @@ struct BillDetailView: View {
     var settledAfter: Settlement?
     let onSave: (Bill) -> Void
     let onDelete: () -> Void
-    /// Set when the bill has an Objection! duel (docs/specs/games.md): its state as a chip, which
+    /// Set when the bill has a challenge duel (docs/specs/games.md): its state as a chip, which
     /// opens the duel once the details have gone.
     var duelChip: (title: String, open: () -> Void)?
 
@@ -159,7 +159,7 @@ struct BillDetailView: View {
                 if let settledAfter { alreadySettledMessage(settledAfter) }
             }
             if let duelChip {
-                chip(Text(verbatim: duelChip.title), systemImage: "hammer") {
+                chip(Text(verbatim: duelChip.title), image: Image(.crossedSwords)) {
                     dismiss()
                     duelChip.open()
                 }
@@ -182,8 +182,12 @@ struct BillDetailView: View {
 
     /// White, like the app's primary buttons, chip-sized.
     private func chip(_ title: Text, systemImage: String, action: @escaping () -> Void) -> some View {
+        chip(title, image: Image(systemName: systemImage), action: action)
+    }
+
+    private func chip(_ title: Text, image: Image, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label { title } icon: { Image(systemName: systemImage) }
+            Label { title } icon: { image }
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.black)
                 .padding(.horizontal, 16)

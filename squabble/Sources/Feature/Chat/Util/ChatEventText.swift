@@ -35,13 +35,14 @@ nonisolated enum ChatEventText {
         case .left:
             if aboutMe { return String(localized: "You left", comment: "Chat line: the reader left the squabble.") }
             return String(localized: "\(subject) left. Right before the bill, probably.", comment: "Chat line: someone left the squabble on their own; their name.")
-        case .objection:
+        case .challenge:
             // What the line says once its duel is loaded is DuelText.line.
-            if byMe { return String(localized: "You objected to a bill", comment: "Chat line: the reader started an Objection! duel, before the duel itself has loaded.") }
-            return String(localized: "\(actor) objected to a bill", comment: "Chat line: someone started an Objection! duel, before the duel itself has loaded; their name.")
+            if byMe { return String(localized: "You challenged a bill", comment: "Chat line: the reader started a challenge duel, before the duel itself has loaded.") }
+            return String(localized: "\(actor) challenged a bill", comment: "Chat line: someone started a challenge duel, before the duel itself has loaded; their name.")
         }
     }
 
+    /// A challenge draws the app's own crossed swords instead (`ChatEventLine`).
     static func systemImage(for kind: ChatEvent.Kind) -> String {
         switch kind {
         case .started: "flag.fill"
@@ -52,7 +53,7 @@ nonisolated enum ChatEventText {
         case .withdrawn: "arrow.uturn.backward"
         case .removed: "door.left.hand.open"
         case .left: "figure.walk.departure"
-        case .objection: "hammer.fill"
+        case .challenge: "figure.fencing"
         }
     }
 
