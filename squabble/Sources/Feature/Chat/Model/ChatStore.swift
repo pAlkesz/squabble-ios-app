@@ -3,7 +3,8 @@ import Foundation
 import Observation
 
 /// One squabble's timeline, owned by its page: its messages, bills, settlements and reminders, the latest of each live
-/// and older ones loaded on demand as the user scrolls up.
+/// and older ones loaded on demand as the user scrolls up. Beside it, outside the timeline, the
+/// squabble's duels (shown on their bills) and its open bills, for the waiting-on-you bar.
 @Observable
 final class ChatStore {
     static let pageSize = 50
@@ -12,14 +13,13 @@ final class ChatStore {
     private var billFeed = PagedFeed<Bill>()
     private var settlementFeed = PagedFeed<Settlement>()
     private var reminderFeed = PagedFeed<Reminder>()
-    private var duelFeed = PagedFeed<Duel>()
     private var feedEntries: [ChatEntry] = []
 
     /// The timeline, with the user's own messages that haven't reached the server yet, or were
     /// refused, from `ChatOutbox`: those outlive this page.
     var entries: [ChatEntry] {
         let unconfirmed = outbox.messages(in: groupID)
-        return unconfirmed.isEmpty ? feedEntries : ChatEntry.merged(messageFeed, billFeed, settlementFeed, reminderFeed, duelFeed, failed: unconfirmed)
+        return unconfirmed.isEmpty ? feedEntries : ChatEntry.merged(messageFeed, billFeed, settlementFeed, reminderFeed, failed: unconfirmed)
     }
     private(set) var failed = false
     private(set) var isLoadingOlder = false
@@ -49,20 +49,24 @@ final class ChatStore {
     static let unreachableAfter: Duration = .seconds(12)
 
     /// Every feed has answered, from the cache at least.
-    var hasLoaded: Bool { messageFeed.hasLoaded && billFeed.hasLoaded && settlementFeed.hasLoaded && reminderFeed.hasLoaded && duelFeed.hasLoaded }
+    var hasLoaded: Bool { messageFeed.hasLoaded && billFeed.hasLoaded && settlementFeed.hasLoaded && reminderFeed.hasLoaded }
 
     /// Nothing to show yet, though there is something: the empty state would be a lie. Lasts as
     /// long as it takes, offline too, until the server answers or the user writes something.
     var isWaitingForServer: Bool {
         expectsContent && entries.isEmpty && !isLive && !failed
     }
-    var isLive: Bool { messageFeed.isLive && billFeed.isLive && settlementFeed.isLive && reminderFeed.isLive && duelFeed.isLive }
-    var canLoadOlder: Bool { messageFeed.canLoadOlder || billFeed.canLoadOlder || settlementFeed.canLoadOlder || reminderFeed.canLoadOlder || duelFeed.canLoadOlder }
+    var isLive: Bool { messageFeed.isLive && billFeed.isLive && settlementFeed.isLive && reminderFeed.isLive }
+    var canLoadOlder: Bool { messageFeed.canLoadOlder || billFeed.canLoadOlder || settlementFeed.canLoadOlder || reminderFeed.canLoadOlder }
     var messages: [ChatMessage] { messageFeed.items }
     var bills: [Bill] { billFeed.items }
     var settlements: [Settlement] { settlementFeed.items }
     var reminders: [Reminder] { reminderFeed.items }
-    var duels: [Duel] { duelFeed.items }
+    /// The latest `duelLimit`, newest first: enough to mark every bill anyone scrolls to.
+    private(set) var duels: [Duel] = []
+    /// However far back they are.
+    private(set) var openBills: [Bill] = []
+    static let duelLimit = 200
 
     /// For as long as `isAwaitingServer`, a refusal only means the squabble hasn't got there yet:
     /// call again once it has. Offline, what's written meanwhile shows from the cache.
@@ -85,19 +89,19 @@ final class ChatStore {
             billFeed.stopWaiting()
             settlementFeed.stopWaiting()
             reminderFeed.stopWaiting()
-            duelFeed.stopWaiting()
         }
         async let messages: Void = observeMessages(isAwaitingServer)
         async let bills: Void = observeBills(isAwaitingServer)
         async let settlements: Void = observeSettlements(isAwaitingServer)
         async let reminders: Void = observeReminders(isAwaitingServer)
-        async let duels: Void = observeDuels(isAwaitingServer)
-        _ = await (messages, bills, settlements, reminders, duels)
+        async let duels: Void = observeDuels()
+        async let open: Void = observeOpenBills()
+        _ = await (messages, bills, settlements, reminders, duels, open)
     }
 
     /// Loads whichever is holding the timeline back: the one known the least far back.
     func loadOlder() async {
-        let since = [messageFeed.loadedSince, billFeed.loadedSince, settlementFeed.loadedSince, reminderFeed.loadedSince, duelFeed.loadedSince].compactMap(\.self).max()
+        let since = [messageFeed.loadedSince, billFeed.loadedSince, settlementFeed.loadedSince, reminderFeed.loadedSince].compactMap(\.self).max()
         guard let since, !isLoadingOlder else { return }
         isLoadingOlder = true
         defer { isLoadingOlder = false }
@@ -118,18 +122,15 @@ final class ChatStore {
                 let page = try await reminderRepository.reminders(in: groupID, before: since, limit: Self.pageSize)
                 reminderFeed.add(older: page, before: oldest)
             }
-            if duelFeed.loadedSince == since, let oldest = duelFeed.items.first {
-                let page = try await duelRepository.duels(in: groupID, before: since, limit: Self.pageSize)
-                duelFeed.add(older: page, before: oldest)
-            }
         } catch {
             AppLog.error(error, "Loading older chat failed")
         }
         merge()
     }
 
+    /// An open bill too, however old: the waiting-on-you bar opens those.
     func bill(id: String) -> Bill? {
-        billFeed.items.first { $0.id == id }
+        billFeed.items.first { $0.id == id } ?? openBills.first { $0.id == id }
     }
 
     func save(_ bill: Bill, isNew: Bool) {
@@ -213,7 +214,12 @@ final class ChatStore {
     }
 
     func duel(id: String) -> Duel? {
-        duelFeed.items.first { $0.id == id }
+        duels.first { $0.id == id }
+    }
+
+    /// The latest duel over a bill: the one its card shows.
+    func duel(onBill billID: String) -> Duel? {
+        duels.first { $0.billID == billID }
     }
 
     /// The user can object to `bill` (docs/specs/games.md, "Who can object").
@@ -221,12 +227,22 @@ final class ChatStore {
         Objection.canObject(to: bill, as: uid, in: group, duels: duels)
     }
 
-    func object(to bill: Bill, with move: DuelMove) async throws(DuelError) {
-        try await duelRepository.object(to: bill.id, with: move, in: groupID)
+    /// What waits on the user here, for the bar above the composer.
+    func waitingItems(for uid: String, in group: SquabbleGroup) -> [WaitingOnYou.Item] {
+        WaitingOnYou.items(for: uid, duels: duels, openBills: openBills, group: group, bill: bill(id:))
     }
 
-    func play(_ move: DuelMove, in duel: Duel) async throws(DuelError) {
-        try await duelRepository.play(move, in: duel.id, groupID: groupID)
+    /// Objects to `bill`, which asks the user their first question.
+    func object(to bill: Bill, language: String) async throws(DuelError) -> (duelID: String, question: DuelQuestion) {
+        try await duelRepository.object(to: bill.id, in: groupID, language: language)
+    }
+
+    func nextQuestion(inDuel duelID: String, language: String) async throws(DuelError) -> DuelQuestion? {
+        try await duelRepository.nextQuestion(in: duelID, groupID: groupID, language: language)
+    }
+
+    func answer(_ choice: Int?, in duelID: String) async throws(DuelError) -> DuelAnswerResult {
+        try await duelRepository.answer(choice, in: duelID, groupID: groupID)
     }
 
     func decline(_ duel: Duel) async throws(DuelError) {
@@ -237,9 +253,8 @@ final class ChatStore {
         try await duelRepository.withdraw(duel.id, in: groupID)
     }
 
-    func toggleReaction(_ emoji: String, on duel: Duel, by uid: String) {
-        let next = duel.reactions[uid] == emoji ? nil : emoji
-        perform { try duelRepository.setReaction(next, by: uid, on: duel.id, in: groupID) }
+    func markVerdictSeen(_ duel: Duel, by uid: String) {
+        perform { try duelRepository.markVerdictSeen(duel.id, by: uid, in: groupID) }
     }
 
     /// A refused message too, though it's only on this phone.
@@ -355,21 +370,31 @@ final class ChatStore {
         }
     }
 
-    private func observeDuels(_ isAwaitingServer: Bool) async {
+    /// Not part of the timeline, so a failure here leaves the chat standing: bills just show no
+    /// objections.
+    private func observeDuels() async {
         do {
-            for try await page in duelRepository.latestDuels(in: groupID, limit: Self.pageSize) {
-                duelFeed.show(latest: page)
-                merge()
+            for try await duels in duelRepository.duels(in: groupID, limit: Self.duelLimit) {
+                self.duels = duels
             }
         } catch {
-            guard !isAwaitingServer, !Task.isCancelled else { return }
+            guard !Task.isCancelled else { return }
             AppLog.error(error, "Duels listener failed")
-            failed = true
-            duelFeed.stopWaiting()
+        }
+    }
+
+    private func observeOpenBills() async {
+        do {
+            for try await bills in billRepository.openBills(in: groupID) {
+                openBills = bills
+            }
+        } catch {
+            guard !Task.isCancelled else { return }
+            AppLog.error(error, "Open bills listener failed")
         }
     }
 
     private func merge() {
-        feedEntries = ChatEntry.merged(messageFeed, billFeed, settlementFeed, reminderFeed, duelFeed)
+        feedEntries = ChatEntry.merged(messageFeed, billFeed, settlementFeed, reminderFeed)
     }
 }

@@ -16,6 +16,15 @@ final class FakeBillRepository: BillRepository, @unchecked Sendable {
         }
     }
 
+    var open: [Bill] = []
+    func openBills(in groupID: String) -> AsyncThrowingStream<[Bill], Error> {
+        let bills = open
+        return AsyncThrowingStream { continuation in
+            continuation.yield(bills)
+            continuation.finish()
+        }
+    }
+
     func bills(in groupID: String, before date: Date, limit: Int) async throws -> FeedPage<Bill> {
         olderPages.isEmpty ? FeedPage(items: [], isFull: false, isFromCache: false) : olderPages.removeFirst()
     }

@@ -14,6 +14,7 @@ nonisolated extension ChatMessage {
         static let event = "event"
         static let subjectID = "subjectId"
         static let subjectName = "subjectName"
+        static let duelID = "duelId"
     }
 
     /// Nil for anything this app can't show (a kind from a newer version, say).
@@ -28,7 +29,7 @@ nonisolated extension ChatMessage {
                 authorID: authorID,
                 createdAt: data[Field.createdAt] as? Date,
                 text: "",
-                event: ChatEvent(kind: kind, subjectID: subjectID, subjectName: data[Field.subjectName] as? String ?? ""),
+                event: ChatEvent(kind: kind, subjectID: subjectID, subjectName: data[Field.subjectName] as? String ?? "", duelID: data[Field.duelID] as? String),
                 isPending: isPending
             )
             return

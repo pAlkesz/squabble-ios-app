@@ -31,6 +31,24 @@ nonisolated final class FirestoreBillRepository: BillRepository {
         }
     }
 
+    func openBills(in groupID: String) -> AsyncThrowingStream<[Bill], Error> {
+        guard let db else {
+            return AsyncThrowingStream { $0.finish(throwing: GroupError.unavailable) }
+        }
+        let query = bills(db, groupID).whereField(Bill.Field.open, isEqualTo: true)
+        return AsyncThrowingStream { continuation in
+            nonisolated(unsafe) let registration = query.addSnapshotListener { snapshot, error in
+                if let error {
+                    continuation.finish(throwing: error)
+                    return
+                }
+                guard let snapshot else { return }
+                continuation.yield(snapshot.documents.compactMap(Self.bill(from:)))
+            }
+            continuation.onTermination = { _ in registration.remove() }
+        }
+    }
+
     func bills(in groupID: String, before date: Date, limit: Int) async throws -> FeedPage<Bill> {
         guard let db else { throw GroupError.unavailable }
         let snapshot = try await bills(db, groupID)

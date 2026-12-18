@@ -18,7 +18,7 @@ nonisolated final class FirebaseDuelRepository: DuelRepository {
         db.collection("groups").document(groupID).collection("duels")
     }
 
-    func latestDuels(in groupID: String, limit: Int) -> AsyncThrowingStream<FeedPage<Duel>, Error> {
+    func duels(in groupID: String, limit: Int) -> AsyncThrowingStream<[Duel], Error> {
         guard let db else {
             return AsyncThrowingStream { $0.finish(throwing: GroupError.unavailable) }
         }
@@ -30,50 +30,52 @@ nonisolated final class FirebaseDuelRepository: DuelRepository {
                     return
                 }
                 guard let snapshot else { return }
-                continuation.yield(Self.page(from: snapshot, limit: limit))
+                continuation.yield(snapshot.documents.compactMap(Self.duel(from:)))
             }
             continuation.onTermination = { _ in registration.remove() }
         }
     }
 
-    func duels(in groupID: String, before date: Date, limit: Int) async throws -> FeedPage<Duel> {
-        guard let db else { throw GroupError.unavailable }
-        let snapshot = try await duels(db, groupID)
-            .order(by: Duel.Field.createdAt, descending: true)
-            .whereField(Duel.Field.createdAt, isLessThan: Timestamp(date: date))
-            .limit(to: limit)
-            .getDocuments()
-        return Self.page(from: snapshot, limit: limit)
+    func object(to billID: String, in groupID: String, language: String) async throws(DuelError) -> (duelID: String, question: DuelQuestion) {
+        let data = try await call("objectToBill", ["groupId": groupID, "billId": billID, "language": language]) as? [String: Any]
+        guard let duelID = data?["duelId"] as? String, let question = DuelQuestion(callableData: data?["question"]) else {
+            throw .unavailable
+        }
+        return (duelID, question)
     }
 
-    func object(to billID: String, with move: DuelMove, in groupID: String) async throws(DuelError) {
-        try await call("objectToBill", ["groupId": groupID, "billId": billID, "move": move.rawValue])
+    func nextQuestion(in duelID: String, groupID: String, language: String) async throws(DuelError) -> DuelQuestion? {
+        let data = try await call("nextQuestion", ["groupId": groupID, "duelId": duelID, "language": language]) as? [String: Any]
+        if data?["status"] as? String == "cancelled" { throw .tooLate }
+        return DuelQuestion(callableData: data?["question"])
     }
 
-    func play(_ move: DuelMove, in duelID: String, groupID: String) async throws(DuelError) {
-        try await call("playDuelMove", ["groupId": groupID, "duelId": duelID, "move": move.rawValue])
+    func answer(_ choice: Int?, in duelID: String, groupID: String) async throws(DuelError) -> DuelAnswerResult {
+        let data = try await call("answerQuestion", ["groupId": groupID, "duelId": duelID, "choice": choice.map { $0 as Any } ?? NSNull()])
+        guard let result = DuelAnswerResult(callableData: data) else { throw .unavailable }
+        if result.status == .cancelled { throw .tooLate }
+        return result
     }
 
     func decline(_ duelID: String, in groupID: String) async throws(DuelError) {
-        try await call("declineDuel", ["groupId": groupID, "duelId": duelID])
+        _ = try await call("declineDuel", ["groupId": groupID, "duelId": duelID])
     }
 
     func withdraw(_ duelID: String, in groupID: String) async throws(DuelError) {
-        try await call("withdrawObjection", ["groupId": groupID, "duelId": duelID])
+        _ = try await call("withdrawObjection", ["groupId": groupID, "duelId": duelID])
     }
 
-    func setReaction(_ emoji: String?, by uid: String, on duelID: String, in groupID: String) throws {
+    func markVerdictSeen(_ duelID: String, by uid: String, in groupID: String) throws {
         guard let db else { throw GroupError.unavailable }
-        let field = FieldPath([Duel.Field.reactions, uid])
-        duels(db, groupID).document(duelID).updateData([field: emoji ?? FieldValue.delete()]) { error in
-            if let error { AppLog.error(error, "Duel reaction failed") }
+        duels(db, groupID).document(duelID).updateData([Duel.Field.seenBy: FieldValue.arrayUnion([uid])]) { error in
+            if let error { AppLog.error(error, "Marking a verdict seen failed") }
         }
     }
 
-    private func call(_ name: String, _ data: [String: String]) async throws(DuelError) {
+    private func call(_ name: String, _ data: sending [String: Any]) async throws(DuelError) -> Any? {
         guard let functions else { throw .unavailable }
         do {
-            _ = try await functions.httpsCallable(name).call(data)
+            return try await functions.httpsCallable(name).call(data).data
         } catch {
             throw Self.duelError(for: error)
         }
@@ -91,14 +93,6 @@ nonisolated final class FirebaseDuelRepository: DuelRepository {
         case .unavailable, .deadlineExceeded: return .needsInternet
         default: return .unavailable
         }
-    }
-
-    private static func page(from snapshot: QuerySnapshot, limit: Int) -> FeedPage<Duel> {
-        FeedPage(
-            items: snapshot.documents.reversed().compactMap(duel(from:)),
-            isFull: snapshot.documents.count >= limit,
-            isFromCache: snapshot.metadata.isFromCache
-        )
     }
 
     private static func duel(from document: QueryDocumentSnapshot) -> Duel? {

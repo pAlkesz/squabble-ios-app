@@ -39,8 +39,10 @@ struct SquabbleView: View {
     @State private var openBill: OpenBill?
     @State private var openSettlement: OpenMessage?
     @State private var duelSheet: DuelSheet.Target?
-    /// Objecting from a bill's details: the duel sheet opens once the details have gone.
-    @State private var pendingObjection: String?
+    /// A duel to open once the bill's details have gone: two sheets can't swap in one go.
+    @State private var pendingDuel: DuelSheet.Target?
+    /// "OBJECTION!" is on screen; the quiz opens for this bill when it's gone.
+    @State private var slammingObjection: String?
     @State private var isSettlingUp = false
     @State private var isAddingMembers = false
     /// A payment just brought the user to zero.
@@ -200,8 +202,7 @@ struct SquabbleView: View {
             chat.messages.map { ($0.id, $0.reactions.count) }
                 + chat.bills.map { ($0.id, $0.reactions.count) }
                 + chat.settlements.map { ($0.id, $0.reactions.count) }
-                + chat.reminders.map { ($0.id, $0.reactions.count) }
-                + chat.duels.map { ($0.id, $0.reactions.count) },
+                + chat.reminders.map { ($0.id, $0.reactions.count) },
             uniquingKeysWith: { first, _ in first }
         ))
     }
@@ -270,11 +271,8 @@ struct SquabbleView: View {
                             case .reminder(let reminder, let startsRun, let endsRun):
                                 reminderRow(reminder, startsRun: startsRun, endsRun: endsRun, in: group)
                                     .id(reminder.id)
-                            case .duel(let duel, let startsRun, let endsRun):
-                                duelRow(duel, startsRun: startsRun, endsRun: endsRun, in: group)
-                                    .id(duel.id)
                             case .event(let message, let event):
-                                ChatEventLine(event: event, text: ChatEventText.text(for: event, by: message.authorID, in: group, me: session.user?.id))
+                                eventLine(message, event, in: group)
                                     .id(message.id)
                             }
                         }
@@ -406,7 +404,7 @@ struct SquabbleView: View {
                 }
             }
         }
-        .sheet(item: $openBill, onDismiss: openPendingObjection) { open in
+        .sheet(item: $openBill, onDismiss: openPendingDuel) { open in
             // By id, so an edit by someone else shows while it's open.
             if let uid = session.user?.id, let bill = chat.bill(id: open.id), !bill.isDeleted, bill.isOpen {
                 BillClaimView(
@@ -431,7 +429,9 @@ struct SquabbleView: View {
                     },
                     onSave: { chat.save($0, isNew: false) },
                     onDelete: { chat.delete(bill, by: uid) },
-                    onObject: chat.canObject(to: bill, as: uid, in: group) ? { pendingObjection = bill.id } : nil
+                    duelChip: chat.duel(onBill: bill.id).map { duel in
+                        (DuelText.line(duel, bill: bill, in: group, me: uid), { pendingDuel = .duel(id: duel.id) })
+                    }
                 )
                 // The bill form's own background, which Edit pushes inside it.
                 .presentationBackground(Color.backdropDeep)
@@ -470,6 +470,14 @@ struct SquabbleView: View {
                 SettledStamp { isShowingSettledStamp = false }
             }
         }
+        .overlay {
+            if let billID = slammingObjection {
+                ObjectionSlam {
+                    slammingObjection = nil
+                    duelSheet = .object(billID: billID)
+                }
+            }
+        }
         .fullScreenCover(item: $menu) { open in
             messageMenu(open, in: group)
         }
@@ -495,11 +503,6 @@ struct SquabbleView: View {
                 ChatReactionsSheet(reactions: reminder.reactions, group: group, myUID: session.user?.id) {
                     guard let uid = session.user?.id, let emoji = reminder.reactions[uid] else { return }
                     chat.toggleReaction(emoji, on: reminder, by: uid)
-                }
-            } else if let duel = chat.duel(id: open.id) {
-                ChatReactionsSheet(reactions: duel.reactions, group: group, myUID: session.user?.id) {
-                    guard let uid = session.user?.id, let emoji = duel.reactions[uid] else { return }
-                    chat.toggleReaction(emoji, on: duel, by: uid)
                 }
             }
         }
@@ -537,6 +540,19 @@ struct SquabbleView: View {
             .glassEffect(.regular, in: .capsule)
             .padding(.bottom, 8)
         } else {
+            VStack(spacing: 0) {
+                if replyingTo == nil, let uid = session.user?.id {
+                    let items = chat.waitingItems(for: uid, in: group)
+                    if !items.isEmpty {
+                        WaitingOnYouBar(items: items, group: group, uid: uid, onOpen: openWaiting) { item in
+                            if case .verdict(let duel) = item { chat.markVerdictSeen(duel, by: uid) }
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.top, 8)
+                        .frame(maxWidth: 720)
+                        .transition(.opacity.combined(with: .offset(y: 16)).combined(with: .scale(0.96, anchor: .bottom)))
+                    }
+                }
             ChatComposer(
                 text: $draft,
                 replyingTo: replyingTo,
@@ -555,6 +571,8 @@ struct SquabbleView: View {
                 onSettleUp: { isSettlingUp = true }
             )
             .frame(maxWidth: 720)
+            }
+            .animation(.snappy(duration: 0.3), value: session.user.map { chat.waitingItems(for: $0.id, in: group).map(\.id) } ?? [])
         }
     }
 
@@ -735,9 +753,11 @@ struct SquabbleView: View {
                 openMenu(MessageMenu(id: bill.id, frame: frame, showsName: false, endsRun: endsRun, kind: .bill))
             },
             onShowReactions: { reactionsOf = OpenMessage(id: bill.id) },
-            endsRun: endsRun
+            endsRun: endsRun,
+            badge: duelBadge(on: bill, in: group)
         ) {
             BillBubble(bill: bill, group: group, myUID: uid, hasTail: endsRun)
+                .overlay { duelStamp(on: bill, in: group) }
         }
         .swipeToReply(isMine: bill.createdBy == uid, isEnabled: !bill.isDeleted && !group.isArchived) {
             reply(to: ChatReply(quoting: bill))
@@ -802,34 +822,66 @@ struct SquabbleView: View {
         }
     }
 
-    /// A duel opens its sheet: to play, or to see how it went. No replies yet (docs/specs/games.md).
-    private func duelRow(_ duel: Duel, startsRun: Bool, endsRun: Bool, in group: SquabbleGroup) -> some View {
-        let uid = session.user?.id
-        return ChatCardRow(
-            avatar: BillText.avatar(of: duel.challengerID, in: group),
-            isMine: duel.challengerID == uid,
-            isDeleted: false,
-            reactions: duel.reactions,
-            startsRun: startsRun,
-            isLifted: liftedMessageID == duel.id,
-            onOpen: {
-                isComposing = false
-                duelSheet = .duel(id: duel.id)
-            },
-            onOpenMenu: { frame in
-                openMenu(MessageMenu(id: duel.id, frame: frame, showsName: false, endsRun: endsRun, kind: .duel))
-            },
-            onShowReactions: { reactionsOf = OpenMessage(id: duel.id) },
-            endsRun: endsRun
+    /// An open objection: a gavel on the bill's corner, opening the duel (docs/specs/games.md).
+    private func duelBadge(on bill: Bill, in group: SquabbleGroup) -> ChatCardBadge? {
+        guard !bill.isDeleted, let duel = chat.duel(onBill: bill.id), duel.status(bill: bill, in: group) == .open else { return nil }
+        return ChatCardBadge(
+            id: duel.id,
+            systemImage: "hammer.fill",
+            accessibilityLabel: Text(verbatim: DuelText.headline(duel, in: group, me: session.user?.id))
         ) {
-            DuelBubble(duel: duel, group: group, myUID: uid, hasTail: endsRun, bill: chat.bill(id: duel.billID))
+            isComposing = false
+            duelSheet = .duel(id: duel.id)
         }
     }
 
-    private func openPendingObjection() {
-        guard let billID = pendingObjection else { return }
-        pendingObjection = nil
-        duelSheet = .object(billID: billID)
+    /// A decided objection's verdict, stamped across the bill's card.
+    @ViewBuilder
+    private func duelStamp(on bill: Bill, in group: SquabbleGroup) -> some View {
+        if !bill.isDeleted, let duel = chat.duel(onBill: bill.id), duel.status == .decided {
+            DuelVerdictStamp(duel: duel, animatesIn: false, isCompact: true)
+                .allowsHitTesting(false)
+        }
+    }
+
+    /// A membership line, or an objection's quiet line, which follows its duel and opens it.
+    @ViewBuilder
+    private func eventLine(_ message: ChatMessage, _ event: ChatEvent, in group: SquabbleGroup) -> some View {
+        let uid = session.user?.id
+        if event.kind == .objection, let duelID = event.duelID, let duel = chat.duel(id: duelID) {
+            Button {
+                isComposing = false
+                duelSheet = .duel(id: duel.id)
+            } label: {
+                ChatEventLine(event: event, text: DuelText.line(duel, bill: chat.bill(id: duel.billID), in: group, me: uid))
+            }
+            .buttonStyle(.plain)
+            .disabled(isPreviewing)
+        } else {
+            ChatEventLine(event: event, text: ChatEventText.text(for: event, by: message.authorID, in: group, me: uid))
+        }
+    }
+
+    private func openPendingDuel() {
+        guard let target = pendingDuel else { return }
+        pendingDuel = nil
+        duelSheet = target
+    }
+
+    /// Objecting: the slam, then the quiz. Not offline: the quiz needs the server.
+    private func object(to bill: Bill) {
+        isComposing = false
+        slammingObjection = bill.id
+    }
+
+    private func openWaiting(_ item: WaitingOnYou.Item) {
+        isComposing = false
+        switch item {
+        case .duelMove(let duel), .verdict(let duel):
+            duelSheet = .duel(id: duel.id)
+        case .claims(let bill):
+            openBill = OpenBill(id: bill.id)
+        }
     }
 
     /// Records the payment and, when it brings the user to exactly zero, stamps the moment.
@@ -890,7 +942,6 @@ struct SquabbleView: View {
             case bill
             case settlement
             case reminder
-            case duel
         }
     }
 
@@ -945,33 +996,7 @@ struct SquabbleView: View {
     @ViewBuilder
     private func messageMenu(_ open: MessageMenu, in group: SquabbleGroup) -> some View {
         let uid = session.user?.id
-        if open.kind == .duel, let duel = chat.duel(id: open.id) {
-            ChatMessageMenu(
-                reactions: duel.reactions,
-                isFailed: false,
-                copyText: nil,
-                lifted: DuelBubble(duel: duel, group: group, myUID: uid, hasTail: open.endsRun, bill: chat.bill(id: duel.billID)),
-                anchor: open.frame.rect,
-                currentAnchor: { open.frame.rect },
-                isMine: duel.challengerID == uid,
-                myReaction: uid.flatMap { duel.reactions[$0] },
-                showsCopy: liftedMessageID == open.id,
-                onReact: { emoji in
-                    closeMenu {
-                        if let uid { chat.toggleReaction(emoji, on: duel, by: uid) }
-                    }
-                },
-                onReply: {},
-                showsReply: false,
-                onCopy: {},
-                onDelete: {},
-                onReport: { _ in },
-                onRetry: {},
-                onShown: { liftedMessageID = duel.id },
-                onClose: { closeMenu(refocusing: true) }
-            )
-            .presentationBackground(.clear)
-        } else if open.kind == .reminder, let reminder = chat.reminder(id: open.id) {
+        if open.kind == .reminder, let reminder = chat.reminder(id: open.id) {
             ChatMessageMenu(
                 reactions: reminder.reactions,
                 isFailed: false,
@@ -1053,6 +1078,7 @@ struct SquabbleView: View {
                         isComposing = true
                     }
                 },
+                onObject: uid.flatMap { uid in chat.canObject(to: bill, as: uid, in: group) ? { closeMenu { object(to: bill) } } : nil },
                 onCopy: {},
                 onDelete: {},
                 onReport: { _ in },
@@ -1182,11 +1208,17 @@ struct SquabbleView: View {
     private static let keyboardThreshold: CGFloat = 150
     private static let olderPageRowHeight: CGFloat = 44
 
+    /// A "Don't think so" reply to a bill the user may object to also objects to it
+    /// (docs/specs/games.md, "Starting one"): the reply goes as usual, then the slam.
     private func send() {
         guard let uid = session.user?.id else { return }
+        let objectsTo = replyingTo.flatMap { chat.bill(id: $0.messageID) }.flatMap { bill in
+            ObjectionPhrase.matches(draft) && currentGroup.map { chat.canObject(to: bill, as: uid, in: $0) } == true ? bill : nil
+        }
         chat.send(draft, replyingTo: replyingTo, as: uid)
         draft = ""
         reply(to: nil)
+        if let objectsTo { object(to: objectsTo) }
     }
 
     @ViewBuilder

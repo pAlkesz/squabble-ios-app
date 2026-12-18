@@ -6,6 +6,8 @@ nonisolated protocol BillRepository: Sendable {
     /// The latest `limit` bills by when they were added, oldest first, then every change.
     func latestBills(in groupID: String, limit: Int) -> AsyncThrowingStream<FeedPage<Bill>, Error>
     func bills(in groupID: String, before date: Date, limit: Int) async throws -> FeedPage<Bill>
+    /// The squabble's open bills, however old, then every change: for the waiting-on-you bar.
+    func openBills(in groupID: String) -> AsyncThrowingStream<[Bill], Error>
     func add(_ bill: Bill, in groupID: String) throws
     func update(_ bill: Bill, in groupID: String) throws
     func delete(_ bill: Bill, by uid: String, in groupID: String) throws

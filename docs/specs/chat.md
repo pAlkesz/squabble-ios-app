@@ -63,7 +63,7 @@ Cloud Functions that make the change (never the app), in each reader's language:
 | `removed` | `removeMember` | "Emma showed Anna Example the door" |
 | `started` | `setUpNewGroup`, when the app's new squabble reaches the server; dated with it, so it's the first line | "Emma started the squabble. Someone had to." |
 | `left` | `membersLeft`, a trigger: leaving is the app's own write (it works offline) | "Béla Example left. Right before the bill, probably." |
-| `objection` (planned) | `objectToBill`; carries `duelId`, and its text follows the duel's state ([Games](games.md#where-it-shows-on-the-bill-and-one-quiet-line)) | "Anna objected to “Dinner”. Overruled." |
+| `objection` | `objectToBill`; carries `duelId`, and its text follows the duel's state ([Games](games.md#where-it-shows-on-the-bill-and-one-quiet-line)) | "Anna objected to “Dinner”. Overruled." |
 
 - "You" stands in for the reader ("You invited…", "Emma invited you").
 - Stored in `messages` as `kind: event` with `event`, `authorId` (who did it), `subjectId` and
@@ -198,9 +198,9 @@ Cloud Functions that make the change (never the app), in each reader's language:
   so it can't arrive twice) and **Delete** (unconfirmed: nobody saw it). While it's tried again
   the line reads "Sending…", so the row keeps its height; it goes once the server has it. A last message that fails scrolls its line into view. No reply swipe on it. A refusal that comes after the page has closed is only logged.
 
-### Waiting on you (planned)
+### Waiting on you
 
-**Draft** (Dec 18, 2026). Things in a squabble that wait on the reader can sit far up the chat,
+**Built** (Dec 18, 2026; `WaitingOnYou`, `WaitingOnYouBar`). Things in a squabble that wait on the reader can sit far up the chat,
 where nobody scrolls. Rather than moving them down (that would rewrite the timeline's history,
 change a bill's date and break paging), a bar above the composer points at them, for the reader
 only. One bar for every feature, so they don't each grow their own banner.
@@ -214,8 +214,8 @@ only. One bar for every feature, so they don't each grow their own banner.
 - **Order:** duels with a clock (your move) first, oldest deadline first; then open bills, oldest
   first; then verdicts. The bar shows the first one; with more, it says "+2" and tapping that
   opens a menu of them all.
-- **Tapping** an item opens what it's about (the duel sheet, or the claim page) and scrolls its
-  bill into view behind it if it's loaded.
+- **Tapping** an item opens what it's about (the duel sheet, or the bill's details, where its
+  items are picked).
 - **Leaving:** an item goes when it's done (played, answered, bill closed, duel over). Things to
   do have no ✕: the bar is the app being petty about it ("still waiting…"). A verdict goes once
   it's been opened, or with its ✕.
@@ -225,8 +225,9 @@ only. One bar for every feature, so they don't each grow their own banner.
 - Not in a read-only squabble (an invitation, archived) nor while the composer is hidden.
 - **Data:** worked out on the device from two small listeners per squabble page, never from the
   loaded chat (the thing may be older than what's loaded): the squabble's open bills
-  (`open == true`) and its duels that are open or decided in the last 7 days; seen verdicts are
-  the duel's `seenBy`. Both are scoped queries, so they cost a read per change, not per open.
+  (`open == true`) and its latest 200 duels, newest first (the same listener marks the bills'
+  cards and writes the quiet lines); a verdict is news for 7 days, and seen ones are in the duel's
+  `seenBy`. Both are scoped queries, so they cost a read per change, not per open.
 - **Later:** the same count as a dot on the squabble's row in the lists, and push notifications
   once Messaging is approved.
 

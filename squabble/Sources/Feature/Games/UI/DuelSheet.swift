@@ -1,8 +1,10 @@
 import SwiftUI
 
-/// Objecting to a bill, and playing the duel that follows (docs/specs/games.md): pick a hand to
-/// object, then each round's hand, decline or withdraw while that's still allowed. Read by id from
-/// the chat, so the other player's move and the verdict show while it's open.
+/// Objecting to a bill and playing the quiz that follows (docs/specs/games.md): a briefing,
+/// then three questions one at a time against the server's clock, then the wait and the
+/// verdict. Read by id from the chat, so the other player's progress and the verdict show while
+/// it's open. Nothing exists until the first question is asked, so closing the briefing costs
+/// nothing.
 struct DuelSheet: View {
     enum Target: Identifiable, Hashable {
         /// Objecting to this bill: no duel yet.
@@ -23,36 +25,41 @@ struct DuelSheet: View {
     let uid: String
 
     @Environment(\.dismiss) private var dismiss
-    @State private var sending: DuelMove?
-    @State private var isEnding = false
+    /// The duel once there is one: the target's, or the one objecting just made.
+    @State private var madeDuelID: String?
+    @State private var question: DuelQuestion?
+    @State private var feedback: DuelQuizView.Feedback?
+    @State private var isBusy = false
     @State private var failure: DuelError?
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    header
-                    content
+            Group {
+                if let question {
+                    DuelQuizView(question: question, feedback: feedback, isBusy: isBusy) { choice in
+                        answer(choice)
+                    }
+                } else {
+                    overview
                 }
-                .padding(16)
-                .frame(maxWidth: 560)
-                .frame(maxWidth: .infinity)
             }
-            .scrollBounceBehavior(.basedOnSize)
-            .scrollEdgeEffectStyle(.soft, for: .top)
             .foregroundStyle(.white)
-            .navigationTitle(Text(verbatim: DuelText.pill))
+            .navigationTitle(Text(verbatim: DuelText.title))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(role: .close) { dismiss() }
+                // Mid-question the clock is running: no way out but answering.
+                if question == nil {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(role: .close) { dismiss() }
+                    }
                 }
             }
         }
         .tint(.white)
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.large])
+        .interactiveDismissDisabled(question != nil)
         .alert(
-            Text("Objection!", comment: "Objection! duel: the pill on a duel in the chat, and the duel sheet's title."),
+            Text(verbatim: DuelText.title),
             isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } }),
             presenting: failure
         ) { _ in
@@ -60,10 +67,16 @@ struct DuelSheet: View {
         } message: { failure in
             Text(verbatim: failure.errorDescription ?? "")
         }
+        .task(id: duel?.status == .decided) { markSeen() }
+    }
+
+    private var duelID: String? {
+        if case .duel(let id) = target { return id }
+        return madeDuelID
     }
 
     private var duel: Duel? {
-        if case .duel(let id) = target { chat.duel(id: id) } else { nil }
+        duelID.flatMap(chat.duel(id:))
     }
 
     private var bill: Bill? {
@@ -73,7 +86,29 @@ struct DuelSheet: View {
         }
     }
 
-    // MARK: - Header
+    private static var language: String {
+        AppLanguage.current == "hu" ? "hu" : "en"
+    }
+
+    // MARK: - Overview
+
+    private var overview: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                header
+                if let duel {
+                    duelContent(duel)
+                } else if madeDuelID == nil, let bill {
+                    briefing(bill)
+                }
+            }
+            .padding(16)
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollEdgeEffectStyle(.soft, for: .top)
+    }
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -92,40 +127,33 @@ struct DuelSheet: View {
         }
     }
 
-    // MARK: - Content
-
     @ViewBuilder
-    private var content: some View {
-        if let duel {
-            duelContent(duel)
-        } else if let bill {
-            Text(
-                "Challenge \(BillText.nameInPhrase(of: bill.paidBy, in: group, me: uid)) to rock-paper-scissors. Win or lose, the bill stays exactly as it is: this is about pride.",
-                comment: "Objection! sheet: what objecting means; the bill's payer."
-            )
-            .foregroundStyle(.white.opacity(0.8))
-            handPicker { (move: DuelMove) async throws(DuelError) in
-                try await chat.object(to: bill, with: move)
-                dismiss()
-            }
+    private func briefing(_ bill: Bill) -> some View {
+        Text(
+            "Make your case against \(BillText.nameInPhrase(of: bill.paidBy, in: group, me: uid)): three questions, 20 seconds each. They get the same three. Win or lose, the bill stays exactly as it is. This is about pride.",
+            comment: "Objection! sheet: what objecting means; the bill's payer."
+        )
+        .foregroundStyle(.white.opacity(0.8))
+        Text("The clock starts as soon as you do, and doesn't stop if you leave.", comment: "Objection! sheet: warning under the briefing.")
+            .font(.footnote)
+            .foregroundStyle(.white.opacity(0.6))
+        primaryButton(Text("Make your case", comment: "Objection! sheet: starts the challenger's quiz.")) {
+            object(to: bill)
         }
     }
 
     @ViewBuilder
     private func duelContent(_ duel: Duel) -> some View {
         HStack(spacing: 12) {
-            player(duel.challengerID)
+            player(duel.challengerID, in: duel)
             Text("vs", comment: "Objection! duel: between the two players' avatars.")
                 .font(.headline.weight(.heavy))
                 .foregroundStyle(.white.opacity(0.6))
-            player(duel.defenderID)
+            player(duel.defenderID, in: duel)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
 
-        if !duel.revealed.isEmpty {
-            rounds(duel)
-        }
         let status = duel.status(bill: bill, in: group)
         if status == .decided {
             DuelVerdictStamp(duel: duel, animatesIn: false)
@@ -133,16 +161,20 @@ struct DuelSheet: View {
         }
         Text(verbatim: DuelText.state(duel, bill: bill, in: group, me: uid))
             .foregroundStyle(.white.opacity(0.8))
-        if status == .open, duel.awaitsMove(from: uid) {
-            handPicker { (move: DuelMove) async throws(DuelError) in
-                try await chat.play(move, in: duel)
+        if status == .open, duel.awaitsPlay(from: uid) {
+            primaryButton(
+                duel.defenderID == uid && !duel.hasStarted(uid)
+                    ? Text("Take the stand", comment: "Objection! sheet: the payer starts their quiz.")
+                    : Text("Carry on", comment: "Objection! sheet: back to a quiz the user left halfway.")
+            ) {
+                resume(duel)
             }
         }
         if status == .open, duel.canDecline(uid) {
             SquabbleGlassButton(
                 title: LocalizedStringResource("Decline to testify", comment: "Objection! sheet: the payer refuses the duel."),
                 systemImage: "hand.raised.slash",
-                isLoading: isEnding
+                isLoading: isBusy
             ) {
                 end { () async throws(DuelError) in try await chat.decline(duel) }
             }
@@ -151,99 +183,109 @@ struct DuelSheet: View {
             SquabbleGlassButton(
                 title: LocalizedStringResource("Withdraw the objection", comment: "Objection! sheet: the challenger takes the objection back."),
                 systemImage: "arrow.uturn.backward",
-                isLoading: isEnding
+                isLoading: isBusy
             ) {
                 end { () async throws(DuelError) in try await chat.withdraw(duel) }
             }
         }
+        if status == .decided, let reveal = duel.reveal {
+            DuelReviewView(duel: duel, reveal: reveal, group: group, uid: uid, language: Self.language)
+        }
     }
 
-    private func player(_ uid: String) -> some View {
+    /// The white capsule, with a spinner in place of its title while a call is out.
+    private func primaryButton(_ title: Text, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            ZStack {
+                title.opacity(isBusy ? 0 : 1)
+                if isBusy { ProgressView().tint(Color.backdropDeep) }
+            }
+        }
+        .buttonStyle(.squabblePrimary)
+        .disabled(isBusy)
+    }
+
+    private func player(_ player: String, in duel: Duel) -> some View {
         VStack(spacing: 6) {
-            AvatarView(BillText.avatar(of: uid, in: group), size: 56)
-            Text(verbatim: BillText.name(of: uid, in: group, me: self.uid))
+            AvatarView(BillText.avatar(of: player, in: group), size: 56)
+            Text(verbatim: BillText.name(of: player, in: group, me: uid))
                 .font(.subheadline.weight(.semibold))
                 .lineLimit(1)
+            Group {
+                if let score = duel.reveal?.scores[player] {
+                    Text(verbatim: DuelText.score(score))
+                } else if duel.status == .open {
+                    Text("\(min(duel.asked(player), Duel.questionCount)) of \(Duel.questionCount) asked", comment: "Objection! sheet: under a player during the duel; how many of their questions they've been asked, never how they did.")
+                }
+            }
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(.white.opacity(0.6))
         }
         .frame(maxWidth: .infinity)
     }
 
-    private func rounds(_ duel: Duel) -> some View {
-        VStack(spacing: 0) {
-            ForEach(duel.revealed, id: \.round) { round in
-                HStack {
-                    Text("Round \(round.round)", comment: "Objection! sheet: a round played; its number.")
-                        .font(.subheadline.weight(.semibold))
-                    Spacer()
-                    Text(verbatim: round.challenger.emoji + "  " + round.defender.emoji)
-                        .font(.title2)
-                        .accessibilityLabel(Text(
-                            "\(round.challenger.name) against \(round.defender.name)",
-                            comment: "Objection! duel: VoiceOver label of the deciding round's hands; the challenger's, then the payer's."
-                        ))
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-            }
+    // MARK: - Playing
+
+    private func object(to bill: Bill) {
+        run { () async throws(DuelError) in
+            let (duelID, first) = try await chat.object(to: bill, language: Self.language)
+            madeDuelID = duelID
+            show(first)
         }
-        .background(.white.opacity(0.08), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
     }
 
-    /// Three big hands; tapping one sends it.
-    private func handPicker(_ send: @escaping (DuelMove) async throws(DuelError) -> Void) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SquabbleSectionHeader(Text("Pick your hand", comment: "Objection! sheet: heading over rock, paper and scissors."))
-            HStack(spacing: 10) {
-                ForEach(DuelMove.allCases, id: \.self) { move in
-                    Button {
-                        play(move, send)
-                    } label: {
-                        VStack(spacing: 6) {
-                            if sending == move {
-                                ProgressView().tint(.white).frame(height: 44)
-                            } else {
-                                Text(verbatim: move.emoji).font(.system(size: 40))
-                            }
-                            Text(verbatim: move.name)
-                                .font(.subheadline.weight(.semibold))
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .background(.white.opacity(0.1), in: .rect(cornerRadius: SquabbleMetrics.cornerRadius))
-                        .contentShape(.rect(cornerRadius: SquabbleMetrics.cornerRadius))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(sending != nil || isEnding)
-                }
+    private func resume(_ duel: Duel) {
+        run { () async throws(DuelError) in
+            if let next = try await chat.nextQuestion(inDuel: duel.id, language: Self.language) {
+                show(next)
+            } else {
+                question = nil
             }
-            Text("Sealed until both hands are in. No peeking.", comment: "Objection! sheet: under the hands; the other player can't see the move.")
-                .font(.footnote)
-                .foregroundStyle(.white.opacity(0.6))
         }
-        .sensoryFeedback(.selection, trigger: sending) { _, new in new != nil }
     }
 
-    private func play(_ move: DuelMove, _ send: @escaping (DuelMove) async throws(DuelError) -> Void) {
-        sending = move
+    private func show(_ next: DuelQuestion) {
+        feedback = nil
+        question = next
+    }
+
+    private func answer(_ choice: Int?) {
+        guard let duelID, feedback == nil, !isBusy else { return }
+        run { () async throws(DuelError) in
+            let result = try await chat.answer(choice, in: duelID)
+            feedback = DuelQuizView.Feedback(choice: choice, result: result)
+            try? await Task.sleep(for: .seconds(1.6))
+            if result.isFinished {
+                question = nil
+                feedback = nil
+            } else if let next = try await chat.nextQuestion(inDuel: duelID, language: Self.language) {
+                show(next)
+            } else {
+                question = nil
+            }
+        }
+    }
+
+    private func run(_ call: @escaping () async throws(DuelError) -> Void) {
+        isBusy = true
         Task {
-            defer { sending = nil }
+            defer { isBusy = false }
             do throws(DuelError) {
-                try await send(move)
+                try await call()
             } catch {
+                question = nil
+                feedback = nil
                 failure = error
             }
         }
     }
 
     private func end(_ call: @escaping () async throws(DuelError) -> Void) {
-        isEnding = true
-        Task {
-            defer { isEnding = false }
-            do throws(DuelError) {
-                try await call()
-            } catch {
-                failure = error
-            }
-        }
+        run(call)
+    }
+
+    private func markSeen() {
+        guard let duel, duel.hasUnseenVerdict(for: uid) else { return }
+        chat.markVerdictSeen(duel, by: uid)
     }
 }

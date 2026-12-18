@@ -1,8 +1,8 @@
 # Games
 
-**Status:** Partly built. Objection! was built as a rock-paper-scissors duel (Dec 16, 2026,
-`Feature/Games`, `functions/src/duels.ts`) and is being reworked into
-[a trivia duel](#objection-trivia) (Draft); everything else here is ideas being shaped.
+**Status:** Partly built. Objection! is [a trivia duel](#objection-trivia) (built Dec 18, 2026,
+`Feature/Games`, `functions/src/duels.ts`, questions in `trivia/`; it replaced the
+rock-paper-scissors duel of Dec 16); everything else here is ideas being shaped.
 Depends on [Squabble chat](chat.md) and, for the leaderboard, [People](people.md).
 
 ## Summary
@@ -113,7 +113,7 @@ app bundle, new batches need no app update.
 
 ## Objection! (trivia)
 
-**Draft** (Dec 17, 2026). Replaces the rock-paper-scissors version built on Dec 16, 2026: same
+**Built** (Dec 18, 2026; specced Dec 17). Replaces the rock-paper-scissors version built on Dec 16, 2026: same
 duel between a challenger and the payer, same verdicts and the same rules on who can object,
 but the duel is a short trivia quiz, it's started from the chat rather than the bill's details,
 and it lives on the bill's own card rather than as an entry of its own. Forfeits, the crown and
@@ -207,7 +207,7 @@ game traffic. The only trace in the timeline is one quiet line (below).
 - The bill's details sheet shows the same, under its totals.
 - **Old bills are the catch:** an objection to a bill from last week sits far up the chat, where
   nobody looks. So:
-  - **The [waiting on you](chat.md#waiting-on-you-planned) bar** above the composer, for the
+  - **The [waiting on you](chat.md#waiting-on-you) bar** above the composer, for the
     two players only: "Anna objects to “Dinner” · Your move" for the payer while they haven't
     played, "Finish your case on “Dinner”" for a challenger with questions left, and "The
     verdict on “Dinner” is in" for either player who hasn't opened it. Nobody else sees it.

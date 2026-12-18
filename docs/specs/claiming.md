@@ -30,7 +30,7 @@ item has someone.
 - **Nudging:** anyone can ask the stragglers from the open bill, which posts a card in the chat
   naming everyone who hasn't claimed anything or said they had nothing.
 - **An open bill far up the chat** (Dec 18, 2026, planned): anyone with a share who hasn't
-  answered gets it in the [waiting on you](chat.md#waiting-on-you-planned) bar above the
+  answered gets it in the [waiting on you](chat.md#waiting-on-you) bar above the
   composer, until they answer or the bill closes. Nudging still posts its card for everyone.
 - **The chat card** shows it's up for grabs, the reader's share so far and how many items are
   claimed, until it closes; then it's a normal bill card.

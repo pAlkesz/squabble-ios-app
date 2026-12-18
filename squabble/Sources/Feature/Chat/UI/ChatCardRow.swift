@@ -18,6 +18,8 @@ struct ChatCardRow<Bubble: View>: View {
     var onShowReactions: () -> Void = {}
     /// With a tail when it ends its run, which also puts the avatar beside it.
     let endsRun: Bool
+    /// A small tappable sign on the card's top corner (an objection's gavel), with its own tap.
+    var badge: ChatCardBadge?
     @ViewBuilder let bubble: () -> Bubble
 
     /// The card's latest frame, kept out of SwiftUI state, as a message row keeps its bubble's.
@@ -73,6 +75,14 @@ struct ChatCardRow<Bubble: View>: View {
                 onOpenMenu(cardFrame)
             })
             .reactionPill(reactions: reactions, reservesSpace: false, onTap: onShowReactions)
+            .overlay(alignment: .topTrailing) {
+                if let badge {
+                    ChatCardBadgeView(badge: badge)
+                        .offset(x: 8, y: -10)
+                        .transition(.scale.combined(with: .opacity))
+                }
+            }
+            .animation(.snappy, value: badge?.id)
             // The menu shows an exact copy in its place while it's open.
             .opacity(isLifted ? 0 : 1)
             .accessibilityAction(named: Text("React or reply", comment: "Chat: VoiceOver action on a message that opens its menu of reactions and actions.")) {

@@ -68,7 +68,6 @@ struct ChatTimelineTests {
             case .bill(let bill, _, _): bill.id
             case .settlement(let settlement, _, _): settlement.id
             case .reminder(let reminder, _, _): reminder.id
-            case .duel(let duel, _, _): duel.id
             case .event(let line, _): line.id
             case .message(let m, let starts, let ends, _): "\(m.id)\(starts ? "s" : "")\(ends ? "e" : "")"
             }
@@ -99,7 +98,6 @@ struct ChatTimelineTests {
             case .bill(let bill, let starts, let ends): "\(bill.id)\(starts ? "s" : "")\(ends ? "e" : "")"
             case .settlement(let settlement, let starts, let ends): "\(settlement.id)\(starts ? "s" : "")\(ends ? "e" : "")"
             case .reminder(let reminder, _, _): reminder.id
-            case .duel(let duel, _, _): duel.id
             case .event(let line, _): line.id
             case .message(let m, let starts, let ends, let name): "\(m.id)\(starts ? "s" : "")\(ends ? "e" : "")\(name ? "n" : "")"
             }

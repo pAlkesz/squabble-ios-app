@@ -77,7 +77,7 @@ ObjC-based SDK, NoSQL modeling, `Sendable` friction under Swift 6.
   `firebase-admin`; `node_modules/` and the compiled `lib/` are gitignored). Deploy with
   `firebase deploy --only functions` — Claude deploys them itself, like the rules. Functions:
   `updateBalances`, `updateBalancesForSettlement`, `createInviteForNewGroup`, `deleteGroupData`, `linkPeople`,
-  `updatePeopleCopies`, `invitationGone`, `membersLeft`, `updatePaymentCopies` and `setUpNewGroup` (Firestore triggers, retries on), `updateRates` (scheduled), the callables (`createInvite`, `resetInvite`, `previewInvite`, `joinGroup`, `addMember`, `acceptInvitation`, `removeMember`, `withdrawInvitation`, `changeGroupCurrency`, the Objection! duel callables `objectToBill`, `playDuelMove`, `declineDuel` and `withdrawObjection` (with the hourly `lapseDuels`; docs/specs/games.md), and `parseReceipt`, which
+  `updatePeopleCopies`, `invitationGone`, `membersLeft`, `updatePaymentCopies` and `setUpNewGroup` (Firestore triggers, retries on), `updateRates` (scheduled), the callables (`createInvite`, `resetInvite`, `previewInvite`, `joinGroup`, `addMember`, `acceptInvitation`, `removeMember`, `withdrawInvitation`, `changeGroupCurrency`, the Objection! duel callables `objectToBill`, `nextQuestion`, `answerQuestion`, `declineDuel` and `withdrawObjection` (with the hourly `lapseDuels`; docs/specs/games.md), and `parseReceipt`, which
   reads a receipt with Claude Haiku using the `ANTHROPIC_API_KEY` secret, App Check enforced, 10 a day per user; also
   first-generation, as the same service account) and `deleteUserData`, a first-generation `auth.user().onDelete` trigger (the
   newer API has no Auth delete trigger) with retries on, running as the Firebase Admin SDK
@@ -155,6 +155,7 @@ users/{uid}/people/{otherUid}    owner reads, functions write: people you've squ
                                  (symmetric; docs/specs/people.md)
 users/{uid}/invitations/{gid}    owner reads and declines, `addMember` writes: an invitation from
                                  someone not on your People list
+users/{uid}/trivia/seen          functions only: the last 100 question ids the user was asked
 users/{uid}/usage/receiptScans   owner reads, `parseReceipt` writes: { day, count }, today's cloud
                                  receipt scans (UTC days), for the daily limit
 handles/{handle}                 { uid } — uniqueness lock, claimed in the same
@@ -191,8 +192,10 @@ groups/{gid}/settlements/{id}    from, to, amountMinor, currency, date, createdB
 groups/{gid}/reminders/{id}     to, amountMinor, currency, level (0–3, how petty), createdBy,
                                  createdAt, reactions? — never edited (settlements.md#reminders);
                                  or a claim nudge: kind: claims, billId, toIds, createdBy, createdAt
-groups/{gid}/duels/{id}          an Objection! duel over a bill: functions only, members react
-                                 (docs/specs/games.md); its sealed/moves has no rule at all
+groups/{gid}/duels/{id}          an Objection! trivia duel over a bill: functions only, players add
+                                 themselves to seenBy (docs/specs/games.md); its sealed/quiz has no rule
+trivia/{id}, triviaMeta/index    the question bank: functions only, imported by `trivia/import.mjs`
+                                 from the gitignored `trivia/bank.json` (committed sample otherwise)
 ```
 
 Profile edits reach groups through `GroupsStore`, which rewrites the user's own entry in any
@@ -585,10 +588,14 @@ stutters on a device even when the simulator looks smooth.
   Foreign receipts (Dec 15): items keep their printed names plus `translations` into each app
   language (`AppLanguage`), shown translated with a `TranslationSwitch` to the original. Each line gets an `ItemCategory` icon from the cloud
   reader, and a tick: unticked lines are crossed out and left off the bill.
-- **Objection!** (`Feature/Games`, spec `docs/specs/games.md`, Dec 16, 2026): the first game. A
-  member with a share in a bill objects from its details sheet and duels the payer at
-  rock-paper-scissors in the chat (`DuelBubble`, `DuelSheet`), moves sealed server-side until both are
-  in; a verdict stamp, never any change to the bill.
+- **Objection!** (`Feature/Games`, spec `docs/specs/games.md`, trivia since Dec 18, 2026): the first
+  game, kept hidden. A member with a share in a bill objects from its long-press menu, or by replying
+  "Don't think so" / "Nem hinném" (`ObjectionPhrase`, Levenshtein ≤ 2), and both play the same three
+  A–D questions, 20 s each, in their own time (`DuelSheet`, `DuelQuizView`); the server keeps the
+  answers and the clock. It shows on the bill's card (a gavel badge, then a verdict stamp) and as one
+  quiet chat line that follows it; scores stay hidden until the verdict, which never changes the
+  bill. The **waiting-on-you bar** above the composer (`WaitingOnYou`, chat.md) points at duel moves,
+  verdicts and open bills to claim from.
 - **Claiming items** (`BillClaims`, `BillClaimView`, spec `docs/specs/claiming.md`, Dec 16, 2026):
   "Let everyone pick" on the split page's Items tab posts an open bill; members claim their own
   items (the payer for anyone), each writing only their own key in `claims`, so claims merge

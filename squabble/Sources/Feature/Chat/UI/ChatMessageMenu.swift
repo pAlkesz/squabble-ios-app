@@ -27,8 +27,8 @@ struct ChatMessageMenu<Lifted: View>: View {
     /// Each runs once the menu has animated away.
     let onReact: (String) -> Void
     let onReply: () -> Void
-    /// Off for what can't be replied to yet (a duel).
-    var showsReply = true
+    /// Set on a bill the user may object to (docs/specs/games.md): Objection! beside Reply.
+    var onObject: (() -> Void)?
     let onCopy: () -> Void
     let onDelete: () -> Void
     let onReport: (ChatReport) -> Void
@@ -198,9 +198,12 @@ struct ChatMessageMenu<Lifted: View>: View {
 
     private var sentActions: some View {
         actionList {
-            if showsReply {
-                action(Text("Reply", comment: "Chat: action that replies to a message, in the long-press menu and for VoiceOver."), systemImage: "arrowshape.turn.up.left") {
-                    close(then: onReply)
+            action(Text("Reply", comment: "Chat: action that replies to a message, in the long-press menu and for VoiceOver."), systemImage: "arrowshape.turn.up.left") {
+                close(then: onReply)
+            }
+            if let onObject {
+                action(Text("Objection!", comment: "Objection! duel: the long-press action on a bill that starts a duel with its payer, and the duel sheet's title."), systemImage: "hammer") {
+                    close(then: onObject)
                 }
             }
             if let copyText {

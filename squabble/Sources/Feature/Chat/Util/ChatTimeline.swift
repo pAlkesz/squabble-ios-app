@@ -14,7 +14,6 @@ nonisolated enum ChatTimeline {
         case bill(Bill, startsRun: Bool, endsRun: Bool)
         case settlement(Settlement, startsRun: Bool, endsRun: Bool)
         case reminder(Reminder, startsRun: Bool, endsRun: Bool)
-        case duel(Duel, startsRun: Bool, endsRun: Bool)
         /// A membership line, which breaks runs either side.
         case event(ChatMessage, ChatEvent)
 
@@ -25,7 +24,6 @@ nonisolated enum ChatTimeline {
             case .bill(let bill, _, _): bill.id
             case .settlement(let settlement, _, _): settlement.id
             case .reminder(let reminder, _, _): reminder.id
-            case .duel(let duel, _, _): duel.id
             case .event(let message, _): message.id
             }
         }
@@ -60,8 +58,6 @@ nonisolated enum ChatTimeline {
                 rows.append(.settlement(settlement, startsRun: startsRun, endsRun: endsRun))
             case .reminder(let reminder):
                 rows.append(.reminder(reminder, startsRun: startsRun, endsRun: endsRun))
-            case .duel(let duel):
-                rows.append(.duel(duel, startsRun: startsRun, endsRun: endsRun))
             }
         }
         return rows
@@ -80,7 +76,6 @@ nonisolated enum ChatTimeline {
         case .bill(let bill): bill.isDeleted ? nil : bill.createdBy
         case .settlement(let settlement): settlement.isDeleted ? nil : settlement.createdBy
         case .reminder(let reminder): reminder.createdBy
-        case .duel(let duel): duel.challengerID
         }
     }
 

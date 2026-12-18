@@ -13,19 +13,19 @@ struct DuelTests {
         ]
     )
 
-    private func bill(shares: [String: Int64] = ["anna": 1000, "bela": 2000], deleted: Bool = false) -> Bill {
-        Bill(
-            id: "b", title: "Pizza", date: CalendarDay(.now), currencyCode: "EUR", totalMinor: 3000, paidBy: "anna",
-            split: .exactly, shares: shares, createdBy: "anna", createdAt: .now, updatedBy: "anna", updatedAt: .now,
+    private func bill(_ id: String = "b", shares: [String: Int64] = ["anna": 1000, "bela": 2000], deleted: Bool = false, open: Bool = false, claims: BillClaims.Claims = [:], createdAt: Date = .now) -> Bill {
+        var bill = Bill(
+            id: id, title: "Pizza", date: CalendarDay(.now), currencyCode: "EUR", totalMinor: 3000, paidBy: "anna",
+            split: .exactly, shares: shares, createdBy: "anna", createdAt: createdAt, updatedBy: "anna", updatedAt: createdAt,
             deletedAt: deleted ? .now : nil
         )
+        bill.isOpen = open
+        bill.claims = claims
+        return bill
     }
 
-    private func duel(status: Duel.Status = .open, challenger: String = "bela", moved: [String] = ["bela"], round: Int = 1) -> Duel {
-        Duel(
-            id: "d", billID: "b", billTitle: "Pizza", challengerID: challenger, defenderID: "anna", status: status,
-            round: round, moved: moved, revealed: []
-        )
+    private func duel(_ id: String = "d", status: Duel.Status = .open, challenger: String = "bela", progress: [String: Int] = ["bela": 1, "anna": 0]) -> Duel {
+        Duel(id: id, billID: "b", billTitle: "Pizza", challengerID: challenger, defenderID: "anna", status: status, progress: progress)
     }
 
     @Test func onlySomeoneWithAShareObjectsToThePayer() {
@@ -42,16 +42,20 @@ struct DuelTests {
         #expect(Objection.canObject(to: both, as: "cili", in: group, duels: [duel(status: .decided)]))
     }
 
-    @Test func turnsFollowWhoHasMoved() {
+    @Test func playersPlayUntilTheyveBeenAskedAllThree() {
         let open = duel()
-        #expect(open.awaitsMove(from: "anna"))
-        #expect(!open.awaitsMove(from: "bela"))
-        #expect(!open.awaitsMove(from: "cili"))
-        #expect(open.canDecline("anna"))
-        #expect(open.canWithdraw("bela"))
-        let answered = duel(moved: ["anna"], round: 2)
-        #expect(!answered.canDecline("anna"))
-        #expect(!answered.canWithdraw("bela"))
+        #expect(open.awaitsPlay(from: "anna"))
+        #expect(open.awaitsPlay(from: "bela"))
+        #expect(!open.awaitsPlay(from: "cili"))
+        #expect(!duel(progress: ["bela": 3]).awaitsPlay(from: "bela"))
+    }
+
+    @Test func declineAndWithdrawOnlyBeforeThePayerStarts() {
+        #expect(duel().canDecline("anna"))
+        #expect(duel().canWithdraw("bela"))
+        let started = duel(progress: ["bela": 3, "anna": 1])
+        #expect(!started.canDecline("anna"))
+        #expect(!started.canWithdraw("bela"))
     }
 
     @Test func aDeletedBillOrADepartedPlayerCancelsAtOnce() {
@@ -65,25 +69,63 @@ struct DuelTests {
     }
 
     @Test func readsADecidedDuelAndSkipsUnknownOnes() throws {
+        let question: [String: Any] = [
+            "id": "q1", "correct": 2,
+            "en": ["question": "Q?", "choices": ["a", "b", "c", "d"]],
+            "hu": ["question": "K?", "choices": ["á", "b", "c", "d"]],
+        ]
         let read = try #require(Duel(id: "d", firestoreData: [
-            "kind": "objection", "billId": "b", "billTitle": "Pizza", "challengerId": "bela", "defenderId": "anna",
-            "status": "decided", "round": 1, "moved": [String](), "result": "defender",
-            "revealed": [["round": 1, "challenger": "rock", "defender": "paper"]],
+            "kind": "objection", "game": "trivia", "billId": "b", "billTitle": "Pizza", "challengerId": "bela", "defenderId": "anna",
+            "status": "decided", "progress": ["bela": 3, "anna": 3], "result": "defender", "seenBy": ["anna"],
+            "revealed": [
+                "questions": [question],
+                "answers": ["bela": [["choice": 1, "correct": false, "ms": 4000]], "anna": [["choice": NSNull(), "correct": false, "ms": 20000]]],
+                "scores": ["bela": ["correct": 1, "ms": 30000], "anna": ["correct": 2, "ms": 25000]],
+            ],
         ]))
         #expect(read.winner == "anna")
-        #expect(read.revealed == [Duel.Round(round: 1, challenger: .rock, defender: .paper)])
-        #expect(Duel(id: "d", firestoreData: ["kind": "trivia", "billId": "b", "challengerId": "a", "defenderId": "b", "status": "open"]) == nil)
-        #expect(Duel(id: "d", firestoreData: ["kind": "objection", "billId": "b", "challengerId": "a", "defenderId": "b", "status": "appealed"]) == nil)
+        #expect(read.progress == ["bela": 3, "anna": 3])
+        #expect(read.reveal?.questions.first?.text(in: "hu")?.question == "K?")
+        #expect(read.reveal?.questions.first?.text(in: "de")?.question == "Q?")
+        #expect(read.reveal?.answers["anna"]?.first?.choice == nil)
+        #expect(read.reveal?.scores["anna"] == DuelScore(correct: 2, milliseconds: 25000))
+        // Rock-paper-scissors duels from before trivia are left out.
+        #expect(Duel(id: "d", firestoreData: ["kind": "objection", "billId": "b", "challengerId": "a", "defenderId": "b", "status": "open"]) == nil)
+        #expect(Duel(id: "d", firestoreData: ["kind": "objection", "game": "trivia", "billId": "b", "challengerId": "a", "defenderId": "b", "status": "appealed"]) == nil)
     }
 
-    @Test func duelsRunWithTheirChallengersMessages() {
+    @Test func aVerdictIsNewsToItsPlayersForAWeek() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
-        var open = duel()
-        open.createdAt = now + 1
-        let rows = ChatTimeline.rows(for: [
-            .message(ChatMessage(id: "1", authorID: "bela", createdAt: now, text: "No way")),
-            .duel(open),
-        ], now: now)
-        #expect(rows.contains { if case .duel(_, let starts, _) = $0 { !starts } else { false } })
+        var decided = duel(status: .decided)
+        decided.decidedAt = now - 60
+        decided.seenBy = ["bela"]
+        #expect(decided.hasUnseenVerdict(for: "anna", now: now))
+        #expect(!decided.hasUnseenVerdict(for: "bela", now: now))
+        #expect(!decided.hasUnseenVerdict(for: "cili", now: now))
+        #expect(!decided.hasUnseenVerdict(for: "anna", now: now + 8 * 24 * 3600))
+    }
+
+    @Test func dontThinkSoObjects() {
+        for reply in ["Don't think so", "dont think so!!", "Don’t thing so", "I don't think so", "i dont think so.", "Nem hinném", "nem hinnem", "Nem hiszem", "  DON'T THINK SO 🙄"] {
+            #expect(ObjectionPhrase.matches(reply), "\(reply)")
+        }
+        for reply in ["I think so", "nem tudom", "I don't think so, it was €5", "Don't", "", "think so"] {
+            #expect(!ObjectionPhrase.matches(reply), "\(reply)")
+        }
+    }
+
+    @Test func waitingOnYouPutsTheClockFirst() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        var move = duel("move", progress: ["bela": 3, "anna": 0])
+        move.expiresAt = now + 3600
+        var verdict = duel("verdict", status: .decided)
+        verdict.decidedAt = now - 60
+        let openBill = bill("open", open: true, claims: ["bela": []], createdAt: now - 100)
+        let items = WaitingOnYou.items(for: "anna", duels: [verdict, move], openBills: [openBill], group: group, bill: { _ in bill() }, now: now)
+        #expect(items.map(\.id) == ["move-move", "claims-open", "verdict-verdict"])
+        // Béla answered the bill and finished his quiz: only the verdict is left for him.
+        let bela = WaitingOnYou.items(for: "bela", duels: [verdict, move], openBills: [openBill], group: group, bill: { _ in bill() }, now: now)
+        #expect(bela.map(\.id) == ["verdict-verdict"])
+        #expect(WaitingOnYou.items(for: "cili", duels: [verdict, move], openBills: [], group: group, bill: { _ in bill() }, now: now).isEmpty)
     }
 }

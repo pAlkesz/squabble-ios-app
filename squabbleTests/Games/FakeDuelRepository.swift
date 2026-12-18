@@ -2,32 +2,39 @@ import Foundation
 @testable import squabble
 
 final class FakeDuelRepository: DuelRepository, @unchecked Sendable {
-    var latest: [FeedPage<Duel>] = [FeedPage(items: [], isFull: false, isFromCache: false)]
-    private(set) var objections: [(billID: String, move: DuelMove)] = []
+    var latest: [Duel] = []
+    var question = DuelQuestion(index: 0, count: 3, question: "Q?", choices: ["a", "b", "c", "d"], timeLimit: .seconds(20), remaining: .seconds(20))
+    private(set) var objections: [(billID: String, language: String)] = []
+    private(set) var answers: [Int?] = []
+    private(set) var seen: [String] = []
     var failure: DuelError?
 
-    func latestDuels(in groupID: String, limit: Int) -> AsyncThrowingStream<FeedPage<Duel>, Error> {
-        let pages = latest
+    func duels(in groupID: String, limit: Int) -> AsyncThrowingStream<[Duel], Error> {
+        let duels = latest
         return AsyncThrowingStream { continuation in
-            pages.forEach { continuation.yield($0) }
+            continuation.yield(duels)
             continuation.finish()
         }
     }
 
-    func duels(in groupID: String, before date: Date, limit: Int) async throws -> FeedPage<Duel> {
-        FeedPage(items: [], isFull: false, isFromCache: false)
+    func object(to billID: String, in groupID: String, language: String) async throws(DuelError) -> (duelID: String, question: DuelQuestion) {
+        if let failure { throw failure }
+        objections.append((billID, language))
+        return ("d-new", question)
     }
 
-    func object(to billID: String, with move: DuelMove, in groupID: String) async throws(DuelError) {
+    func nextQuestion(in duelID: String, groupID: String, language: String) async throws(DuelError) -> DuelQuestion? {
         if let failure { throw failure }
-        objections.append((billID, move))
+        return question
     }
 
-    func play(_ move: DuelMove, in duelID: String, groupID: String) async throws(DuelError) {
+    func answer(_ choice: Int?, in duelID: String, groupID: String) async throws(DuelError) -> DuelAnswerResult {
         if let failure { throw failure }
+        answers.append(choice)
+        return DuelAnswerResult(isCorrect: choice == 0, correctChoice: 0, ranOut: false, isFinished: false, status: .open)
     }
 
     func decline(_ duelID: String, in groupID: String) async throws(DuelError) {}
     func withdraw(_ duelID: String, in groupID: String) async throws(DuelError) {}
-    func setReaction(_ emoji: String?, by uid: String, on duelID: String, in groupID: String) throws {}
+    func markVerdictSeen(_ duelID: String, by uid: String, in groupID: String) throws { seen.append(duelID) }
 }
