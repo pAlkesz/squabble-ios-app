@@ -198,6 +198,38 @@ Cloud Functions that make the change (never the app), in each reader's language:
   so it can't arrive twice) and **Delete** (unconfirmed: nobody saw it). While it's tried again
   the line reads "Sending…", so the row keeps its height; it goes once the server has it. A last message that fails scrolls its line into view. No reply swipe on it. A refusal that comes after the page has closed is only logged.
 
+### Waiting on you (planned)
+
+**Draft** (Dec 18, 2026). Things in a squabble that wait on the reader can sit far up the chat,
+where nobody scrolls. Rather than moving them down (that would rewrite the timeline's history,
+change a bill's date and break paging), a bar above the composer points at them, for the reader
+only. One bar for every feature, so they don't each grow their own banner.
+
+- **What it lists**, for the reader only:
+  - An Objection! duel where it's their move: the payer who hasn't played ("Anna objects to
+    “Dinner” · Your move"), or a challenger with questions left ("Finish your case on “Dinner”").
+  - A verdict in a duel they played that they haven't opened ("The verdict on “Dinner” is in").
+  - An open bill they share in with no answer from them yet, items or "I had nothing" ("Pick
+    what you had in “Bar Pepito”"). [Claiming items](claiming.md).
+- **Order:** duels with a clock (your move) first, oldest deadline first; then open bills, oldest
+  first; then verdicts. The bar shows the first one; with more, it says "+2" and tapping that
+  opens a menu of them all.
+- **Tapping** an item opens what it's about (the duel sheet, or the claim page) and scrolls its
+  bill into view behind it if it's loaded.
+- **Leaving:** an item goes when it's done (played, answered, bill closed, duel over). Things to
+  do have no ✕: the bar is the app being petty about it ("still waiting…"). A verdict goes once
+  it's been opened, or with its ✕.
+- **Where:** a glass strip directly above the composer, in the reply banner's slot. While a reply
+  is being written the reply banner takes the slot and the bar steps aside; it comes back after.
+  Slides and fades in and out with the list moving, like the reply banner (Reduce Motion: fades).
+- Not in a read-only squabble (an invitation, archived) nor while the composer is hidden.
+- **Data:** worked out on the device from two small listeners per squabble page, never from the
+  loaded chat (the thing may be older than what's loaded): the squabble's open bills
+  (`open == true`) and its duels that are open or decided in the last 7 days; seen verdicts are
+  the duel's `seenBy`. Both are scoped queries, so they cost a read per change, not per open.
+- **Later:** the same count as a dot on the squabble's row in the lists, and push notifications
+  once Messaging is approved.
+
 ## Data model (planned)
 
 ```

@@ -207,10 +207,10 @@ game traffic. The only trace in the timeline is one quiet line (below).
 - The bill's details sheet shows the same, under its totals.
 - **Old bills are the catch:** an objection to a bill from last week sits far up the chat, where
   nobody looks. So:
-  - **A bar for the two players only**, above the composer (where the reply banner sits):
-    "Anna objects to “Dinner” · Your move" for the payer while they haven't played, and "The
-    verdict on “Dinner” is in" for either player who hasn't seen it. Tapping it opens the duel
-    sheet; the bill scrolls into view behind it if it's loaded. Nobody else sees it.
+  - **The [waiting on you](chat.md#waiting-on-you-planned) bar** above the composer, for the
+    two players only: "Anna objects to “Dinner” · Your move" for the payer while they haven't
+    played, "Finish your case on “Dinner”" for a challenger with questions left, and "The
+    verdict on “Dinner” is in" for either player who hasn't opened it. Nobody else sees it.
   - **The squabble lists** keep the first version's `lastActivity` kinds (raised and the three
     verdicts), so the payer sees "Anna objected to “Dinner”" on home without opening the squabble.
   - **The reply route surfaces itself:** a "Don't think so" reply sits at the bottom of the chat
