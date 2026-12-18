@@ -1,6 +1,6 @@
 import { assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
 import {
-  addDoc, collection, deleteDoc, deleteField, doc, getDoc, getDocs, limit, orderBy, query,
+  addDoc, arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocs, limit, orderBy, query,
   serverTimestamp, setDoc, Timestamp, updateDoc, where, writeBatch,
 } from "firebase/firestore";
 import { after, before, beforeEach, describe, test } from "node:test";
@@ -891,14 +891,18 @@ describe("reminders", () => {
 describe("duels", () => {
   const duel = (more = {}) => ({
     kind: "objection", billId: "b", billTitle: "Pizza", challengerId: "bela", defenderId: "anna",
-    status: "open", round: 1, moved: ["bela"], revealed: [], createdAt: joinedAt, expiresAt: joinedAt, reactions: {}, ...more,
+    game: "trivia", playerIds: ["bela", "anna"], status: "open", progress: { bela: 1, anna: 0 }, seenBy: [],
+    createdAt: joinedAt, expiresAt: joinedAt, reactions: {}, ...more,
   });
   beforeEach(() => seed(environment, {
     "groups/g": group(),
     "groups/old": group({ archivedAt: joinedAt }),
     "groups/g/duels/d": duel(),
     "groups/old/duels/d": duel(),
-    "groups/g/duels/d/sealed/moves": { round: 1, moves: { bela: "rock" } },
+    "groups/g/duels/d/sealed/quiz": { questions: [], answers: { bela: [{ sentAt: 0 }] } },
+    "trivia/q1": { correct: 0 },
+    "triviaMeta/index": { ids: ["q1"] },
+    "users/anna/trivia/seen": { ids: ["q1"] },
   }));
   const change = (db, fields, id = "g") => updateDoc(doc(db, `groups/${id}/duels/d`), fields);
 
@@ -907,15 +911,35 @@ describe("duels", () => {
     await assertSucceeds(getDocs(query(collection(anna, "groups/g/duels"), orderBy("createdAt", "desc"), limit(50))));
     await assertFails(getDoc(doc(cili, "groups/g/duels/d")));
   });
-  test("nobody reads or writes the sealed moves", async () => {
-    await assertFails(getDoc(doc(anna, "groups/g/duels/d/sealed/moves")));
-    await assertFails(getDoc(doc(bela, "groups/g/duels/d/sealed/moves")));
-    await assertFails(setDoc(doc(anna, "groups/g/duels/d/sealed/moves"), { round: 1, moves: { anna: "paper" } }));
+  test("nobody reads or writes the sealed quiz", async () => {
+    await assertFails(getDoc(doc(anna, "groups/g/duels/d/sealed/quiz")));
+    await assertFails(getDoc(doc(bela, "groups/g/duels/d/sealed/quiz")));
+    await assertFails(setDoc(doc(anna, "groups/g/duels/d/sealed/quiz"), { answers: {} }));
+  });
+  test("nobody reads the question bank or their seen list", async () => {
+    await assertFails(getDoc(doc(anna, "trivia/q1")));
+    await assertFails(getDocs(collection(anna, "trivia")));
+    await assertFails(getDoc(doc(anna, "triviaMeta/index")));
+    await assertFails(getDoc(doc(anna, "users/anna/trivia/seen")));
+    await assertFails(setDoc(doc(anna, "users/anna/trivia/seen"), { ids: [] }));
+  });
+  test("players mark the verdict seen, only for themselves", async () => {
+    await assertSucceeds(change(anna, { seenBy: arrayUnion("anna") }));
+    await assertSucceeds(change(bela, { seenBy: arrayUnion("bela") }));
+    await assertFails(change(bela, { seenBy: ["bela", "anna", "cili"] }));
+    await assertFails(change(cili, { seenBy: arrayUnion("cili") }));
+    await assertFails(change(anna, { seenBy: arrayUnion("anna"), status: "decided" }));
+  });
+  test("a player can't mark the other's verdict seen, or unsee it", async () => {
+    await assertFails(change(anna, { seenBy: ["bela"] }));
+    await seed(environment, { "groups/g/duels/d": duel({ seenBy: ["bela"] }) });
+    await assertFails(change(anna, { seenBy: ["anna"] }));
+    await assertFails(change(anna, { seenBy: arrayRemove("bela") }));
   });
   test("only functions start, play or decide them", async () => {
     await assertFails(setDoc(doc(bela, "groups/g/duels/new"), duel()));
     await assertFails(change(anna, { status: "decided", result: "defender" }));
-    await assertFails(change(bela, { moved: ["bela", "anna"] }));
+    await assertFails(change(bela, { "progress.bela": 3 }));
     await assertFails(deleteDoc(doc(bela, "groups/g/duels/d")));
   });
   test("members react, each with their own", async () => {

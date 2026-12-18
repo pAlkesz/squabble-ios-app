@@ -16,7 +16,7 @@ export { linkPeople, updatePeopleCopies } from "./people";
 export { acceptInvitation, addMember, invitationGone, membersLeft, removeMember, withdrawInvitation } from "./members";
 export { setUpNewGroup, updatePaymentCopies } from "./payments";
 export { parseReceipt } from "./receipts";
-export { declineDuel, lapseDuels, objectToBill, playDuelMove, withdrawObjection } from "./duels";
+export { answerQuestion, declineDuel, lapseDuels, nextQuestion, objectToBill, withdrawObjection } from "./duels";
 
 initializeApp();
 

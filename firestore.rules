@@ -12,8 +12,9 @@ rules_version = '2';
 //   groups/{groupId}/bills      its bills (docs/specs/bills.md)
 //   groups/{groupId}/settlements money paid back (docs/specs/settlements.md)
 //   groups/{groupId}/reminders   nudges to pay (docs/specs/settlements.md#reminders)
-//   groups/{groupId}/duels       Objection! duels (docs/specs/games.md) — functions write, members react;
-//                                their sealed/ moves have no rule, so no access
+//   groups/{groupId}/duels       Objection! duels (docs/specs/games.md) — functions write, members react,
+//                                players mark the verdict seen; their sealed/ quiz has no rule, so no access
+//   trivia/, triviaMeta/         the question bank — functions only (no rule, so no access)
 //   rates/latest                exchange rates — written by a Cloud Function only
 //   reports/{id}                reported messages and squabbles — write-only, read by the developer
 //   invites/{code}              Cloud Functions only (no rule, so no access)
@@ -464,6 +465,14 @@ service cloud.firestore {
           && (!(request.auth.uid in request.resource.data.reactions)
             || (request.resource.data.reactions[request.auth.uid] is string
               && request.resource.data.reactions[request.auth.uid].size() <= 16));
+
+        // A player marks the verdict as seen, for the waiting-on-you bar (docs/specs/chat.md).
+        allow update: if canRead()
+          && request.auth.uid in [resource.data.challengerId, resource.data.defenderId]
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seenBy'])
+          && request.resource.data.seenBy is list
+          && request.resource.data.seenBy.size() <= 2
+          && request.resource.data.seenBy.toSet() == resource.data.get('seenBy', []).toSet().union([request.auth.uid].toSet());
       }
 
       // Duels are played through callables, which decide them; members only react, each their own.
@@ -476,6 +485,14 @@ service cloud.firestore {
           && (!(request.auth.uid in request.resource.data.reactions)
             || (request.resource.data.reactions[request.auth.uid] is string
               && request.resource.data.reactions[request.auth.uid].size() <= 16));
+
+        // A player marks the verdict as seen, for the waiting-on-you bar (docs/specs/chat.md).
+        allow update: if canRead()
+          && request.auth.uid in [resource.data.challengerId, resource.data.defenderId]
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seenBy'])
+          && request.resource.data.seenBy is list
+          && request.resource.data.seenBy.size() <= 2
+          && request.resource.data.seenBy.toSet() == resource.data.get('seenBy', []).toSet().union([request.auth.uid].toSet());
       }
 
       match /messages/{messageId} {

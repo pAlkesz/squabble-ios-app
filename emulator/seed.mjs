@@ -587,4 +587,9 @@ for (const [id, name, artwork, background, members, by, at, chat] of moreInvitat
 const { linkAllPeople } = require("./lib/people.js");
 await linkAllPeople(db);
 
+// The Objection! questions: the local bank if there is one, else the committed sample.
+const { defaultBank, importTrivia } = await import("../trivia/import.mjs");
+const { readFileSync } = await import("node:fs");
+await importTrivia(db, JSON.parse(readFileSync(defaultBank(), "utf8")));
+
 console.log(`Seeded ${Object.keys(people).length} people and ${30 + moreInvitations.length} squabbles. Sign in as Emma to see them all.`);

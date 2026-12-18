@@ -63,3 +63,6 @@ emulator/node_modules/
 # Secrets for the Functions emulator (e.g. ANTHROPIC_API_KEY); never commit.
 *.secret.local
 .secret.local
+
+# The Objection! question bank: a public bank is a public answer key (trivia/import.mjs).
+trivia/bank.json
